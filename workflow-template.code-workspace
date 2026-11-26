@@ -9,14 +9,6 @@
       "path": "w02-liquid-handling"
     },
     {
-      "name": "Workflow: w03-plateloc-sealer",
-      "path": "w03-plateloc-sealer"
-    },
-    {
-      "name": "Workflow: w04-tecan-fluent-control",
-      "path": "w04-tecan-fluent-control"
-    },
-    {
       "name": "Shared",
       "path": "shared"
     },

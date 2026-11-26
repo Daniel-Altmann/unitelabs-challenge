@@ -7,7 +7,6 @@
     "**/Thumbs.db": true,
     "shared": true,
     "w01-hello-world": true,
-    "w02-liquid-handling": true,
-    "w03-plateloc-sealer": true
+    "w02-liquid-handling": true
   }
 }
