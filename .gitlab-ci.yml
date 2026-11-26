@@ -1,0 +1,145 @@
+# =============================================================================
+# UniteLabs Workflow Template — GitLab CI/CD
+# =============================================================================
+#
+# REQUIRED CI/CD VARIABLES
+# Set these in: GitLab project → Settings → CI/CD → Variables
+#
+#   BASE_URL       — UniteLabs platform API URL
+#                    e.g. https://api.<company>.unitelabs.io/
+#   AUTH_URL       — UniteLabs authentication URL
+#                    e.g. https://auth.<company>.unitelabs.io/realms/<tenant>/protocol/openid-connect/
+#   CLIENT_ID      — OAuth2 client ID (type: Variable)
+#   CLIENT_SECRET  — OAuth2 client secret (type: Variable, Masked: yes)
+#
+# Mark CLIENT_SECRET as "Masked" so it never appears in job logs.
+# Mark all four as "Protected" to restrict them to protected branches/tags.
+# =============================================================================
+
+stages:
+  - secret-detection
+  - lint
+  - deploy
+
+# ---------------------------------------------------------------------------
+# Security: Secret Detection (existing)
+# ---------------------------------------------------------------------------
+
+variables:
+  SECRET_DETECTION_ENABLED: "true"
+  # WORKFLOW_SLUG is the operator input for the deploy-dev job. Defined at
+  # the pipeline level (not the job level) so the `description:` form
+  # renders an input field on the "Run pipeline" web UI. Empty by default;
+  # deploy-dev's rule only attaches it to web-triggered pipelines.
+  WORKFLOW_SLUG:
+    value: ""
+    description: "Workflow slug for deploy-dev ([project].name from pyproject.toml)"
+
+secret_detection:
+  stage: secret-detection
+
+include:
+  - template: Security/Secret-Detection.gitlab-ci.yml
+
+# ---------------------------------------------------------------------------
+# Lint — ruff on every MR and on main
+# ---------------------------------------------------------------------------
+# Config lives in ruff.toml at the repo root.
+# ---------------------------------------------------------------------------
+
+lint:
+  stage: lint
+  image: python:3.12-slim
+  before_script:
+    # Pinned: ruff 0.16+ also reformats markdown code blocks. Bump deliberately.
+    - pip install --quiet "ruff==0.15.0"
+  script:
+    - ruff format --check .
+    - ruff check .
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+# ---------------------------------------------------------------------------
+# Deploy — three channels (DEV / STG / PRD)
+# ---------------------------------------------------------------------------
+# `scripts/deploy.py --channel <dev|stg|prd>` prepends `[DEV] `/`[STG] `/`[PRD] `
+# to the platform display_name, so a single tenant can host parallel
+# DEV/STG/PRD records of each workflow.
+#
+#   deploy-dev   manual ("Run pipeline" with WORKFLOW_SLUG)
+#                Someone is actively testing one workflow on the DEV tenant.
+#
+#   deploy-stg   auto on push to main
+#                Redeploys every workflow affected by the merge to STG. A touch
+#                under `shared/` or to `scripts/deploy.py` marks every workflow
+#                as affected (both are vendored into / rewrite every bundle).
+#
+#   deploy-prd   auto on per-workflow release tags `<slug>/v<X.Y.Z>`
+#                Tag convention: `<workflow-slug>/v<X.Y.Z>` (slug = workflow's
+#                [project].name). Each tag ships exactly one workflow with
+#                `v<X.Y.Z>` recorded on the platform.
+#
+#                To release w02-liquid-handling v1.2.0:
+#                  1. Edit w02-liquid-handling/pyproject.toml and bump
+#                     [project].version to "1.2.0".
+#                  2. Commit.
+#                  3. git tag w02-liquid-handling/v1.2.0 && git push --tags
+#
+#                scripts/deploy.py refuses to deploy if the pyproject version
+#                doesn't match the tag's version — keeps the source of truth
+#                honest.
+# ---------------------------------------------------------------------------
+
+# scripts/deploy.py only needs requests + python-dotenv + stdlib (tomllib,
+# zipfile, pathlib, etc.). Installing those directly avoids a full `uv sync`,
+# which would otherwise try to fetch the unitelabs-* SDK git sources over
+# SSH — credentials the CI runner doesn't have.
+#
+# Image is `python:3.12` (not -slim) because deploy-stg's `--changed-from`
+# shells out to `git diff`, and the slim image doesn't ship with git.
+.deploy-base:
+  stage: deploy
+  image: python:3.12
+  before_script:
+    - pip install --quiet requests python-dotenv
+
+deploy-dev:
+  extends: .deploy-base
+  # WORKFLOW_SLUG is declared at the top of this file so it renders as a
+  # form input on the "Run pipeline" web UI.
+  script:
+    - test -n "$WORKFLOW_SLUG" || { echo "WORKFLOW_SLUG is required"; exit 1; }
+    - python scripts/deploy.py "$WORKFLOW_SLUG" --channel dev --tag "$CI_COMMIT_SHORT_SHA"
+  rules:
+    # Attach to operator-triggered pipelines only (web UI or API/CLI like
+    # `glab ci run`). `when: manual` makes the job await an explicit play.
+    - if: '$CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"'
+      when: manual
+
+deploy-stg:
+  extends: .deploy-base
+  # Full history so `git diff` against $CI_COMMIT_BEFORE_SHA works for any
+  # merge depth (default GitLab clone depth is 50).
+  variables:
+    GIT_DEPTH: "0"
+  script:
+    # First push to a new branch reports a null `before` SHA; fall back to
+    # HEAD~1 so we still compute a meaningful diff.
+    - |
+      BEFORE="$CI_COMMIT_BEFORE_SHA"
+      if [ "$BEFORE" = "0000000000000000000000000000000000000000" ]; then
+        BEFORE="HEAD~1"
+      fi
+      python scripts/deploy.py --changed-from "$BEFORE" \
+        --channel stg --tag "$CI_COMMIT_SHORT_SHA"
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main"'
+
+deploy-prd:
+  extends: .deploy-base
+  script:
+    - python scripts/deploy.py --git-tag "$CI_COMMIT_TAG" --channel prd
+  rules:
+    # Per-workflow release tags only: `<slug>/v<X.Y.Z>`.
+    - if: '$CI_COMMIT_TAG =~ /^[a-z][a-z0-9-]*\/v\d+\.\d+\.\d+$/'
