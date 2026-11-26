@@ -6,7 +6,6 @@
     "**/.DS_Store": true,
     "**/Thumbs.db": true,
     "shared": true,
-    "w01-hello-world": true,
-    "w02-liquid-handling": true
+    "w01-hello-world": true
   }
 }

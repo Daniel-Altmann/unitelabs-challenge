@@ -1,28 +1,26 @@
 # shared
 
-Shared library for the workflow-template repo. Consumed by every workflow.
+Shared library for the workflows in this repository. Every workflow depends on it.
 
 ## Layout
 
 ```
 shared/src/shared/
-├── config/    per-instrument constants (Hamilton STAR, PlateLoc, …)
+├── config/    per-instrument constants
 ├── library/   custom labware, liquid classes
-├── steps/     reusable @task functions, grouped by component
+├── steps/     reusable step functions, grouped by component
 └── utils/     cross-cutting helpers (operator input, validators)
 ```
 
 Import by absolute path from any workflow:
 
 ```python
-from shared.config.plateloc import INSTRUMENT_NAME
-from shared.library.labware import CustomDemoPlate
-from shared.steps.plateloc import open_plateloc_stage
+from shared.config.<device> import INSTRUMENT_NAME
+from shared.steps.<device> import <step_function>
 from shared.utils.operator_input import operator_confirm
 ```
 
 ## Deploy
 
-`shared/` is vendored into each workflow's deployment bundle by
-`scripts/deploy.py`, so the same import path resolves on the platform worker
-without any rewriting.
+`scripts/deploy.py` copies `shared/` into the deployment bundle of each workflow,
+so the same import path resolves on the platform worker without any rewriting.

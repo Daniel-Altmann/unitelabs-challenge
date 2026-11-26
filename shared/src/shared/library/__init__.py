@@ -7,7 +7,5 @@ that the SDK doesn't ship out of the box. Sub-packages organise by category:
   library/labware/         — custom plates, tube racks, carriers
   library/liquid_classes/  — custom liquid-handling parameter sets
 
-Workflows import what they need:
-
-  from shared.library.labware import CustomDemoPlate
+This repository ships no custom definitions yet.
 """

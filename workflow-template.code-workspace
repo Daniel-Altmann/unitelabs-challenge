@@ -5,10 +5,6 @@
       "path": "w01-hello-world"
     },
     {
-      "name": "Workflow: w02-liquid-handling",
-      "path": "w02-liquid-handling"
-    },
-    {
       "name": "Shared",
       "path": "shared"
     },
