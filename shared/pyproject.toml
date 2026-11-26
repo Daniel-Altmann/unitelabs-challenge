@@ -6,8 +6,6 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "unitelabs-sdk[automate]~=0.12.0",
-    "unitelabs-labware",
-    "unitelabs-liquid-handling",
 ]
 
 [project.optional-dependencies]
@@ -21,12 +19,10 @@ prerelease = "if-necessary-or-explicit"
 [[tool.uv.index]]
 name = "unitelabs"
 url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple"
-authenticate = "always"
+authenticate = "auto"
 
 [tool.uv.sources]
 unitelabs-sdk = { index = "unitelabs" }
-unitelabs-labware = { index = "unitelabs" }
-unitelabs-liquid-handling = { index = "unitelabs" }
 
 [build-system]
 requires = ["uv_build>=0.4,<0.10"]
