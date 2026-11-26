@@ -221,3 +221,6 @@ __marimo__/
 # OS
 **/.DS_Store
 */.DS_Store
+
+# Written into the deploy bundle by scripts/deploy.py. Never commit it.
+shared/src/shared/_event.py
