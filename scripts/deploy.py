@@ -58,6 +58,12 @@ Usage:
 
 <workflow-slug> is the `[project].name` from a workflow's pyproject.toml.
 
+Event rule: every deploy needs `TEAM_NAME` in `.env` (lowercase letters, digits,
+and `-`). The script adds the platform tag `team:<TEAM_NAME>` and prefixes the
+display_name with `[<TEAM_NAME>] `. All teams share one tenant, and the script
+finds the existing workflow by display_name, so the prefix keeps one team's
+deploy from updating another team's workflow.
+
 `--channel dev|stg|prd` layers on top of any of the above: it prepends
 `[DEV] `/`[STG] `/`[PRD] ` to the platform display_name and adds the channel
 name as a platform tag, so the same UniteLabs tenant can host parallel
@@ -78,6 +84,8 @@ import requests
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Team names become platform tags and display_name prefixes.
+_TEAM_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,31}$")
 SHARED_DIR = REPO_ROOT / "shared"
 
 # Bundle exclusions. Everything dev-only or runtime-generated stays off the
@@ -356,6 +364,7 @@ def deploy_one(
     base_url: str,
     token: str,
     extra_tags: list[str],
+    team_name: str,
     channel: str | None = None,
 ) -> None:
     identity = load_identity(workflow_dir)
@@ -365,6 +374,9 @@ def deploy_one(
         # for filtering in the UI.
         identity["display_name"] = f"[{channel.upper()}] {identity['display_name']}"
         extra_tags = [*extra_tags, channel]
+    # Team prefix outermost: one shared tenant, display_name is the lookup key.
+    identity["display_name"] = f"[{team_name}] {identity['display_name']}"
+    extra_tags = [*extra_tags, f"team:{team_name}"]
     entrypoint = bundle_entrypoint(workflow_dir, identity)
 
     print(f"\n--- {identity['display_name']} (v{identity['version']}) ---")
@@ -548,6 +560,14 @@ def main() -> int:
             file=sys.stderr,
         )
         return 1
+    team_name = os.environ.get("TEAM_NAME", "").strip()
+    if not _TEAM_NAME_RE.fullmatch(team_name):
+        print(
+            f"TEAM_NAME is {team_name!r}. Set TEAM_NAME in {REPO_ROOT / '.env'} to your team name: "
+            "1 to 32 characters, lowercase letters, digits, and '-', starting with a letter or digit.",
+            file=sys.stderr,
+        )
+        return 1
     base_url = os.environ["BASE_URL"].rstrip("/") + "/"
     auth_url = os.environ["AUTH_URL"]
     client_id = os.environ["CLIENT_ID"]
@@ -606,6 +626,7 @@ def main() -> int:
             base_url=base_url,
             token=token,
             extra_tags=extra_tags,
+            team_name=team_name,
             channel=args.channel,
         )
 
