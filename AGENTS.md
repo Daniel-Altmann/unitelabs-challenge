@@ -6,25 +6,46 @@ three-layer workflow taxonomy.
 
 ---
 
+## Event Rules (The Next Experiment Hackathon)
+
+These rules apply to every team at the event. They come before the other rules in this file.
+
+1. Use only the devices of your device set. `DEVICE_SET` in `.env` names your set.
+   `shared/devices.py` lists the device names of each set.
+2. Call `check_device(device_name)` from `shared.devices` in each `_helpers.py` function,
+   before the function connects to a device.
+3. Set `TEAM_NAME` in `.env` before you deploy. `scripts/deploy.py` stops without it.
+4. Deploy only with `scripts/deploy.py`. The script adds the tag `team:<TEAM_NAME>` and puts
+   `[<TEAM_NAME>]` in front of the display name. The organizers find your runs by this tag.
+5. Do not change, start, or delete a workflow of another team. All teams share one tenant.
+6. Get SDK and platform facts from the UniteLabs docs MCP server, `https://docs.unitelabs.io/mcp`.
+   If a docs page and the installed SDK do not agree, the installed SDK is correct.
+7. Do not commit `.env`. It contains your client secret. `.gitignore` already excludes it.
+
+The device check prevents mistakes only. A team can change `shared/devices.py`, but the
+organizers check the devices of each run.
+
+---
+
 ## The Three-Layer Taxonomy
 
 Every piece of workflow code belongs to exactly one layer:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│  @workflow(retries=0)     Workflow                          │
+│  @workflow                Workflow                          │
 │  Complete lab protocol — entry point + phase orchestration  │
 └──────────────────────┬──────────────────────────────────────┘
                        │ calls
                        ↓
 ┌─────────────────────────────────────────────────────────────┐
-│  @phase(retries=1, retry_delay=60)        Phase             │
+│  @phase                   Phase                             │
 │  Distinct stage — ends in stable, checkpointed condition    │
 └──────────────────────┬──────────────────────────────────────┘
                        │ calls
                        ↓
 ┌─────────────────────────────────────────────────────────────┐
-│  @step(retries=3, retry_delay_seconds=5)   Step             │
+│  @step                    Step                              │
 │  Scientifically atomic action on one device                 │
 └──────────────────────┬──────────────────────────────────────┘
                        │ calls
@@ -36,9 +57,12 @@ Every piece of workflow code belongs to exactly one layer:
 ```
 
 > **Note on SDK vs Prefect decorators:** The diagram shows the SDK target state.
-> Due to platform constraints (deploy-server validation, missing `log_prints` on `@step`),
-> existing code may use Prefect's `@flow` / `@task` instead. Both are functionally
-> correct — see the "Decorator Strategy" section for when to use which.
+> Due to a platform constraint (deploy-server validation), some code may use Prefect's
+> `@flow` / `@task` instead. Both are functionally correct — see the "Decorator Strategy"
+> section for when to use which.
+>
+> **Note on retries:** SDK 0.23 sets `retries=0` on `@workflow`, `@phase`, and `@step`,
+> and the decorators do not accept a `retries` argument. See "Retries and Recovery".
 
 ---
 
@@ -48,9 +72,11 @@ Each workflow is an independent application package at the repo root. A
 sibling `shared/` library carries cross-workflow code.
 
 ```
-workflow-template/
+next-experiment-hackathon-2026/
+├── .env.example                       # copy to .env: credentials, TEAM_NAME, DEVICE_SET
 ├── shared/                            # library (path dep for every workflow)
 │   └── src/shared/
+│       ├── devices.py                 # device sets and check_device()
 │       ├── config/                    # per-instrument constants
 │       ├── library/                   # custom labware, liquid classes
 │       ├── steps/                     # reusable @step functions, by component
@@ -61,17 +87,11 @@ workflow-template/
 │       ├── __init__.py                # docstring stub (package marker)
 │       ├── __main__.py                # `main()` for `uv run workflow`
 │       └── workflow.py                # the @workflow lives here
-├── w02-liquid-handling/                  # workflow application
-│   ├── pyproject.toml
-│   └── src/w02_liquid_handling/
-│       ├── __init__.py  __main__.py  workflow.py
-│       ├── phase_01_setup.py
-│       └── phase_02_transfer.py
-└── w03-plateloc-sealer/
-    └── src/w03_plateloc_sealer/
+└── w02-<your-workflow>/               # a workflow with phases (you add it)
+    └── src/w02_<your_workflow>/
         ├── __init__.py  __main__.py  workflow.py
-        ├── phase_01_prepare.py
-        └── phase_02_seal.py
+        ├── phase_01_setup.py
+        └── phase_02_<name>.py
 ```
 
 There is no uv workspace. Each workflow has its own `pyproject.toml`,
@@ -83,7 +103,7 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 ### Workflow (`@workflow` or `@flow`)
 
-- **Decorator:** `@workflow(name="Human Readable Name", retries=0)`
+- **Decorator:** `@workflow(name="Human Readable Name")`
 - **Import:** `from unitelabs.sdk import workflow`
 - **Platform fallback:** `from prefect import flow` with `@flow(name=..., retries=0)` — required
   while the deploy server does not recognize `@workflow` (see Decorator Strategy)
@@ -100,13 +120,13 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 ### Phase (`@phase` subflow)
 
-- **Decorator:** `@phase(name="Phase {NN}: {Name}", retries=1, retry_delay=60)`
+- **Decorator:** `@phase(name="Phase {NN}: {Name}")`
 - **Import:** `from unitelabs.sdk import phase`
 - **File:** `<wf>/src/<pkg>/phase_{NN}_{name}.py`
 - **Function name:** `phase_{descriptive_name}`
 - **Responsibilities:**
   - Call steps in sequence
-  - Handle phase-level error conditions
+  - Handle phase-level error conditions, and retry a step if a retry is safe (see "Retries and Recovery")
   - Call `operator_confirm()` when operator action is required (checkpoint); use raw `pause_flow_run(wait_for_input=...)` when collecting structured input
   - Return results consumed by the workflow (dict, single object, or None)
 - **Must NOT:**
@@ -116,11 +136,10 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 ### Step (`@step` / `@task`)
 
-- **Decorator:** `@step(name="Step: Human Readable Name", retries=3, retry_delay_seconds=5)`
+- **Decorator:** `@step(name="Step: Human Readable Name")`
 - **Import:** `from unitelabs.sdk import step`
-- **Prefect fallback:** `@task(name="...", log_prints=True, retries=3, retry_delay_seconds=5)`
-  with `from prefect import task` — required while `@step` does not accept `log_prints`
-  (AUT-249, see Decorator Strategy)
+- `@step` sets `log_prints=True` itself in SDK 0.23. Do not pass `log_prints`, `retries`, or
+  `retry_delay_seconds`: `@step` raises `TypeError`.
 - **File:** `shared/src/shared/steps/{component}/_steps.py`
 - **Imported via:** `shared/src/shared/steps/{component}/__init__.py`
 - **Function name:** `{verb}_{noun}` or `{verb}_{noun}_step`
@@ -133,10 +152,8 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
   - Call other step-decorated functions (steps must not call steps)
   - Contain business logic or multi-step orchestration
   - Pause for an operator (`operator_confirm()` / `pause_flow_run()`)
-- **Retry exceptions:**
-  - Mechanical steps (connect, stage movement): `retries=3`
-  - Setup steps (initialize instrument): `retries=2`
-  - Liquid transfer steps (aspirate/dispense): `retries=0` — not idempotent
+- **Retries:** the engine does not retry a step (SDK 0.23). The calling phase decides
+  if a retry is safe. Never retry a liquid transfer (aspirate/dispense): it is not idempotent.
 - **`cache_policy`:** Use `cache_policy=NONE` (from `prefect.cache_policies`) on any step
   with physical side effects (stage movement, liquid handling). The SDK's `@step` uses a
   `MISSING` sentinel as default, which may differ from Prefect's default caching behavior.
@@ -206,7 +223,7 @@ shared/src/shared/steps/{component}/
 3. Inside, create `src/<pkg>/`:
    - `__init__.py` — docstring stub (package marker).
    - `__main__.py` — `main()` that does `asyncio.run(<flow>())`.
-   - `workflow.py` — the `@workflow(retries=0)` function.
+   - `workflow.py` — the `@workflow` function.
    - `phase_{NN}_{name}.py` — one per phase.
 4. Add new shared modules to `shared/src/shared/{config,library,steps,utils}/`
    as needed.
@@ -254,7 +271,7 @@ from ._helpers import create_liquid_handler
 # Share logic via shared/steps/ (or shared/library/ / shared/utils/).
 ```
 
-Either style — absolute self-reference (`from w02_liquid_handling.X import ...`)
+Either style — absolute self-reference (`from w01_hello_world.X import ...`)
 or relative (`from .X import ...`) — works locally, because each workflow is
 its own installable package. The bundle preserves the dev tree exactly: the
 workflow source lives at `<wf-dir>/src/<pkg>/` and `shared/` is a top-level
@@ -288,53 +305,49 @@ from unitelabs.sdk import workflow, phase, step, get_logger
 from prefect.cache_policies import NONE
 
 # Workflow
-@workflow(name="PlateLoc Sealer", retries=0)
+@workflow(name="PlateLoc Sealer")
 async def plateloc_sealer_flow(device_name: str = "...") -> None:
 
-# Phase — note: retry_delay (NOT retry_delay_seconds, unlike @step)
-@phase(name="Phase 01: Prepare", retries=1, retry_delay=60)
+# Phase
+@phase(name="Phase 01: Prepare")
 async def phase_prepare(device_name: str) -> Any:
 
 # Step — standard mechanical operation (connect, move, initialize)
-@step(name="Step: Connect to PlateLoc", retries=3, retry_delay_seconds=5)
+@step(name="Step: Connect to PlateLoc")
 async def connect_to_plateloc(device_name: str):
 
 # Step — has side effects, should not be cached
-@step(name="Step: Open PlateLoc Stage", cache_policy=NONE, retries=3, retry_delay_seconds=5)
+@step(name="Step: Open PlateLoc Stage", cache_policy=NONE)
 async def open_plateloc_stage(plateloc) -> None:
 
-# Step — liquid transfer (NOT idempotent, no retry)
+# Step — liquid transfer (NOT idempotent, never retry)
 @step(name="Step: Transfer Column", cache_policy=NONE)
 async def transfer_column_step(lh, tip_rack, source_plate, dest_plate, column: int) -> None:
 ```
 
-### Current workaround (`@task` with `log_prints`)
+### Retries and Recovery
 
-Until `@step` supports `log_prints`, existing code uses Prefect's `@task` directly.
-When reading or modifying existing steps, you will see this pattern:
+In SDK 0.23, `@workflow`, `@phase`, and `@step` set `retries=0` and do not accept a `retries`
+argument. Some pages of the UniteLabs docs still show `@step(retries=3, retry_delay_seconds=5)`.
+That code raises `TypeError` with SDK 0.23.
+
+Put retries and recovery in the phase, as code that you can read and test:
 
 ```python
-from prefect import task                   # <-- workaround import
-from prefect.cache_policies import NONE
-
-@task(name="Step: Open PlateLoc Stage", log_prints=True, cache_policy=NONE, retries=3, retry_delay_seconds=5)
-async def open_plateloc_stage(plateloc) -> None:
+@phase(name="Phase 02: Read Plate")
+async def phase_read_plate(device_name: str) -> dict:
+    logger = get_logger()
+    for attempt in range(1, 4):
+        try:
+            return await read_plate_step(device_name)
+        except TransientDeviceError as error:  # retry only errors that are safe to retry
+            logger.warning(f"Read failed (attempt {attempt} of 3): {error}")
+            await asyncio.sleep(5)
+    await move_to_safe_state_step(device_name)
+    raise RuntimeError("Plate read failed 3 times. The device is in a safe state.")
 ```
 
-Once `@step` gains `log_prints` support, replace `from prefect import task` with
-`from unitelabs.sdk import step` and swap the decorator.
-
-### Parameter name differences between layers
-
-Be aware that the retry-delay parameter name differs between layers:
-
-| Decorator | Parameter | Example |
-|-----------|-----------|---------|
-| `@workflow` | `retry_delay` | `@workflow(retries=0)` (no retry, so moot) |
-| `@phase` | `retry_delay` | `@phase(retries=1, retry_delay=60)` |
-| `@step` / `@task` | `retry_delay_seconds` | `@step(retries=3, retry_delay_seconds=5)` |
-
-Using the wrong name (e.g., `@phase(retry_delay_seconds=60)`) silently fails.
+`TransientDeviceError` is an example name. Catch the error types that your device raises.
 
 ---
 
@@ -342,17 +355,17 @@ Using the wrong name (e.g., `@phase(retry_delay_seconds=60)`) silently fails.
 
 ```
 Is it a complete lab protocol?
-├─ YES → Workflow @workflow(retries=0)
+├─ YES → Workflow @workflow
 │        in <wf>/src/<pkg>/workflow.py
 └─ NO ↓
 
 Is it a distinct stage that ends in a stable checkpoint?
-├─ YES → Phase @phase(retries=1, retry_delay=60)
+├─ YES → Phase @phase
 │        in <wf>/src/<pkg>/phase_{NN}_{name}.py
 └─ NO ↓
 
 Is it a scientifically atomic action on a single device?
-├─ YES → Step @step(retries=3, retry_delay_seconds=5)
+├─ YES → Step @step
 │        in shared/src/shared/steps/{component}/_steps.py
 └─ NO ↓
 
@@ -366,13 +379,13 @@ Is it a raw SDK call or private helper?
 
 ## Retry Policy Summary
 
-| Layer             | retries     | retry_delay         | Rationale                                 |
-| ----------------- | ----------- | ------------------- | ----------------------------------------- |
-| Workflow          | 0           | —                   | Human decision required on failure        |
-| Phase             | 1           | 60 s                | Scientific stage — retry once after pause |
-| Step (mechanical) | 3           | 5 s                 | Connection/movement issues are transient  |
-| Step (liquid)     | 0           | —                   | Aspirate/dispense are not idempotent      |
-| Helper            | —           | —                   | Plain async def, not tracked              |
+| Layer             | Engine retries | Who retries                               |
+| ----------------- | -------------- | ----------------------------------------- |
+| Workflow          | 0              | A person decides after a failure          |
+| Phase             | 0              | The workflow, only if the phase is safe to repeat |
+| Step (mechanical) | 0              | The phase, with a loop and a delay        |
+| Step (liquid)     | 0              | Nobody: aspirate/dispense are not idempotent |
+| Helper            | —              | Plain async def, not tracked              |
 
 ---
 
@@ -381,12 +394,12 @@ Is it a raw SDK call or private helper?
 1. **DO NOT** pause for an operator (`operator_confirm()` / `pause_flow_run()`) inside a `@step` / `@task` — it must live in a `@phase`.
 2. **DO NOT** call a step-decorated function from inside another step — only call steps from phases.
 3. **DO NOT** put orchestration logic (loops, conditionals between steps) in a step — that belongs in a phase.
-4. **DO NOT** use `retries=3` for aspirate/dispense steps — liquid transfers are not idempotent.
+4. **DO NOT** retry aspirate/dispense steps — liquid transfers are not idempotent.
 5. **DO NOT** forget `cache_policy=NONE` on steps that have physical side effects (stage movement, liquid handling).
 6. **DO NOT** import from another workflow's `phase_*.py` files — cross-workflow reuse lives in `shared/steps/`.
 7. **DO NOT** embed a module-level timestamp in `workflow_run_name` / `step_run_name` — the engine generates unique names; a module-level timestamp is evaluated at import time, not run time.
 8. **DO NOT** make raw SDK calls inside a workflow's `workflow.py` — the workflow orchestrates phases, phases orchestrate steps, steps call the SDK.
-9. **DO NOT** mix up `retry_delay` (on `@workflow` / `@phase`) with `retry_delay_seconds` (on `@step` / `@task`) — using the wrong name silently does nothing.
+9. **DO NOT** pass `retries`, `retry_delay`, `retry_delay_seconds`, or `log_prints` to `@workflow`, `@phase`, or `@step` — SDK 0.23 raises `TypeError`.
 10. **DO NOT** use `from prefect import flow` for new workflows or phases unless blocked by a platform constraint (see "Decorator Strategy" section). Prefer `from unitelabs.sdk import workflow, phase` — the SDK decorators wrap Prefect with the correct defaults and naming for our taxonomy.
 11. **DO NOT** mix `@flow` (workflow) with `@phase` (phase) — it crashes at runtime. `@phase` calls `Context.get_or_load()` at startup, which requires `context.json` written by `@workflow`. Switch the workflow/phase pair together: either both use SDK decorators, or both use `@flow`.
 
@@ -427,24 +440,32 @@ input, and `@workflow` publishes it to context automatically:
 
 ```python
 # workflow.py
-@workflow(name="Liquid Handling Demo", retries=0)
-async def liquid_handling_flow(simulate: bool = True, device_name: str = INSTRUMENT_NAME) -> None:
+@workflow(name="Plate Readout")
+async def plate_readout_flow(simulate: bool = True, device_name: str = INSTRUMENT_NAME) -> None:
     result = await phase_setup(device_name=device_name)
 
 # phase_01_setup.py
 from unitelabs.sdk import get_context
 
-@phase(name="Phase 01: Setup", retries=1, retry_delay=60)
+@phase(name="Phase 01: Setup")
 async def phase_setup(device_name: str) -> dict:
     simulate = get_context().workflow_parameters["simulate"]
-    lh = await create_liquid_handler_step(simulate=simulate, device_name=device_name)
+    reader = await connect_reader_step(simulate=simulate, device_name=device_name)
     if not simulate:
-        await operator_confirm("Confirm deck layout, then resume.")
+        await operator_confirm("Confirm the plate is in the reader, then resume.")
 
 # _helpers.py (plain async def)
-async def create_liquid_handler(simulate: bool, device_name: str) -> MicrolabSTAR:
-    return MicrolabSTARMock() if simulate else MicrolabSTAR(name=device_name)
+async def get_reader(simulate: bool, device_name: str):
+    if simulate:
+        return ReaderMock()  # a local mock that you write
+    check_device(device_name)
+    service, _client = await get_reader_service(device_name)
+    return service
 ```
+
+At the event, the devices of your set are simulated connectors on the platform. They are
+different from `simulate=True`. `simulate=True` uses a local mock and does not connect to
+the platform. Use `simulate=False` to run on the devices of your set.
 
 Key points:
 - Default to `simulate=True` so the workflow runs without hardware out of the box.
@@ -452,7 +473,7 @@ Key points:
   `get_context().workflow_parameters` instead. If a new phase two levels deeper also
   needs it, no signature between the workflow and that phase has to change to pass it
   through. See `SDK Context System → workflow_parameters` below.
-- `create_liquid_handler_step` still takes `simulate` as an ordinary argument — steps
+- `connect_reader_step` still takes `simulate` as an ordinary argument — steps
   are the one layer where explicit arguments stay the default, since they're usually
   called with values the caller already has in hand. Reach for context when a value
   needs to cross phase boundaries it doesn't otherwise touch, not inside a single call.
@@ -487,10 +508,9 @@ and — in the future — automatic context and lineage integration via
    **Cascade:** because the entrypoint must use `@flow`, phases in the same workflow
    must also use `@flow` — see the all-or-nothing rule below.
 
-2. **`@step` does not accept `log_prints` (AUT-249).**
-   The SDK's `@step` decorator does not yet forward all Prefect `@task` kwargs.
-   `log_prints=True` is rejected with a `TypeError`. Until AUT-249 ships, steps
-   that need `log_prints` must use `from prefect import task` with `@task(...)`.
+2. **`@step` and `log_prints` (AUT-249): resolved in SDK 0.23.**
+   `@step` sets `log_prints=True` itself and rejects a `log_prints` argument with
+   `TypeError`. Use `@step` from `unitelabs.sdk` for new steps.
 
 3. **HITL / operator pauses with SDK decorators (DEV-807, filed 2026-05-22).**
    `operator_confirm()` (and the `pause_flow_run()` it wraps) inside an
@@ -523,7 +543,7 @@ and work regardless of which stack the workflow/phase layer uses.
 |-------|--------------------------|------------------------|
 | Workflow | `@flow` from `prefect` (AUT-62 constraint) | `@workflow` from `unitelabs.sdk` |
 | Phase | `@flow` from `prefect` (cascade of AUT-62 — must match workflow) | `@phase` from `unitelabs.sdk` |
-| Step | `@task` from `prefect` with `log_prints=True` (AUT-249 constraint) | `@task` from `prefect` (same constraint) |
+| Step | `@step` from `unitelabs.sdk` | `@step` from `unitelabs.sdk` |
 | Logger | `get_logger` from `unitelabs.sdk` (preferred) | `get_logger` from `unitelabs.sdk` |
 
 When reading existing code you will see either the full SDK stack (`@workflow` +
@@ -681,16 +701,6 @@ logger.info("Starting Phase 01: Setup")
 `get_logger` is the engine-agnostic wrapper. `get_run_logger` is a Prefect primitive
 that leaks the underlying engine into your code.
 
-### Current code state
-
-Existing files that still use `get_run_logger` (legacy / workaround):
-- `w02-liquid-handling` workflow and phase files
-- All `shared/src/shared/steps/*/\_steps.py` files
-- `shared/src/shared/utils/operator_input.py`
-
-Do not propagate this pattern. When touching any of these files for another reason,
-migrate the logger import as a low-risk cleanup.
-
 ---
 
 ## Client Pattern
@@ -703,6 +713,7 @@ It belongs exclusively in `_helpers.py` files — never in steps or phases direc
 from unitelabs.sdk import Client
 
 async def get_plateloc_service(device_name: str):
+    check_device(device_name)  # event rule: only devices of your set
     client = Client()
     service = await client.get_service_by_name(device_name)
     if service is None:
@@ -719,7 +730,7 @@ The step then calls the helper:
 # shared/src/shared/steps/{component}/_steps.py
 from ._helpers import get_plateloc_service
 
-@step(name="Step: Connect to PlateLoc", retries=3, retry_delay_seconds=5)
+@step(name="Step: Connect to PlateLoc")
 async def connect_to_plateloc(device_name: str):
     plateloc, client = await get_plateloc_service(device_name)
     return plateloc, client
@@ -730,9 +741,6 @@ async def connect_to_plateloc(device_name: str):
 - `Client()` is instantiated fresh per helper call — it is stateless.
 - Return both `service` and `client` from the helper so the caller can close the
   connection if needed.
-- For liquid handlers, the SDK provides dedicated classes (`MicrolabSTAR`,
-  `MicrolabSTARMock`) rather than service discovery — use those in `_helpers.py`
-  instead of `Client()`.
 - `AsyncApiClient` and `SyncApiClient` are lower-level primitives exported by the
   SDK; use `Client` unless you have a specific reason to bypass the higher-level API.
 
@@ -749,8 +757,7 @@ unwrap it — the check fails and the upload is rejected (HTTP 500 on create, 40
 update).
 
 **Workaround:** The entrypoint function must use `from prefect import flow` /
-`@flow(...)` directly so the deploy server recognizes it. This is the sole reason
-w02 and w03 workflow files still use raw Prefect decorators. The fix is tracked on
+`@flow(...)` directly so the deploy server recognizes it. The fix is tracked on
 the platform side (AUT-62, "In Testing" as of 2026-05-20); when it ships, the
 entrypoint can use `@workflow` without any workaround.
 
@@ -765,8 +772,8 @@ install and no virtualenv of its own:
 
 ```bash
 uv run scripts/deploy.py --all               # deploy every discovered workflow
-uv run scripts/deploy.py w02-liquid-handling  # deploy one workflow by slug
-uv run scripts/deploy.py --git-tag w02-liquid-handling/v1.2.0  # release mode
+uv run scripts/deploy.py w01-hello-world      # deploy one workflow by slug
+uv run scripts/deploy.py --git-tag w01-hello-world/v1.2.0  # release mode
 ```
 
 **Discovery:** the script reads every `*/pyproject.toml` at the repo root and keeps
@@ -787,6 +794,11 @@ import paths that work locally (`from shared.config.plateloc import ...`).
 **Tags:** pass `--tag <label>` to attach a label to the deployed version on the
 platform.
 
+**Team and device set (event):** the script reads `TEAM_NAME` and `DEVICE_SET` from `.env`
+and stops if one of them is missing or not valid. It adds the tag `team:<TEAM_NAME>` and
+puts `[<TEAM_NAME>]` in front of the display name. It writes `DEVICE_SET` into the bundle as
+`shared/_event.py`, because the platform worker does not get `.env`.
+
 ---
 
 ## Local Testing
@@ -797,14 +809,11 @@ Each workflow exposes a `workflow` console script:
 # W01: Hello World (no hardware, no credentials)
 uv run --directory w01-hello-world workflow
 
-# W02: Liquid Handling in simulation (no hardware needed)
-uv run --directory w02-liquid-handling workflow
+# Your workflow on the devices of your set (needs .env with credentials and DEVICE_SET)
+uv run --env-file .env --directory w02-<your-workflow> workflow
 
-# W02: Real hardware (requires .env with UniteLabs credentials)
-uv run --env-file .env --directory w02-liquid-handling workflow
-
-# W03: PlateLoc (always requires hardware)
-uv run --env-file .env --directory w03-plateloc-sealer workflow
+# Tests of one workflow
+uv run --directory w01-hello-world --extra test pytest -c ../pytest.ini tests
 ```
 
 ---
@@ -813,18 +822,15 @@ uv run --env-file .env --directory w03-plateloc-sealer workflow
 
 ```bash
 # Install one workflow's deps
-uv sync --directory w02-liquid-handling
+uv sync --directory w01-hello-world
 
 # Run any workflow from its own venv
-uv run --directory w02-liquid-handling workflow
+uv run --directory w01-hello-world workflow
 
 # Deploy every workflow to the UniteLabs platform
 # scripts/deploy.py is a PEP 723 single-file script — runs from the repo root.
 uv run scripts/deploy.py --all
 
 # Deploy a single workflow by slug
-uv run scripts/deploy.py w02-liquid-handling
-
-# Release-mode deploy (CI uses this on tag push)
-uv run scripts/deploy.py --git-tag w02-liquid-handling/v1.2.0
+uv run scripts/deploy.py w01-hello-world
 ```
