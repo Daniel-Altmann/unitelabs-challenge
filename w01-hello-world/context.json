@@ -1,0 +1,6 @@
+{
+  "schema_version": "0.1",
+  "workflow_parameters": {
+    "recipient_name": "world"
+  }
+}

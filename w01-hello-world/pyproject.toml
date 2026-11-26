@@ -5,7 +5,7 @@ description = "Simplest possible workflow. Logs SDK version info as a sanity che
 requires-python = ">=3.12"
 dependencies = [
     "shared",
-    "unitelabs-sdk[automate]~=0.12.0",
+    "unitelabs-sdk[automate]~=0.23.0",
 ]
 
 [project.optional-dependencies]

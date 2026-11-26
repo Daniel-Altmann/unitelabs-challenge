@@ -2193,7 +2193,7 @@ requires-dist = [
     { name = "pytest-asyncio", marker = "extra == 'test'" },
     { name = "pytest-cov", marker = "extra == 'test'" },
     { name = "ruff", marker = "extra == 'dev'" },
-    { name = "unitelabs-sdk", extras = ["automate"], specifier = "~=0.12.0", index = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" },
+    { name = "unitelabs-sdk", extras = ["automate"], specifier = "~=0.23.0", index = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" },
 ]
 provides-extras = ["test", "dev"]
 
@@ -2392,20 +2392,24 @@ wheels = [
 
 [[package]]
 name = "unitelabs-sdk"
-version = "0.12.2"
+version = "0.23.0"
 source = { registry = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" }
 dependencies = [
+    { name = "fastapi" },
     { name = "niquests" },
+    { name = "typing-extensions", marker = "python_full_version < '3.13'" },
     { name = "urllib3-future" },
 ]
-sdist = { url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/files/3aecb13c97a0297caf545c1447c6bc16ed48a5f9b69ef41064f7604e47b24c60/unitelabs_sdk-0.12.2.tar.gz", hash = "sha256:3aecb13c97a0297caf545c1447c6bc16ed48a5f9b69ef41064f7604e47b24c60" }
+sdist = { url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/files/0680d955e89454f4a907465602bfcc9b8ad2f78be3f0c93a71f0ec8637b44661/unitelabs_sdk-0.23.0.tar.gz", hash = "sha256:0680d955e89454f4a907465602bfcc9b8ad2f78be3f0c93a71f0ec8637b44661" }
 wheels = [
-    { url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/files/614abd56132703cec08b606770a871bdfcfbfe91f07103af3d904297d94b40ba/unitelabs_sdk-0.12.2-py3-none-any.whl", hash = "sha256:614abd56132703cec08b606770a871bdfcfbfe91f07103af3d904297d94b40ba" },
+    { url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/files/1fdc12c4cf4b3ed6c35c2793df30fb10aa71b7438506c27a5d8cc1de53b44202/unitelabs_sdk-0.23.0-py3-none-any.whl", hash = "sha256:1fdc12c4cf4b3ed6c35c2793df30fb10aa71b7438506c27a5d8cc1de53b44202" },
 ]
 
 [package.optional-dependencies]
 automate = [
+    { name = "fastapi" },
     { name = "prefect" },
+    { name = "starlette" },
 ]
 
 [[package]]
@@ -2419,16 +2423,16 @@ wheels = [
 
 [[package]]
 name = "urllib3-future"
-version = "2.20.907"
+version = "2.25.907"
 source = { registry = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" }
 dependencies = [
     { name = "h11" },
     { name = "jh2" },
     { name = "qh3", marker = "(platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'armv7l' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'i686' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'ppc64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'ppc64le' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'riscv64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'riscv64gc' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 's390x' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'x86' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'darwin') or (platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'armv7l' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'i686' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'ppc64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'ppc64le' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'riscv64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'riscv64gc' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 's390x' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'linux') or (platform_machine == 'AMD64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ARM64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'aarch64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'arm64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'armv7l' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'i686' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ppc64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'ppc64le' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'riscv64' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'riscv64gc' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 's390x' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'x86' and platform_python_implementation == 'CPython' and sys_platform == 'win32') or (platform_machine == 'x86_64' and platform_python_implementation == 'CPython' and sys_platform == 'win32')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/38/7e/4ebf8c1018528e999228f11b1857a90fd78ae8a7337f969af43fcb343181/urllib3_future-2.20.907.tar.gz", hash = "sha256:efeec147f9f31a9ccbefd0698f419441af3309c11ee114729d9d006ec000c0ad", size = 1287457, upload-time = "2026-05-22T04:40:17.547Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/fd/30/cf3f81c6c160275c8c0205fd241ff099b5ff2c95cf0463dbde00f9438fad/urllib3_future-2.25.907.tar.gz", hash = "sha256:bbfd8540fc8350200fb7f96441fc53b6209adbd7ce87498744492dc3174fb662", size = 1708257, upload-time = "2026-11-19T09:46:02.591Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/39/65/3e68c50435778b99cbfac9f3ab802b3729b83b20378658180c543123b52c/urllib3_future-2.20.907-py3-none-any.whl", hash = "sha256:a36d276585fc3ccff2334230bfc0f952460093ce221cf3bc552896a39a12fc5c", size = 761844, upload-time = "2026-05-22T04:40:14.49Z" },
+    { url = "https://files.pythonhosted.org/packages/59/e0/c777f53acea0108be931df1dcd15ce2914837965b52ee3cbacb700cbd1b3/urllib3_future-2.25.907-py3-none-any.whl", hash = "sha256:c2538cecdec979f6c1b3f42d1ddf52121a3e0f315d72e47cc1579ab8438de948", size = 890676, upload-time = "2026-11-19T09:46:01.02Z" },
 ]
 
 [[package]]
@@ -2489,7 +2493,7 @@ requires-dist = [
     { name = "pytest-cov", marker = "extra == 'test'" },
     { name = "ruff", marker = "extra == 'dev'" },
     { name = "shared", editable = "../shared" },
-    { name = "unitelabs-sdk", extras = ["automate"], specifier = "~=0.12.0", index = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" },
+    { name = "unitelabs-sdk", extras = ["automate"], specifier = "~=0.23.0", index = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple" },
 ]
 provides-extras = ["test", "dev"]
 
