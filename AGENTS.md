@@ -453,7 +453,7 @@ errors, which would block subsequent operations or damage the instrument.
 
 ## Simulation Pattern
 
-Workflows that control hardware should accept a `simulate: bool = True` parameter.
+Workflows that control hardware can accept a `simulate: bool = False` parameter for a local mock.
 Read it from `context.workflow_parameters` wherever it's needed — do **not** thread it
 through every phase's own signature as a call argument. `simulate` is a workflow-level
 input, and `@workflow` publishes it to context automatically:
@@ -461,7 +461,7 @@ input, and `@workflow` publishes it to context automatically:
 ```python
 # workflow.py
 @workflow(name="Plate Readout")
-async def plate_readout_flow(simulate: bool = True, device_name: str = INSTRUMENT_NAME) -> None:
+async def plate_readout_flow(simulate: bool = False, device_name: str = INSTRUMENT_NAME) -> None:
     result = await phase_setup(device_name=device_name)
 
 # phase_01_setup.py
@@ -487,7 +487,8 @@ different from `simulate=True`. `simulate=True` uses a local mock and does not c
 the platform. Use `simulate=False` to run on the devices of your set.
 
 Key points:
-- Default to `simulate=True` so the workflow runs without hardware out of the box.
+- Default to `simulate=False`. The scored run starts your workflow with no parameters, so the
+  defaults must run on the devices of your set. A run with the local mock scores no points.
 - `phase_setup` never declares `simulate` in its own signature — it reads it from
   `get_context().workflow_parameters` instead. If a new phase two levels deeper also
   needs it, no signature between the workflow and that phase has to change to pass it
@@ -653,7 +654,7 @@ all-or-nothing rule), not to remove the `@phase` decorator in isolation.
 
 ```python
 @workflow(name="Liquid Handling Demo")
-async def liquid_handling_flow(simulate: bool = True, device_name: str = INSTRUMENT_NAME) -> None:
+async def liquid_handling_flow(simulate: bool = False, device_name: str = INSTRUMENT_NAME) -> None:
     ...  # simulate and device_name are now in ctx.workflow_parameters
 
 @phase(name="03: Cleanup")

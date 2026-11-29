@@ -43,7 +43,8 @@ Each level is one workflow package in this repository. Its display name (`[tool.
 in its `pyproject.toml`) is `Level 1`, `Level 2`, `Level 3`, or `Level 4`. The scoring finds your workflow by
 this name and your team tag. Follow [AGENTS.md](AGENTS.md).
 
-The scored run starts your workflow with no parameters. Give every parameter a default.
+The scored run starts your workflow with no parameters. Give every parameter a default, and make the
+defaults run on the devices of your set: a `simulate` parameter, if you have one, defaults to `False`.
 
 ### Operator steps
 
