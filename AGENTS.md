@@ -123,8 +123,8 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 - **Decorator:** `@workflow(name="Human Readable Name")`
 - **Import:** `from unitelabs.sdk import workflow`
-- **Platform fallback:** `from prefect import flow` with `@flow(name=..., retries=0)` — required
-  while the deploy server does not recognize `@workflow` (see Decorator Strategy)
+- **Platform fallback:** `from prefect import flow` with `@flow(name=..., retries=0)` — only
+  if a deploy fails with HTTP 400 or 500 (see Decorator Strategy)
 - **File:** `<wf>/src/<pkg>/workflow.py`
 - **Function name:** `{descriptive_name}_flow`
 - **Responsibilities:**
@@ -138,7 +138,7 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 ### Phase (`@phase` subflow)
 
-- **Decorator:** `@phase(name="Phase {NN}: {Name}")`
+- **Decorator:** `@phase(name="{NN}: {Name}")`
 - **Import:** `from unitelabs.sdk import phase`
 - **File:** `<wf>/src/<pkg>/phase_{NN}_{name}.py`
 - **Function name:** `phase_{descriptive_name}`
@@ -154,7 +154,7 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 
 ### Step (`@step` / `@task`)
 
-- **Decorator:** `@step(name="Step: Human Readable Name")`
+- **Decorator:** `@step(name="Human Readable Name")`
 - **Import:** `from unitelabs.sdk import step`
 - `@step` sets `log_prints=True` itself in SDK 0.23. Do not pass `log_prints`, `retries`, or
   `retry_delay_seconds`: `@step` raises `TypeError`.
@@ -314,7 +314,8 @@ without any rewriting.
 
 ## Decorator Quick Reference
 
-All three layer decorators live in `unitelabs.sdk`. For logging, prefer the SDK's
+All three layer decorators live in `unitelabs.sdk`. The SDK adds the prefixes `Workflow: `,
+`Phase: `, and `Step: ` to the names, so do not write them in `name=`. For logging, prefer the SDK's
 `get_logger` over Prefect's `get_run_logger` — it delegates to Prefect internally
 but keeps your code engine-agnostic.
 
@@ -327,19 +328,19 @@ from prefect.cache_policies import NONE
 async def plateloc_sealer_flow(device_name: str = "...") -> None:
 
 # Phase
-@phase(name="Phase 01: Prepare")
+@phase(name="01: Prepare")
 async def phase_prepare(device_name: str) -> Any:
 
 # Step — standard mechanical operation (connect, move, initialize)
-@step(name="Step: Connect to PlateLoc")
+@step(name="Connect to PlateLoc")
 async def connect_to_plateloc(device_name: str):
 
 # Step — has side effects, should not be cached
-@step(name="Step: Open PlateLoc Stage", cache_policy=NONE)
+@step(name="Open PlateLoc Stage", cache_policy=NONE)
 async def open_plateloc_stage(plateloc) -> None:
 
 # Step — liquid transfer (NOT idempotent, never retry)
-@step(name="Step: Transfer Column", cache_policy=NONE)
+@step(name="Transfer Column", cache_policy=NONE)
 async def transfer_column_step(lh, tip_rack, source_plate, dest_plate, column: int) -> None:
 ```
 
@@ -353,7 +354,7 @@ The default is 0 retries. A retry is your choice. If you retry, put the retry an
 recovery in the phase, as code that you can read and test. This example retries a read 3 times:
 
 ```python
-@phase(name="Phase 02: Read Plate")
+@phase(name="02: Read Plate")
 async def phase_read_plate(device_name: str) -> dict:
     logger = get_logger()
     for attempt in range(1, 4):
@@ -430,7 +431,7 @@ Steps that acquire hardware resources (e.g., pick up tips) MUST release them on
 failure. Use `try/finally` to guarantee cleanup:
 
 ```python
-@step(name="Step: Transfer Column", cache_policy=NONE)
+@step(name="Transfer Column", cache_policy=NONE)
 async def transfer_column_step(lh, tip_rack, source_plate, dest_plate, column: int) -> None:
     tip_spots = tip_rack.next_tips(count=8)
     await lh.pipettes.pick_up_tips(channels=CHANNELS, spots=tip_spots)
@@ -466,7 +467,7 @@ async def plate_readout_flow(simulate: bool = True, device_name: str = INSTRUMEN
 # phase_01_setup.py
 from unitelabs.sdk import get_context
 
-@phase(name="Phase 01: Setup")
+@phase(name="01: Setup")
 async def phase_setup(device_name: str) -> dict:
     simulate = get_context().workflow_parameters["simulate"]
     reader = await connect_reader_step(simulate=simulate, device_name=device_name)
@@ -517,14 +518,10 @@ and — in the future — automatic context and lineage integration via
 
 ### Platform constraints that block full adoption
 
-1. **Deploy-server entrypoint validation (AUT-62, In Testing as of 2026-05-20).**
-   The platform's deploy server imports the entrypoint file and scans for a function
-   decorated with Prefect's `@flow`. The SDK's `@workflow` wraps `@flow` internally,
-   but the server's introspection does not recognize it — uploads fail with HTTP 500
-   (create) or 400 (update). Until AUT-62 ships, workflows that deploy to the
-   platform must use `@flow` for the entrypoint function.
-   **Cascade:** because the entrypoint must use `@flow`, phases in the same workflow
-   must also use `@flow` — see the all-or-nothing rule below.
+1. **Deploy-server entrypoint validation (AUT-62): resolved on the event tenant.**
+   Tested on 2026-11-29: a bundle with a `@workflow` entrypoint and `@phase` phases deploys
+   with `scripts/deploy.py` and runs on the platform. Use the full SDK stack. If a deploy
+   fails with HTTP 400 or 500, switch the workflow and its phases to `@flow` together.
 
 2. **`@step` and `log_prints` (AUT-249): resolved in SDK 0.23.**
    `@step` sets `log_prints=True` itself and rejects a `log_prints` argument with
@@ -559,8 +556,8 @@ and work regardless of which stack the workflow/phase layer uses.
 
 | Layer | If deploying to platform | If running locally only |
 |-------|--------------------------|------------------------|
-| Workflow | `@flow` from `prefect` (AUT-62 constraint) | `@workflow` from `unitelabs.sdk` |
-| Phase | `@flow` from `prefect` (cascade of AUT-62 — must match workflow) | `@phase` from `unitelabs.sdk` |
+| Workflow | `@workflow` from `unitelabs.sdk` | `@workflow` from `unitelabs.sdk` |
+| Phase | `@phase` from `unitelabs.sdk` | `@phase` from `unitelabs.sdk` |
 | Step | `@step` from `unitelabs.sdk` | `@step` from `unitelabs.sdk` |
 | Logger | `get_logger` from `unitelabs.sdk` (preferred) | `get_logger` from `unitelabs.sdk` |
 
@@ -634,7 +631,7 @@ from unitelabs.sdk import Context, ExecutionContext, RuntimeContext, get_context
 ```python
 from unitelabs.sdk import get_context
 
-@step(name="Step: ...")
+@step(name="...")
 async def my_step(device_name: str):
     ctx = get_context()           # returns the active RuntimeContext
     # ctx.devices, ctx.deck, etc. will be available once the lineage
@@ -659,7 +656,7 @@ all-or-nothing rule), not to remove the `@phase` decorator in isolation.
 async def liquid_handling_flow(simulate: bool = True, device_name: str = INSTRUMENT_NAME) -> None:
     ...  # simulate and device_name are now in ctx.workflow_parameters
 
-@phase(name="Phase 03: Cleanup")
+@phase(name="03: Cleanup")
 async def phase_cleanup() -> None:
     simulate = get_context().workflow_parameters["simulate"]
     ...
@@ -748,7 +745,7 @@ The step then calls the helper:
 # shared/src/shared/steps/{component}/_steps.py
 from ._helpers import get_plateloc_service
 
-@step(name="Step: Connect to PlateLoc")
+@step(name="Connect to PlateLoc")
 async def connect_to_plateloc(device_name: str):
     plateloc, client = await get_plateloc_service(device_name)
     return plateloc, client
@@ -766,22 +763,11 @@ async def connect_to_plateloc(device_name: str):
 
 ## Deploy Mechanism
 
-### Why `@flow` is required for deployed workflows (not `@workflow`)
+### Entrypoint
 
-The UniteLabs platform deploy server validates a workflow bundle by importing the
-entrypoint file and searching for a function decorated with Prefect's `@flow`. The
-SDK's `@workflow` wraps `@flow` internally, but the server's introspection does not
-unwrap it — the check fails and the upload is rejected (HTTP 500 on create, 400 on
-update).
-
-**Workaround:** The entrypoint function must use `from prefect import flow` /
-`@flow(...)` directly so the deploy server recognizes it. The fix is tracked on
-the platform side (AUT-62, "In Testing" as of 2026-05-20); when it ships, the
-entrypoint can use `@workflow` without any workaround.
-
-The `[tool.unitelabs.workflow].entrypoint` in `pyproject.toml` must always point to
-a function that the deploy server can find — currently that means a `@flow`-decorated
-function.
+The deploy server imports the entrypoint file and looks for the workflow function. A
+`@workflow` entrypoint works (tested 2026-11-29, see Decorator Strategy). The
+`[tool.unitelabs.workflow].entrypoint` in `pyproject.toml` points to that function.
 
 ### Deploy script mechanics
 
