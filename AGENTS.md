@@ -331,7 +331,8 @@ In SDK 0.23, `@workflow`, `@phase`, and `@step` set `retries=0` and do not accep
 argument. Some pages of the UniteLabs docs still show `@step(retries=3, retry_delay_seconds=5)`.
 That code raises `TypeError` with SDK 0.23.
 
-Put retries and recovery in the phase, as code that you can read and test:
+The default is 0 retries. A retry is your choice. If you retry, put the retry and the
+recovery in the phase, as code that you can read and test. This example retries a read 3 times:
 
 ```python
 @phase(name="Phase 02: Read Plate")
