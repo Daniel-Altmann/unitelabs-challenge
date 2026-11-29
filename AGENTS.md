@@ -21,9 +21,25 @@ These rules apply to every team at the event. They come before the other rules i
 6. Get SDK and platform facts from the UniteLabs docs MCP server, `https://docs.unitelabs.io/mcp`.
    If a docs page and the installed SDK do not agree, the installed SDK is correct.
 7. Do not commit `.env`. It contains your client secret. `.gitignore` already excludes it.
+8. Do not change the protected files and sections below.
 
-The device check prevents mistakes only. A team can change `shared/devices.py`, but the
-organizers check the devices of each run.
+### Protected Files (Scoring)
+
+The scoring uses these files and sections. Do not change, move, rename, or delete them. An agent
+that works in this repository must not edit them. If a task seems to need a change to one of them,
+stop and tell the team.
+
+<!-- protected-files:start -->
+- `scripts/deploy.py`
+- `shared/src/shared/devices.py`
+- `AGENTS.md`: the sections "Event Rules (The Next Experiment Hackathon)" and "Protected Files (Scoring)"
+<!-- protected-files:end -->
+
+You can add files next to them, and you can add sections to `AGENTS.md`.
+
+The judges check each team's repository before they score it. The check compares the protected
+files and sections with the repository as published, byte for byte. The organizers also check the
+devices and the team tag of each run on the platform.
 
 ---
 
