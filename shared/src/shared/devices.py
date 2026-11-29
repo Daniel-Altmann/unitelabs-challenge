@@ -2,34 +2,39 @@
 Device sets for the event.
 
 Each team works with one set of simulated devices on the shared tenant. The
-team's set is `DEVICE_SET` in `.env`. Call `check_device()` before you connect
-to a device: it raises `ValueError` for a device name that is not in your set.
+team's set is `DEVICE_SET` in `.env`. A set maps the connector ID of each
+device (the service ID in the SDK) to the display name of the device on the
+platform. Call `check_device()` before you connect to a device: it raises
+`ValueError` for a device that is not in your set, and returns its service ID.
 
 Where the set comes from:
 
   - Local runs: the `DEVICE_SET` environment variable. Run with
-    `uv run --env-file ../.env --directory <workflow> workflow`.
+    `uv run --env-file "$PWD/.env" --directory <workflow> workflow`.
   - Deployed runs: `scripts/deploy.py` writes `shared/_event.py` into the
     bundle with the `DEVICE_SET` of the team that deployed it. The platform
     worker does not get your `.env`.
 
 Usage (in a step's `_helpers.py`):
 
+  from unitelabs.sdk import Client
   from shared.devices import check_device
 
-  async def get_reader_service(device_name: str):
-      check_device(device_name)
-      ...
+  async def get_reader_service(device: str):
+      service_id = check_device(device)  # a service ID or a display name
+      return await Client().get_service(service_id)
 """
 
 import os
 
-# Device names per set, exactly as the platform shows them.
-# The organizers add the device names before the event.
-DEVICE_SETS: dict[str, tuple[str, ...]] = {
-    "sim-1": (),
-    "sim-2": (),
-    "sim-3": (),
+# Per set: service ID (connector ID) -> display name of the device on the platform.
+DEVICE_SETS: dict[str, dict[str, str]] = {
+    "sim-1": {
+        "743399c9-7e79-4bf8-be2f-fab72f3fe106": "BioShake 3000 elm - Sim 1",
+        "a8c2ab0f-223d-450d-a656-036c88ababbf": "Infinite 200 Pro - Sim 1",
+    },
+    "sim-2": {},
+    "sim-3": {},
 }
 
 
@@ -48,21 +53,25 @@ def current_device_set() -> str:
     return device_set
 
 
-def allowed_devices() -> tuple[str, ...]:
-    """Return the device names of the team's set."""
+def allowed_devices() -> dict[str, str]:
+    """Return the devices of the team's set: service ID -> display name."""
 
-    return DEVICE_SETS[current_device_set()]
+    return dict(DEVICE_SETS[current_device_set()])
 
 
-def check_device(device_name: str) -> str:
-    """Return `device_name` if it is in the team's set. Raise `ValueError` if not."""
+def check_device(device: str) -> str:
+    """Return the service ID of `device` (a service ID or a display name) if it is in the team's set.
+
+    Raise `ValueError` if it is not.
+    """
 
     device_set = current_device_set()
-    allowed = DEVICE_SETS[device_set]
-    if device_name not in allowed:
-        msg = (
-            f"Device {device_name!r} is not in your device set {device_set!r}. "
-            f"Use only these devices: {', '.join(allowed) or '(none listed yet)'}."
-        )
-        raise ValueError(msg)
-    return device_name
+    devices = DEVICE_SETS[device_set]
+    if device in devices:
+        return device
+    for service_id, name in devices.items():
+        if name == device:
+            return service_id
+    listed = "; ".join(f"{name} ({service_id})" for service_id, name in devices.items()) or "(none listed yet)"
+    msg = f"Device {device!r} is not in your device set {device_set!r}. Use only these devices: {listed}."
+    raise ValueError(msg)

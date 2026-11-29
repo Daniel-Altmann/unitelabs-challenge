@@ -11,9 +11,11 @@ three-layer workflow taxonomy.
 These rules apply to every team at the event. They come before the other rules in this file.
 
 1. Use only the devices of your device set. `DEVICE_SET` in `.env` names your set.
-   `shared/devices.py` lists the device names of each set.
-2. Call `check_device(device_name)` from `shared.devices` in each `_helpers.py` function,
-   before the function connects to a device.
+   `shared/devices.py` lists the devices of each set: the connector ID (the service ID in the
+   SDK) and the display name on the platform.
+2. Call `check_device(device)` from `shared.devices` in each `_helpers.py` function, before the
+   function connects to a device. It takes a service ID or a display name and returns the
+   service ID. Connect with `Client().get_service(service_id)`.
 3. Set `TEAM_NAME` in `.env` before you deploy. `scripts/deploy.py` stops without it.
 4. Deploy only with `scripts/deploy.py`. The script adds the tag `team:<TEAM_NAME>` and puts
    `[<TEAM_NAME>]` in front of the display name. The organizers find your runs by this tag.
@@ -475,8 +477,7 @@ async def phase_setup(device_name: str) -> dict:
 async def get_reader(simulate: bool, device_name: str):
     if simulate:
         return ReaderMock()  # a local mock that you write
-    check_device(device_name)
-    service, _client = await get_reader_service(device_name)
+    service, _client = await get_reader_service(device_name)  # calls check_device() first
     return service
 ```
 
@@ -729,13 +730,13 @@ It belongs exclusively in `_helpers.py` files — never in steps or phases direc
 # shared/src/shared/steps/{component}/_helpers.py
 from unitelabs.sdk import Client
 
-async def get_plateloc_service(device_name: str):
-    check_device(device_name)  # event rule: only devices of your set
+async def get_plateloc_service(device: str):
+    service_id = check_device(device)  # event rule: only devices of your set
     client = Client()
-    service = await client.get_service_by_name(device_name)
+    service = await client.get_service(service_id)
     if service is None:
         raise ValueError(
-            f"Service '{device_name}' not found. "
+            f"Service '{device}' not found. "
             "Check the device name and that it is connected to the platform."
         )
     return service, client
