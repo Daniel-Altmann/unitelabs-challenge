@@ -32,6 +32,7 @@ DEVICE_SETS: dict[str, dict[str, str]] = {
     "sim-1": {
         "743399c9-7e79-4bf8-be2f-fab72f3fe106": "BioShake 3000 elm - Sim 1",
         "a8c2ab0f-223d-450d-a656-036c88ababbf": "Infinite 200 Pro - Sim 1",
+        "eda498f3-1702-424b-9412-4ae21d74a8bf": "PF400 750 mm, extended reach, on rail - Sim 1",
     },
     "sim-2": {},
     "sim-3": {},
