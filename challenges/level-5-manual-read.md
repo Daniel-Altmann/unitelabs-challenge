@@ -30,15 +30,17 @@ An operator does every plate move. There is no robot arm in this level.
 
 1. Ask the operator for the read request in one form (see "Operator inputs"): barcode, initials, read mode, and
    whether the lid is off.
-2. If the lid is still on, tell the operator to take it off, and ask again. Ask at most 3 times. After the third
-   "no", stop the run with the reader in a safe state (carrier retracted, no read).
+2. If the lid is still on, tell the operator to take it off, and ask again. The new form can repeat all 4 fields
+   or ask only `lid_removed`. Ask at most 3 times in total. After the third "no", do not read: leave the carrier
+   retracted, and end the run normally with a RESULT line that has `"readings": {}` and `"stopped": "lid"`.
 3. Extend the plate carrier. Ask the operator to put the plate on the carrier, well A1 at the back left.
 4. Retract the carrier and read the absorbance at 492 nm: all 96 wells for `full plate`, columns 1 to 6 (48
    wells) for `columns 1-6`.
 5. Tear down: extend the carrier, and ask the operator to take the plate off. Ask in a form whether the plate is
    off the carrier and whether liquid spilled on the carrier.
-6. If the plate is still on the carrier, ask again. If liquid spilled, tell the operator how to clean the carrier
-   (70 % ethanol on a lint-free tissue, then dry), and ask for a confirmation that it is clean.
+6. If the plate is still on the carrier, ask again (at most 3 times in total). If liquid spilled, tell the
+   operator how to clean the carrier: 70 % ethanol on a lint-free tissue, then dry. Then ask in a form whether it
+   is clean (`cleaned`). If the answer is "no", give the instruction again and ask again (at most 3 times).
 7. Retract the carrier. The reader is empty and closed at the end of the run.
 
 ## Operator inputs
@@ -54,8 +56,9 @@ An operator does every plate move. There is no robot arm in this level.
 | `cleaned` | yes/no | step 6, only after a spill |
 
 Use these field names. A choice is a dropdown: in the SDK, a `Literal["full plate", "columns 1-6"]` field of
-a `RunInput` form. Give each form a description that tells the operator what to do (`with_initial_data`, see
-the UniteLabs docs, "Human in the loop").
+a `RunInput` form. Give each form a description that tells the operator what to do. Use
+`ask_operator(message, Form, description="...")` from `shared.utils.operator_input`. It uses `with_initial_data`
+(see the UniteLabs docs, "Human in the loop").
 
 In the scored run, the scripted operator answers this level differently from the other levels:
 
@@ -90,8 +93,11 @@ In the scored run, the scripted operator answers this level differently from the
 - `readings` has the wells of the read mode and no other wells.
 - `carrier` has one entry for every carrier command, in order: `extend` or `retract`, with the time the command
   returned.
-- `operator_steps` has one entry for every pause, in order, with the answer that the operator gave. A
-  confirmation without fields has `"answer": {}`.
+- `operator_steps` has one entry for every pause, in order, with the answer that the operator gave. Use these
+  names for `step`: `read request`, `lid`, `load plate`, `unload plate`, `cleaning`, `cleaned`. A pause from
+  `operator_confirm()` has the answer `{"confirmed": true}`.
+- `carrier_retracted` is true when the last carrier command of the run was `retract`.
+- `stopped` is present only when the run stopped early (`"lid"`).
 
 ## Workflow
 

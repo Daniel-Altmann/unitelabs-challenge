@@ -8,16 +8,18 @@ checks stay hidden until the awards.
 | Time | What happens |
 |---|---|
 | 09:30 | Challenge reveal. You get the link to this repository. |
-| 10:15 | Team matching. After it, each team gets its `.env` (platform access, `TEAM_NAME`, your device set), and each participant gets an OpenAI key. |
+| 10:15 | Team matching. Each team chooses its `TEAM_NAME` and gets its device set (`sim-1` to `sim-10`). |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
 | 16:15 | Deadline: upload your zip (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs. |
 | 16:30 | Pitches to the jury: 2 minutes of demo and 1 minute of questions per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
 | 17:30 | Awards. Each team gets its score report. |
 
+The platform access is on the event page. Each participant gets an OpenAI key from OpenAI.
+
 From 16:15, do not deploy, start runs, or teach the arm: the organizers use your devices for the scored runs.
 
-After the event, UniteLabs runs the best workflows on the real devices.
+After the event, UniteLabs runs the workflows that pass the gate on real devices.
 
 ## How a level is scored
 
@@ -68,8 +70,11 @@ The judge scores these items for every level, plus 3 to 5 items about the level'
 After the deadline, the organizers start your deployed workflow for each level (display name `Level N` with
 your team tag) with no parameters, on your devices.
 
-- Before each scored run, the organizers put your devices into their start state: no plates in the devices,
-  clamps open, doors closed, no device errors. They do not delete your robot's teach points.
+- Before the scored runs, the organizers restart all connectors of your set. Then the devices are in their
+  start state: no plates in the devices, clamps open, doors closed, the reader's carrier retracted, no device
+  errors. The Hettich cycle counter starts again at the value after a connector restart (9,990 of 10,000 cycles,
+  see DEVICES.md). The Hettich is at 4 °C before level 6. The arm is homed, its gripper is empty, and it is at the
+  `SAFE` point of `IN_1`. The incubator is not initialized. They do not delete your robot's teach points.
 - A scripted operator answers every pause. It fills the fields that the protocol names, with its own values.
   A barcode is different in every scored run. It turns on every other yes/no field, except `completed`. See
   CHALLENGE.md, "Operator steps".
@@ -83,7 +88,9 @@ checks, simulators, memory). It does not measure how long you worked on it. A go
 Every run waits 1 to 2 minutes for a worker, so find mistakes before you deploy.
 
 1. When your agent completes a level, make a fresh clone of the published repository. Add your system, but
-   not your level workflows (`wNN-*` folders other than `w01-hello-world`).
+   not your level workflows (`wNN-*` folders other than `w01-hello-world`). Your system is everything that is
+   not a level workflow: instructions, tools, checks, simulators, and reusable steps in `shared/`. Steps that you
+   wrote for a level during the day are part of the system too.
 2. Start a new conversation with your agent. Give it the protocol and your normal instructions. From now on,
    only the agent writes code. A person may act as the operator (`scripts/run.py resume`), and that time
    counts.
@@ -98,15 +105,17 @@ Teach points of your robot that exist before the timed run may be used.
   `scripts/run.py status <run-id>` shows this `endTime`, in UTC.
 - **Tokens:** all input and output tokens of all model requests in the conversation.
 
-Do one timed run per level. You can repeat it, and you choose which one counts.
+Each level counts one timed run. You can repeat it and choose which one counts: give its run ID in
+`SUBMISSION.md`.
 
 Efficiency points per level are compared among the teams that pass the gate:
 
 - 10 × (fewest iterations / your iterations)
 - 5 × (fastest time / your time)
 - 5 × (fewest tokens / your tokens)
- A timed run without a
-completed platform run gets 0 efficiency points. A timed run without a `usage.json` gets 0 token points.
+
+A timed run without a completed platform run gets 0 efficiency points. A timed run without a `usage.json` gets 0
+token points.
 
 ### The house baseline
 
@@ -120,6 +129,14 @@ Your agent uses the event OpenAI key during the timed run, and that key does not
 run. The organizers compare your `usage.json` with the usage of that key. A timed run on another model or
 service gets 0 token points, and its time still counts.
 
+Use an agent that calls the OpenAI API with your key and records each response:
+
+- the Codex CLI with your event API key, with its session log as the transcript, or
+- your own agent that writes `usage.json` with [scripts/usage_log.py](scripts/usage_log.py).
+
+ChatGPT Desktop is fine for building your system, but it does not use your API key and cannot write `usage.json`.
+Do not use it for a timed run.
+
 ## The total
 
 | Part | Weight |
@@ -132,9 +149,13 @@ service gets 0 token points, and its time still counts.
 | Level 6 | 2.5 |
 | Level 7 | 3 |
 
-Level score = the sum of (level points × weight), out of 1,250. The jury scores the pitch on 5 criteria
-(see "Pitch"), out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total, the higher level 7 points rank higher.
-If these are also the same, the higher level 6 points rank higher.
+Level score = the sum of (level points × weight), out of 1,250. The jury scores the pitch on 5 criteria (see
+"Pitch"), out of 100.
+
+Total = level score / 1,250 × 70 + jury score / 100 × 30, out of 100.
+
+If 2 teams have the same total, the higher level 7 points rank higher. If these are also the same, the higher
+level 6 points rank higher.
 
 At the awards, each team gets its report: the result of every check, the judge's scores with evidence, and
 the efficiency inputs. You can ask the organizers to review a report until 30 minutes after the awards.
@@ -161,7 +182,8 @@ git add -A && git commit -m "Submission"
 git archive --format=zip -o "<TEAM_NAME>.zip" HEAD
 ```
 
-Then upload `<TEAM_NAME>.zip` to the folder. Never put `.env` in the zip: it holds the client secret. To change
+Then upload `<TEAM_NAME>.zip` to the folder. Never put `.env` in the zip: it holds the client secret. Read your
+transcripts before you commit them: if your agent read `.env`, remove the secret and your OpenAI key from them. To change
 the submission before 16:15, upload a new zip with the same name. The organizers score the last file before 16:15.
 
 **Pitch:** at 16:30, 2 minutes of demo and 1 minute of questions from the jury. Show the agent at work, from
@@ -187,10 +209,10 @@ first request, in UTC.
   "level": 1,
   "model": "<the model you used>",
   "openai_key_owner": "<the participant whose event key the agent used>",
-  "started": "2026-12-05T13:02:11Z",
+  "started": "2026-12-01T13:02:11Z",
   "timed_run_id": "<the platform run ID that ends the timed run>",
   "requests": [
-    {"at": "2026-12-05T13:02:12Z", "input_tokens": 5120, "cached_input_tokens": 0, "output_tokens": 410, "reasoning_tokens": 128}
+    {"at": "2026-12-01T13:02:12Z", "input_tokens": 5120, "cached_input_tokens": 0, "output_tokens": 410, "reasoning_tokens": 128}
   ]
 }
 ```

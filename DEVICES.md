@@ -10,7 +10,10 @@ code of each device and the UniteLabs SDK 0.23 in this repository.
 Each command is a method of that attribute:
 
 ```python
-shaker = await Client().get_service(check_device("BioShake 3000 elm - Sim 1"))
+from shared.devices import check_device, current_device_set
+
+n = current_device_set().split("-")[1]  # "sim-3" -> "3": local runs read .env, deployed runs read the bundle
+shaker = await Client().get_service(check_device(f"BioShake 3000 elm - Sim {n}"))
 await shaker.clamp_controller.secure()
 await shaker.shaker_controller.start_for_time(speed=500, acceleration=5, duration=60)
 ```
@@ -19,8 +22,25 @@ await shaker.shaker_controller.start_for_time(speed=500, acceleration=5, duratio
 - An unobservable property is `get_<name>()`. An observable property is `subscribe_<name>()` and gives a stream.
 - Give every parameter. The SDK raises `ParameterError` for a missing one, also if the connector has a default.
 - An observable command returns when the device has finished. A structure comes back as a `dict` with the SiLA
-  identifiers as keys, for example `"OpticalDensity"`.
+  identifiers as keys, for example `"Absorbances"`.
 - To list the commands of a feature: `list((await service.shaker_controller).actions)`.
+
+## Display names
+
+The devices of set `sim-N` have these display names on the platform. `<N>` is your set number. Build the names
+from `DEVICE_SET` (`shared.devices.current_device_set()`): `scripts/deploy.py` refuses code that has a
+literal name of another set, such as `"... - Sim 1"` in a `sim-2` team.
+
+| Device type | Display name |
+|---|---|
+| Brooks PreciseFlex 400 on a rail | `PF400 750 mm, extended reach, on rail - Sim <N>` |
+| QInstruments BioShake 3000 elm | `BioShake 3000 elm - Sim <N>` |
+| Tecan Infinite 200 Pro | `Infinite 200 Pro - Sim <N>` |
+| Hettich SBS 300 Robotic | `SBS 300 Robotic - Sim <N>` |
+| Agilent VSpin with Access2 loader | `Microplate Centrifuge - Sim <N>` |
+| Liconic STX110 | `STX110-HCBT - Sim <N>` |
+
+The plate stand has no connector: it is only a set of nests for the arm.
 
 ## Tecan Infinite 200 Pro (plate reader)
 
@@ -35,11 +55,12 @@ Connector `tecan-infinite-200` 0.2.0. Features: `measurement_controller`, `carri
 
 Rules and simulation:
 
-- The simulated filter is 492 nm with 10 nm bandwidth. Use `wavelength=492`, `bandwidth=10`. Another wavelength
-  raises `NoAbsorbanceFilterInstalledError`.
+- The simulated filter is 492 nm with 10 nm bandwidth. Read with `wavelength=492`, `reference_wavelength=0`,
+  `bandwidth=10`, `flashes=10`, `settle_time=0`, `plate_layout="96"`. Another wavelength raises
+  `NoAbsorbanceFilterInstalledError`.
 - Extend the carrier to load or unload a plate. Retract it before the read.
 - The simulation returns the same value in every row of a column, from 0.0 in column 1 to about 0.0082 in
-  column 12, on every read. It does not sense a plate. A read of 2 wells takes about 3.5 s.
+  column 12, on every read. It does not sense a plate. A read takes a few seconds (2 wells: about 3.5 s).
 
 ## QInstruments BioShake 3000 elm (shaker)
 
@@ -55,14 +76,15 @@ Connector 0.4.0. Features: `shaker_controller`, `clamp_controller`, `device_stat
 Rules:
 
 - Secure the clamp before you shake. Otherwise the start raises `LabwareNotSecured`.
-- The shaker must be idle (`DeviceStateException`) and not in ECO mode (`EcoModeActive`).
+- The shaker must be idle (`DeviceStateException`) and not in ECO mode (`EcoModeActive`). To leave ECO mode, call
+  `configuration_service.leave_eco_mode()`.
 - `start_for_time` returns after the run. If it fails or is cancelled, the shaker stops.
 - Release the clamp after the shake.
 
 Simulation: speed 100 to 2,500 rpm, acceleration 1 to 10 s. The shake takes `duration` in real time. The
 acceleration is not simulated. The clamp does not sense a plate, and the simulation reports no device errors.
 
-> To verify: the speed limits of a real BioShake 3000 elm. The limits above come from the simulation code.
+The speed limits above come from the simulation code. A real BioShake 3000 elm can have other limits.
 
 ## Hettich SBS 300 (centrifuge)
 
@@ -71,7 +93,7 @@ Connector `hettich-c-control-series` 0.3.0, simulated model `SBS_300_R`: 2 posit
 
 | Command | Parameters |
 |---|---|
-| `door_controller.open()`, `close()` | none; about 8 s each |
+| `door_controller.open()`, `close()` | none; about 10 s each |
 | `rotor_movement_controller.move_to(...)` | `position` (1 or 2), `fast` (bool) |
 | `centrifuge_controller.update(...)` | see the list below |
 | `centrifuge_controller.start()` | none; returns at standstill |
@@ -106,7 +128,7 @@ Simulation timing (real time):
 | 9, 8 | `False` | 272.5 s | 60 s |
 | 9, 9 | `True` | 265 s | 120 s |
 
-> Estimate: the times in the table. Basis: the simulation code, 120 s runtime, cutoff 50 rpm, door travel not included.
+The times in the table come from the simulation code: 120 s runtime, cutoff 50 rpm, door travel not included.
 
 Temperature: `temperature_controller.update(target=37.0)` sets the target (half-degree steps; up to 40 °C on the
 cooled SBS 300). `temperature_controller.subscribe_current()` streams the actual value. The simulation moves about
@@ -124,7 +146,7 @@ the connector restarts. Imbalance is not simulated.
 
 ## Liconic STX110 (incubator)
 
-Connector `liconic-storex` (display name "STX110-HCBT - Sim 1"). Features: `initialization_controller`,
+Connector `liconic-storex` (display name `STX110-HCBT - Sim <N>`). Features: `initialization_controller`,
 `plate_storage_controller`, `carbon_dioxide_controller`, `device_status_provider`, `door_provider`.
 
 | Command | Parameters |
@@ -145,8 +167,19 @@ Rules:
 - The connector has no temperature command. The incubator holds 37 °C.
 
 Simulation: `initialize` takes 0.4 s, `unload` and `load` about 0.5 s. The CO2 reading follows a new target about
-30 s later. The simulation tracks the transfer station. `check_plate_present` always returns `True`, and `unload` works on an
-empty slot, so your workflow must know where each plate is.
+30 s later.
+
+The simulation keeps plate tokens per slot, and it knows the transfer station only through its own commands:
+
+- It starts with tokens in 3 slots: `C1_L1`, `C1_L2`, and `C3_L5`. `unload` of a slot without a token fails with
+  `BarcodeError: UnloadPlate returned -25: Plate not detected`.
+- It does not sense the arm. After the arm takes a plate off the transfer station, the next `unload` fails with
+  `StateError: The transfer station already holds a plate`. After the arm puts a plate down, `load` fails with
+  `StateError: No plate on the transfer station`.
+
+Call `sync_for()` from [`shared/utils/stx_sim.py`](shared/src/shared/utils/stx_sim.py) right before each `unload`
+and `load`. It moves the simulation's tokens so that the command finds the state it needs, and it logs each
+correction. The tokens carry no identity: your workflow tracks the real plates.
 
 ## Agilent VSpin with Access2 loader (centrifuge)
 
@@ -198,8 +231,6 @@ Values:
   Give `speed` and `force` as decimals (`50.0`), not integers.
 - The rail is centered on 0: a 1,000 mm rail runs from −500 to +500 mm, as in the level 4 bench sketch.
 
-> To verify: the rail travel of the event PF400 (simulation default 1,000 mm). Source to check: the bounds of the `rail` parameter.
-
 The platform stores teach points. The connector does not read them. A workflow reads a teach point and sends its
 joints to `joint_movement_controller.move_to_with_rail`. The SDK 0.23 client has these methods:
 
@@ -209,7 +240,15 @@ joints to `joint_movement_controller.move_to_with_rail`. The SDK 0.23 client has
 - `create_teach_group(device_id, name, kind, description, members)`: `kind` is `NEST`, `SAFE`, or `HOTEL`.
 
 The `device_id` is the platform device ID, not the service ID. The device lists its service ID in `server_uuids`
-(`list_devices`, `get_device`). Create teach points only on the PF400 of your own set.
+(`list_devices`, `get_device`). Create teach points only on the PF400 of your own set. From a service ID to the
+device ID and its teach points:
+
+```python
+arm_service_id = check_device(f"PF400 750 mm, extended reach, on rail - Sim {n}")
+page = await Client().list_devices(auto=True)
+arm = next(d for d in page if arm_service_id in (d.server_uuids or []))
+points = {p.name: p for p in await Client().list_teach_points(arm.id, auto=True)}
+```
 
 Simulation:
 
@@ -217,9 +256,7 @@ Simulation:
   raises `MotionFaultError`.
 - Moves take real time at the profile speed. Rated speeds: rail 750 mm/s, column 500 mm/s.
 - `grab` always succeeds. The simulation does not know where a plate is.
-- Call `home` after the connector starts.
-
-> To verify: whether the simulation refuses a move before `home`. The connector code shows no check.
+- Call `home` before the first move of a run.
 
 ## The workcell
 
@@ -227,7 +264,8 @@ The devices of a set stand in one row on one side of the rail. The arm reaches o
 stops at ±93°. The Liconic STX110 stands at the −Y end of the rail and the Hettich SBS 300 at the +Y end.
 
 Each station has 4 teach points on the PF400 of your set. The names follow the UniteLabs lab: the kind, then the
-device and position in capitals, for example `NEST_BIOSHAKE 3000 ELM - SIM 1`. The table gives each nest name.
+device and position in capitals, for example `NEST_BIOSHAKE 3000 ELM - SIM <N>`. The table gives each nest name.
+Build the names from your set number, as for the display names.
 
 - `NEST_…`: the plate position, gripper closed on the plate (124.0 mm). It has a grasp: open 133.0 mm,
   close 124.0 mm, force 10.0 N.
@@ -237,20 +275,20 @@ device and position in capitals, for example `NEST_BIOSHAKE 3000 ELM - SIM 1`. T
 
 A move to a station: `SAFE` → `TRANSITION` → `APPROACH` → `NEST`, then grab or release, then back
 `APPROACH` → `TRANSITION` → `SAFE`. Move with `joint_movement_controller.move_to_with_rail` and the joints of
-the teach point. Do not change or delete these teach points. Add your own as `<TEAM_NAME>/<station>` if you need
+the teach point. Do not change or delete these teach points. Add your own as `<TEAM_NAME>/<name>` if you need
 more.
 
 | Station | What it is | Y (mm) | Rail (mm) | Nest teach point |
 |---|---|---|---|---|
-| `STX_TRANSFER` | Liconic STX110 transfer station | -950 | -500 | `NEST_STX110-HCBT - SIM 1 - TRANSFER STATION` |
-| `IN_1` | Plate stand IN_1 | -700 | -500 | `NEST_PLATE STAND - SIM 1 - IN_1` |
-| `IN_2` | Plate stand IN_2 | -565 | -500 | `NEST_PLATE STAND - SIM 1 - IN_2` |
-| `OUT_1` | Plate stand OUT_1 | -430 | -430 | `NEST_PLATE STAND - SIM 1 - OUT_1` |
-| `OUT_2` | Plate stand OUT_2 | -295 | -295 | `NEST_PLATE STAND - SIM 1 - OUT_2` |
-| `BIOSHAKE` | BioShake 3000 elm | -110 | -110 | `NEST_BIOSHAKE 3000 ELM - SIM 1` |
-| `READER` | Infinite 200 Pro, carrier extended | 150 | 150 | `NEST_INFINITE 200 PRO - SIM 1 - CARRIER` |
-| `VSPIN_LOADER` | VSpin, Access2 loader stage | 440 | 440 | `NEST_MICROPLATE CENTRIFUGE - SIM 1 - ACCESS2 STAGE` |
-| `HETTICH` | Hettich SBS 300 Robotic, rotor position at the door | 950 | 500 | `NEST_SBS 300 ROBOTIC - SIM 1 - ROTOR DOOR` |
+| `STX_TRANSFER` | Liconic STX110 transfer station | -950 | -500 | `NEST_STX110-HCBT - SIM <N> - TRANSFER STATION` |
+| `IN_1` | Plate stand IN_1 | -700 | -500 | `NEST_PLATE STAND - SIM <N> - IN_1` |
+| `IN_2` | Plate stand IN_2 | -565 | -500 | `NEST_PLATE STAND - SIM <N> - IN_2` |
+| `OUT_1` | Plate stand OUT_1 | -430 | -430 | `NEST_PLATE STAND - SIM <N> - OUT_1` |
+| `OUT_2` | Plate stand OUT_2 | -295 | -295 | `NEST_PLATE STAND - SIM <N> - OUT_2` |
+| `BIOSHAKE` | BioShake 3000 elm | -110 | -110 | `NEST_BIOSHAKE 3000 ELM - SIM <N>` |
+| `READER` | Infinite 200 Pro, carrier extended | 150 | 150 | `NEST_INFINITE 200 PRO - SIM <N> - CARRIER` |
+| `VSPIN_LOADER` | VSpin, Access2 loader stage | 550 | 500 | `NEST_MICROPLATE CENTRIFUGE - SIM <N> - ACCESS2 STAGE` |
+| `HETTICH` | Hettich SBS 300 Robotic, rotor position at the door | 950 | 500 | `NEST_SBS 300 ROBOTIC - SIM <N> - ROTOR DOOR` |
 
 Positions inside devices (no teach point, the device moves the plate): `STX_C<cassette>_L<level>` in the
 incubator, `HETTICH_POSITION_1` and `_2` (the robotic door shows the position that `move_to` selects),

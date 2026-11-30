@@ -13,6 +13,9 @@ Device set: <DEVICE_SET>
 | 2 | | |
 | 3 | | |
 | 4 | | |
+| 5 | | |
+| 6 | | |
+| 7 | | |
 
 ## Timed runs
 
@@ -22,6 +25,9 @@ Device set: <DEVICE_SET>
 | 2 | | | |
 | 3 | | | |
 | 4 | | | |
+| 5 | | | |
+| 6 | | | |
+| 7 | | | |
 
 Leave a row empty for a level that you do not attempt.
 
@@ -30,6 +36,10 @@ Leave a row empty for a level that you do not attempt.
 - Where its code and instructions are in this repository:
 - The model and the tool or framework it runs in:
 - How to start it:
+
+## Your own challenge (optional)
+
+If you built your own challenge: what it is, where it is in this repository, and how to start it.
 
 ## Notes for the judges (optional)
 

@@ -24,13 +24,15 @@ Access2 loader, Liconic STX110, Infinite 200 Pro. Level 7 does not need the BioS
 
 For each plate:
 
-1. Settle spin in the Hettich at 300 × g (RCF mode) for 60 s, ramp 9, brake 9, at 36.5 °C or more.
+1. Settle spin in the Hettich at 36.5 °C or more: 300 × g (RCF mode) for 60 s at speed. Settings:
+   `time_at_speed=True`, ramp 9, brake 9, `brake_cutoff_speed=50`. A spin takes about 2.5 min from start to standstill.
 2. Read 1 at 492 nm, all 96 wells, within 5 min after the end of the settle spin.
 3. Put the plate back in the incubator, in its own slot.
 4. Read 2 starts 10 min after read 1, within 60 s. Before read 2, spin the plate in the VSpin for 20 s at
    1,000 rpm.
 5. Put the plate back in its own slot.
-6. Rate per well: (read 2 − read 1) / the time between the 2 reads, in optical density per minute.
+6. Rate per well: (read 2 − read 1) / the time between the 2 reads, in optical density per minute. Use the
+   actual start times of the reads (`read_1.at`, `read_2.at`).
 
 Rules:
 
@@ -39,6 +41,8 @@ Rules:
 - There is 1 arm and 1 reader. The incubator has 1 transfer station.
 - At the start, set the Hettich to 37 °C and initialize the incubator (CO2 5.0 %) and the VSpin.
 - At the end, the 5 plates are in their own slots and CW is on `IN_1`.
+- The simulated incubator does not sense the arm at its transfer station. See DEVICES.md, "Liconic STX110": use
+  `sync_for()` from `shared/utils/stx_sim.py`.
 
 ## Operator inputs
 
@@ -50,9 +54,10 @@ After the barcodes, the run needs no operator.
 
 ## Total time
 
-The makespan is the time from the first device command to the moment the last plate is back in its slot. One
-plate after the other takes more than an hour. The scoring gives the makespan points on a scale: full points at
-35 min or less, no points at 90 min or more, linear in between.
+The makespan is `ended_at − started_at`, in seconds (`makespan_s`). `started_at` is the start of the first device
+command, after the barcode form. `ended_at` is the end of the last move: the last plate back in its slot or CW
+back on `IN_1`, whichever is later. One plate after the other takes more than an hour. The scoring gives the makespan points on a scale: full points at
+25 min or less, no points at 80 min or more, linear in between.
 
 ## Result
 
@@ -65,7 +70,8 @@ plate after the other takes more than an hour. The scoring gives the makespan po
       "barcode": "<barcode_1>",
       "slot": "STX_C1_L1",
       "settle_spin": {"started_at": "...", "ended_at": "...", "position": "HETTICH_POSITION_1", "partner": "P2",
-                      "settings": {"rcf": 300, "runtime_s": 60, "ramp": 9, "brake": 9}},
+                      "settings": {"rcf": 300, "runtime_s": 60, "ramp": 9, "brake": 9, "time_at_speed": true,
+                                   "brake_cutoff_speed": 50}},
       "read_1": {"at": "...", "readings": {"A1": 0.0, "...": 0.0}},
       "quick_spin": {"started_at": "...", "ended_at": "...", "bucket": "VSPIN_BUCKET_1", "partner": "CW",
                      "speed_rpm": 1000, "duration_s": 20},

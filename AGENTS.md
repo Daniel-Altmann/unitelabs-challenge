@@ -58,9 +58,22 @@ inside "Event Rules": the judges compare that section up to this heading.
   device type.
 - **Operator steps.** Use `operator_confirm()` and `ask_operator()` from `shared.utils.operator_input`, in a
   phase. Both log the prompt with the prefix `OPERATOR ACTION REQUIRED:`.
-- **Deploy the level workflows without `--channel`.** `scripts/deploy.py --channel DEV` adds `[DEV]` to the
+- **Deploy the level workflows without `--channel`.** `scripts/deploy.py --channel dev` adds `[DEV]` to the
   display name, and the scoring does not find a workflow with that name.
 - **Local runs need the full path of `.env`:** `uv run --env-file "$PWD/.env" --directory <workflow> workflow`.
+- **Phases in parallel.** Start 2 `@phase` calls at the same time from the `@workflow` with `asyncio.gather`.
+  Each phase is its own node on the run timeline. This pattern ran on the platform in the level 6 reference:
+
+  ```python
+  @workflow(name="Kinetic Read")
+  async def kinetic_read_flow() -> None:
+      barcode = await phase_setup()
+      mix, prewarm = await asyncio.gather(phase_mix(), phase_prewarm())  # both run at the same time
+      await phase_settle(prewarm)
+  ```
+
+  The 2 phases must use different devices. A phase that follows a device stream (for example the Hettich
+  temperature) reads it with `async with stream as sub:` and stops when the value is reached.
 
 ---
 
@@ -221,9 +234,9 @@ into each bundle — there's no per-workflow subset list.
 
 | Category   | What lives here                                                                | Example                                               |
 | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------- |
-| `config/`  | Per-instrument constants — service names, timeouts, deck dimensions.           | `config/microlab_star.py` exporting `INSTRUMENT_NAME` |
+| `config/`  | Per-instrument constants — service names, timeouts, deck dimensions.           | `config/bioshake.py` exporting `INSTRUMENT_NAME` |
 | `library/` | Custom labware, liquid classes, hardware definitions the SDK doesn't ship.     | `library/labware/custom_demo_plate.py`                |
-| `steps/`   | `@step`-decorated reusable units of work, grouped by component.                | `steps/plateloc/_steps.py`                            |
+| `steps/`   | `@step`-decorated reusable units of work, grouped by component.                | `steps/bioshake/_steps.py`                            |
 | `utils/`   | Cross-cutting utilities: operator-input wrappers, logging helpers, validators. | `utils/operator_input.py`                             |
 
 ---
@@ -278,7 +291,6 @@ Workflows ship independently via git tags of the form `<slug>/v<X.Y.Z>`. Bump
 `scripts/deploy.py --git-tag` refuses to deploy if the pyproject version
 doesn't match the tag — pyproject is the source of truth.
 
-See README "Releasing a Workflow" for the full flow.
 
 ---
 
@@ -291,9 +303,9 @@ intra-package code:
 # Cross-package: absolute imports.
 # Same import path resolves locally AND in the deployed bundle, because the
 # deploy script ships `shared/` as a sibling of the workflow source.
-from shared.config.plateloc import INSTRUMENT_NAME
+from shared.config.bioshake import INSTRUMENT_NAME
 from shared.library.labware import CustomDemoPlate
-from shared.steps.plateloc import open_plateloc_stage, close_plateloc_stage
+from shared.steps.bioshake import secure_bioshake_clamp, release_bioshake_clamp
 from shared.utils.operator_input import operator_confirm
 
 # Intra-workflow: relative imports for siblings of workflow.py.
@@ -321,13 +333,13 @@ without any rewriting.
 
 | Item                   | Pattern                                 | Example                                         |
 | ---------------------- | --------------------------------------- | ----------------------------------------------- |
-| Workflow directory     | `w{NN}-{kebab-case}`                    | `w03-plateloc-sealer`                           |
-| Workflow package       | `w{NN}_{snake_case}`                    | `w03_plateloc_sealer`                           |
-| Workflow flow function | `{name}_flow`                           | `plateloc_sealer_flow`                          |
+| Workflow directory     | `w{NN}-{kebab-case}`                    | `w02-wash-check`                           |
+| Workflow package       | `w{NN}_{snake_case}`                    | `w02_wash_check`                           |
+| Workflow flow function | `{name}_flow`                           | `wash_check_flow`                          |
 | Phase file             | `phase_{NN}_{name}.py`                  | `phase_01_prepare.py`                           |
 | Phase function         | `phase_{name}`                          | `phase_prepare`                                 |
-| Step function          | `{verb}_{noun}` or `{verb}_{noun}_step` | `open_plateloc_stage`, `transfer_column_step`   |
-| Helper function        | `{verb}_{noun}` (no `_step` suffix)     | `get_plateloc_service`, `create_liquid_handler` |
+| Step function          | `{verb}_{noun}` or `{verb}_{noun}_step` | `secure_bioshake_clamp`, `transfer_column_step`   |
+| Helper function        | `{verb}_{noun}` (no `_step` suffix)     | `get_bioshake_service`, `create_liquid_handler` |
 
 ---
 
@@ -343,20 +355,20 @@ from unitelabs.sdk import workflow, phase, step, get_logger
 from prefect.cache_policies import NONE
 
 # Workflow
-@workflow(name="PlateLoc Sealer")
-async def plateloc_sealer_flow(device_name: str = "...") -> None:
+@workflow(name="Wash Check")
+async def wash_check_flow(device_name: str = "...") -> None:
 
 # Phase
 @phase(name="01: Prepare")
 async def phase_prepare(device_name: str) -> Any:
 
 # Step — standard mechanical operation (connect, move, initialize)
-@step(name="Connect to PlateLoc")
-async def connect_to_plateloc(device_name: str):
+@step(name="Connect to BioShake")
+async def connect_to_bioshake(device_name: str):
 
 # Step — has side effects, should not be cached
-@step(name="Open PlateLoc Stage", cache_policy=NONE)
-async def open_plateloc_stage(plateloc) -> None:
+@step(name="Secure BioShake Clamp", cache_policy=NONE)
+async def secure_bioshake_clamp(shaker) -> None:
 
 # Step — liquid transfer (NOT idempotent, never retry)
 @step(name="Transfer Column", cache_policy=NONE)
@@ -533,17 +545,16 @@ from unitelabs.sdk import workflow, phase, step, get_logger
 
 The SDK decorators wrap Prefect's `@flow` and `@task` with taxonomy-specific
 defaults, parameter names (`workflow_run_name`, `phase_run_name`, `step_run_name`),
-and — in the future — automatic context and lineage integration via
-`RuntimeContext` / `get_context()` (see AUT-71, lineage architecture).
+and the run context (`get_context()`, see "SDK Context System").
 
 ### Platform constraints that block full adoption
 
-1. **Deploy-server entrypoint validation (AUT-62): resolved on the event tenant.**
+1. **Deploy-server entrypoint validation: resolved on the event tenant.**
    Tested on 2026-11-29: a bundle with a `@workflow` entrypoint and `@phase` phases deploys
    with `scripts/deploy.py` and runs on the platform. Use the full SDK stack. If a deploy
    fails with HTTP 400 or 500, switch the workflow and its phases to `@flow` together.
 
-2. **`@step` and `log_prints` (AUT-249): resolved in SDK 0.23.**
+2. **`@step` and `log_prints`: resolved in SDK 0.23.**
    `@step` sets `log_prints=True` itself and rejects a `log_prints` argument with
    `TypeError`. Use `@step` from `unitelabs.sdk` for new steps.
 
@@ -589,25 +600,6 @@ code, prefer SDK decorators where possible. When platform constraints require
 switching to Prefect, switch the entire workflow/phase pair together — never one
 without the other.
 
-### Upcoming: RuntimeContext and data lineage
-
-The SDK's `@workflow` decorator initializes a `RuntimeContext` (accessible via
-`get_context()`) that will mediate all device and deck access. The lineage
-architecture (targeting upstream `unitelabs-sdk`) uses traced
-wrappers on devices and deck to emit lineage events automatically — step bodies
-will not contain emit calls. This makes `@workflow` / `@phase` / `@step` load-bearing
-for lineage: raw `@flow` / `@task` will not participate in automatic lineage tracking.
-
-### Taxonomy evolution
-
-The original ontology (Nov 2025) defined four layers: Workflow → Phase → **Block**
-→ **Operation**, where Blocks were composite `@flow`-decorated subflows and
-Operations were atomic `@task`-decorated connector calls. The current taxonomy
-simplified this to three layers (Workflow → Phase → Step + Helper) because the
-Block/Operation distinction added complexity without clear value for most workflows.
-The "Step Library" (mentioned in SDK roadmap) may reintroduce some of that
-structure as a curated, cross-project collection of reusable steps.
-
 ---
 
 ## SDK Context System
@@ -652,8 +644,7 @@ from unitelabs.sdk import get_context
 @step(name="...")
 async def my_step(device_name: str):
     ctx = get_context()           # returns the active RuntimeContext
-    # ctx.devices, ctx.deck, etc. will be available once the lineage
-    # architecture ships (see Decorator Strategy → Upcoming)
+    # ctx.workflow_parameters holds the arguments of the @workflow
 ```
 
 If there is no active context (e.g., the workflow was started with a raw `@flow`
@@ -670,8 +661,8 @@ all-or-nothing rule), not to remove the `@phase` decorator in isolation.
 `get_context().workflow_parameters` instead of accepting them as its own parameter:
 
 ```python
-@workflow(name="Liquid Handling Demo")
-async def liquid_handling_flow(simulate: bool = False, device_name: str = INSTRUMENT_NAME) -> None:
+@workflow(name="Wash Check")
+async def wash_check_flow(simulate: bool = False, device_name: str = INSTRUMENT_NAME) -> None:
     ...  # simulate and device_name are now in ctx.workflow_parameters
 
 @phase(name="03: Cleanup")
@@ -708,7 +699,7 @@ Audit.emit(Operation.ASPIRATE, source=source_ref, volume_ul=100)
 
 `Operation` is an enum: `ASPIRATE`, `DISPENSE`, `PICK_UP_TIP`, `PUT_DOWN_TIP`,
 `DISCARD_TIP`, `MOVE_LABWARE`, `LOAD_LABWARE`, `UNLOAD_LABWARE`. These match the
-closed verb vocabulary in the lineage architecture. Step bodies call `Audit.emit()`;
+closed verb vocabulary of the run history. Step bodies call `Audit.emit()`;
 they do not write to any database directly.
 
 ---
@@ -745,7 +736,7 @@ It belongs exclusively in `_helpers.py` files — never in steps or phases direc
 # shared/src/shared/steps/{component}/_helpers.py
 from unitelabs.sdk import Client
 
-async def get_plateloc_service(device: str):
+async def get_bioshake_service(device: str):
     service_id = check_device(device)  # event rule: only devices of your set
     client = Client()
     service = await client.get_service(service_id)
@@ -761,12 +752,12 @@ The step then calls the helper:
 
 ```python
 # shared/src/shared/steps/{component}/_steps.py
-from ._helpers import get_plateloc_service
+from ._helpers import get_bioshake_service
 
-@step(name="Connect to PlateLoc")
-async def connect_to_plateloc(device_name: str):
-    plateloc, client = await get_plateloc_service(device_name)
-    return plateloc, client
+@step(name="Connect to BioShake")
+async def connect_to_bioshake(device_name: str):
+    bioshake, client = await get_bioshake_service(device_name)
+    return bioshake, client
 ```
 
 ### Rules
@@ -811,7 +802,7 @@ is the version source of truth.
 
 **Bundle structure:** `shared/src/shared/` is flattened to `shared/` in the deploy
 ZIP, placed as a sibling of the workflow source directory. This preserves the same
-import paths that work locally (`from shared.config.plateloc import ...`).
+import paths that work locally (`from shared.config.bioshake import ...`).
 
 **Tags:** pass `--tag <label>` to attach a label to the deployed version on the
 platform.

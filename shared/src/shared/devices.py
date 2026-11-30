@@ -45,7 +45,7 @@ DEVICE_SETS: dict[str, str] = {
     "sim-10": "Sim 10",
 }
 
-_platform_devices: list[tuple[str, list[str]]] | None = None
+_cache: dict[str, list[tuple[str, list[str]]]] = {}
 
 
 def current_device_set() -> str:
@@ -64,27 +64,43 @@ def current_device_set() -> str:
 
 
 def in_set(display_name: str, device_set: str) -> bool:
-    """True if a display name ends with the suffix of the set: `... - Sim 3` is in `sim-3`, not in `sim-1`."""
+    """True if a display name ends with the suffix of the set.
 
-    suffix = re.escape(DEVICE_SETS[device_set])
-    return re.search(rf"(^|[\s\-–]){suffix}\s*$", display_name, re.IGNORECASE) is not None
+    `X - Sim 3` and `X (Sim 3)` are in `sim-3`. `X - Sim 30` is not.
+    """
+    number = DEVICE_SETS[device_set].split()[-1]
+    return re.search(rf"(^|\W)sim\s*{number}\W*$", display_name, re.IGNORECASE) is not None
 
 
 async def _list_platform_devices() -> list[tuple[str, list[str]]]:
     from unitelabs.sdk import Client
 
-    return [(d.name or "", list(d.server_uuids or [])) for d in await Client().list_devices()]
+    client = Client()
+    try:
+        page = await client.list_devices(auto=True)  # every page, not only the first
+        return [(d.name or "", list(d.server_uuids or [])) for d in page]
+    finally:
+        close = getattr(client, "close", None)
+        if close is not None:
+            await close()
 
 
 def platform_devices() -> list[tuple[str, list[str]]]:
     """(display name, service IDs) of every device on the platform. Read once per process."""
 
-    global _platform_devices
-    if _platform_devices is None:
+    if "devices" not in _cache:
         # check_device() is synchronous and is called from async helpers, so the lookup runs in its own thread.
-        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
-            _platform_devices = pool.submit(asyncio.run, _list_platform_devices()).result()
-    return _platform_devices
+        try:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+                _cache["devices"] = pool.submit(asyncio.run, _list_platform_devices()).result()
+        except Exception as error:
+            msg = (
+                f"check_device() could not read the devices of the platform: {error!r}. Check the network and "
+                "BASE_URL, AUTH_URL, CLIENT_ID, CLIENT_SECRET in .env (for a local run, start it with "
+                '`uv run --env-file "$PWD/.env" ...`).'
+            )
+            raise RuntimeError(msg) from error
+    return _cache["devices"]
 
 
 def check_device(device: str) -> str:
@@ -95,15 +111,19 @@ def check_device(device: str) -> str:
 
     device_set = current_device_set()
     for name, service_ids in platform_devices():
-        if device == name or device in service_ids:
+        if name and (device == name or device in service_ids):
             if not in_set(name, device_set):
-                msg = (f"Device {name!r} is not in your device set {device_set!r}. Use only devices whose "
-                       f"display name ends with {DEVICE_SETS[device_set]!r}.")
+                msg = (
+                    f"Device {name!r} is not in your device set {device_set!r}. Use only devices whose "
+                    f"display name ends with {DEVICE_SETS[device_set]!r}."
+                )
                 raise ValueError(msg)
             if not service_ids:
                 msg = f"Device {name!r} has no connector on the platform."
                 raise ValueError(msg)
             return device if device in service_ids else service_ids[0]
-    msg = (f"Device {device!r} is not on the platform. Give a service ID or the display name of a device whose "
-           f"display name ends with {DEVICE_SETS[device_set]!r}.")
+    msg = (
+        f"Device {device!r} is not on the platform. Give a service ID or the display name of a device whose "
+        f"display name ends with {DEVICE_SETS[device_set]!r}."
+    )
     raise ValueError(msg)

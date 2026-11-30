@@ -14,7 +14,11 @@ Example (in a phase):
     class PlateLoaded(RunInput):
         barcode: str  # the field name that the protocol gives under "Operator inputs"
 
-    answer = await ask_operator("Put the plate on the BioShake, A1 at the back left. Enter its barcode.", PlateLoaded)
+    answer = await ask_operator(
+        "Put the plate on the BioShake, A1 at the back left. Enter its barcode.",
+        PlateLoaded,
+        description="Put the plate on the **BioShake**, well A1 at the back left. Then enter its barcode.",
+    )
     plate = answer.barcode
 """
 
@@ -26,14 +30,23 @@ from unitelabs.sdk.automate.hitl import OperatorConfirmation
 PREFIX = "OPERATOR ACTION REQUIRED:"
 
 
-async def ask_operator[T: RunInput](message: str, form: type[T], timeout: int = 3600) -> T:
+async def ask_operator[T: RunInput](
+    message: str, form: type[T], timeout: int = 3600, description: str | None = None, **prefill: object
+) -> T:
     """Log `message` for the operator, pause the run, and return the form that the operator filled in.
 
     `timeout` is in seconds. The run fails if nobody answers in that time.
+    `description` (Markdown) is shown with the form in the platform. `prefill` gives default values for fields.
+    Both use `RunInput.with_initial_data()`, which drops the `Field(...)` titles of the fields it pre-fills.
     """
 
-    get_logger().info(f"{PREFIX} {message}")
-    return await pause_flow_run(wait_for_input=form, timeout=timeout)
+    logger = get_logger()
+    logger.info(f"{PREFIX} {message}")
+    if description is not None or prefill:
+        form = form.with_initial_data(description=description, **prefill)
+    answer = await pause_flow_run(wait_for_input=form, timeout=timeout)
+    logger.info(f"Operator answered: {message[:80]}")
+    return answer
 
 
 __all__ = ["PREFIX", "OperatorConfirmation", "ask_operator", "operator_confirm"]

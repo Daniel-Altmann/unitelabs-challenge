@@ -28,13 +28,13 @@ no robot arm.
 2. Move the plate to the reader. The operator enters the plate barcode.
 3. Read the absorbance of all 96 wells at 492 nm.
 4. Find the wells with an optical density above 0.005, and the mean optical density of the plate.
-5. Give the plate back to the operator.
+5. Give the plate back to the operator. At the end, the plate is with the operator and the reader is closed.
 
 ## Operator inputs
 
 | Field | Type | When |
 |---|---|---|
-| `barcode` | text | when the plate goes into the reader |
+| `barcode` | text | when the plate goes into the reader (the prompt to load the plate can carry the form) |
 
 ## Result
 

@@ -47,7 +47,7 @@ def token_endpoint(auth_url: str) -> str:
     """The OAuth token URL. AUTH_URL is either the OIDC discovery document (ending with
     /.well-known/openid-configuration, the form the SDK expects) or the realm's openid-connect base."""
     if auth_url.rstrip("/").endswith("/.well-known/openid-configuration"):
-        r = requests.get(auth_url, timeout=60)
+        r = requests.get(auth_url.rstrip("/"), timeout=60)
         r.raise_for_status()
         return r.json()["token_endpoint"]
     return auth_url.rstrip("/") + "/token"
@@ -60,6 +60,11 @@ class Api:
         if missing:
             sys.exit(f"Set {', '.join(missing)} in {REPO_ROOT / '.env'}.")
         self.base = os.environ["BASE_URL"].rstrip("/") + "/v1"
+        self.session = requests.Session()
+        self.login()
+
+    def login(self) -> None:
+        """Get an access token. It expires after a few minutes, so `_request` logs in again on a 401."""
         token = requests.post(
             token_endpoint(os.environ["AUTH_URL"]),
             data={
@@ -69,17 +74,25 @@ class Api:
             },
             timeout=60,
         )
+        if token.status_code in (400, 401):
+            sys.exit(f"Login failed ({token.status_code}). Check CLIENT_ID and CLIENT_SECRET in {REPO_ROOT / '.env'}.")
         token.raise_for_status()
-        self.session = requests.Session()
         self.session.headers["Authorization"] = f"Bearer {token.json()['access_token']}"
 
+    def _request(self, method: str, path: str, **kwargs):
+        r = self.session.request(method, self.base + path, timeout=60, **kwargs)
+        if r.status_code == 401:
+            self.login()
+            r = self.session.request(method, self.base + path, timeout=60, **kwargs)
+        return r
+
     def get(self, path: str, **params):
-        r = self.session.get(self.base + path, params=params, timeout=60)
+        r = self._request("GET", path, params=params)
         r.raise_for_status()
         return r.json()
 
     def post(self, path: str, body: dict):
-        r = self.session.post(self.base + path, json=body, timeout=60)
+        r = self._request("POST", path, json=body)
         if not r.ok:
             sys.exit(f"POST {path} failed: {r.status_code} {r.text[:500]}")
         return r.json() if r.text else {}
@@ -141,9 +154,20 @@ def pending_input(api: Api, run_id: str) -> tuple[str | None, dict]:
     return None, {}
 
 
+def describe_field(spec: dict, defs: dict) -> str:
+    """The type of one form field, with the allowed values of a choice (a Literal or an Enum)."""
+    ref = spec.get("$ref") or next((x.get("$ref") for x in spec.get("allOf", []) if "$ref" in x), None)
+    if ref:
+        spec = {**defs.get(ref.rsplit("/", 1)[-1], {}), **{k: v for k, v in spec.items() if k not in ("$ref", "allOf")}}
+    choices = spec.get("enum") or ([spec["const"]] if "const" in spec else None)
+    if choices:
+        return "one of " + " | ".join(json.dumps(c) for c in choices)
+    return spec.get("type", "?")
+
+
 def describe_fields(schema: dict) -> str:
-    props = schema.get("properties", {})
-    return ", ".join(f"{name} ({spec.get('type', '?')})" for name, spec in props.items()) or "none"
+    props, defs = schema.get("properties", {}), schema.get("$defs", {})
+    return ", ".join(f"{name} ({describe_field(spec, defs)})" for name, spec in props.items()) or "none"
 
 
 def follow(api: Api, run_id: str, poll: float = 5.0) -> int:

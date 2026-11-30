@@ -107,9 +107,23 @@ EXCLUDED_DIRS = frozenset(
         "tests",
         "logs",
         "checkpoints",
+        "venv",
+        "env",
+        ".tox",
     }
 )
-EXCLUDED_NAMES = frozenset({".DS_Store", ".env", ".env.local"})
+EXCLUDED_NAMES = frozenset({".DS_Store", "context.json", "_event.py"})
+
+
+def _excluded(rel: Path) -> bool:
+    """True for a path (relative to the tree root) that stays out of the bundle.
+
+    `.env*` files never ship (they hold the client secret), except `.env.example`.
+    """
+    if any(part in EXCLUDED_DIRS for part in rel.parts):
+        return True
+    name = rel.name
+    return name in EXCLUDED_NAMES or (name.startswith(".env") and name != ".env.example")
 
 
 def discover_workflows() -> dict[str, Path]:
@@ -283,9 +297,7 @@ def _add_tree(zf: zipfile.ZipFile, src_root: Path, dst_root: Path) -> None:
         if not src.is_file():
             continue
         rel = src.relative_to(src_root)
-        if any(part in EXCLUDED_DIRS for part in rel.parts):
-            continue
-        if src.name in EXCLUDED_NAMES:
+        if _excluded(rel):
             continue
         zf.write(src, str(dst_root / rel))
 
@@ -311,23 +323,28 @@ def foreign_device_names(workflow_dir: Path, device_set: str) -> list[str]:
 
     A device of set `sim-N` has a display name that ends with `Sim N`. A literal such as
     "Infinite 200 Pro - Sim 2" in the code of a `sim-1` team is a device of another team.
-    `shared/devices.py` is skipped: it holds the suffixes of all sets.
+    Only the files that go into the bundle are read; `shared/src/shared/devices.py` is skipped,
+    because it holds the suffixes of all sets. This is a guard against mistakes, not a proof:
+    `check_device()` refuses another set's device at run time.
     """
-    own = device_set.rsplit("-", 1)[-1]
-    files = [*workflow_dir.rglob("*.py"), *(SHARED_DIR / "src" / "shared").rglob("*.py")]
+    own = int(device_set.rsplit("-", 1)[-1])
+    devices_py = (SHARED_DIR / "src" / "shared" / "devices.py").resolve()
+    roots = [workflow_dir, SHARED_DIR / "src" / "shared"]
     hits = []
-    for path in files:
-        if path.name == "devices.py" or ".venv" in path.parts:
-            continue
-        try:
-            tree = ast.parse(path.read_text())
-        except (SyntaxError, UnicodeDecodeError):
-            continue
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Constant) and isinstance(node.value, str):
-                for m in _SET_SUFFIX_RE.finditer(node.value):
-                    if m.group(1) != own:
-                        hits.append(f"{os.path.relpath(path, REPO_ROOT)}:{node.lineno}: {node.value[:80]!r}")
+    for root in roots:
+        for path in sorted(root.rglob("*.py")):
+            if _excluded(path.relative_to(root)) or path.resolve() == devices_py:
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8"))
+            except (SyntaxError, UnicodeDecodeError):
+                continue
+            strings = [n for n in ast.walk(tree) if isinstance(n, ast.Constant) and isinstance(n.value, str)]
+            hits.extend(
+                f"{os.path.relpath(path, REPO_ROOT)}:{node.lineno}: {node.value[:80]!r}"
+                for node in strings
+                if any(int(m.group(1)) != own for m in _SET_SUFFIX_RE.finditer(node.value))
+            )
     return hits
 
 
@@ -359,7 +376,7 @@ def token_endpoint(auth_url: str) -> str:
     """The OAuth token URL. AUTH_URL is either the OIDC discovery document (ending with
     /.well-known/openid-configuration, the form the SDK expects) or the realm's openid-connect base."""
     if auth_url.rstrip("/").endswith("/.well-known/openid-configuration"):
-        r = requests.get(auth_url, timeout=60)
+        r = requests.get(auth_url.rstrip("/"), timeout=60)
         r.raise_for_status()
         return r.json()["token_endpoint"]
     return auth_url.rstrip("/") + "/token"
@@ -376,6 +393,12 @@ def authenticate(auth_url: str, client_id: str, client_secret: str) -> str:
         headers={"Content-Type": "application/x-www-form-urlencoded"},
         timeout=60,
     )
+    if response.status_code in (400, 401):
+        msg = (
+            f"Login failed ({response.status_code}). Check CLIENT_ID and CLIENT_SECRET in {REPO_ROOT / '.env'} "
+            "(the client secret is on the event page)."
+        )
+        raise SystemExit(msg)
     response.raise_for_status()
     return response.json()["access_token"]
 
@@ -437,11 +460,6 @@ def deploy_one(
     # Team prefix outermost: one shared tenant, display_name is the lookup key.
     identity["display_name"] = f"[{team_name}] {identity['display_name']}"
     extra_tags = [*extra_tags, f"team:{team_name}", f"device-set:{device_set}"]
-    foreign = foreign_device_names(workflow_dir, device_set)
-    if foreign:
-        msg = (f"The code names devices of another set. Your set is {device_set!r}: use only devices whose display "
-               "name ends with its suffix.\n  " + "\n  ".join(foreign[:10]))
-        raise SystemExit(msg)
     entrypoint = bundle_entrypoint(workflow_dir, identity)
 
     print(f"\n--- {identity['display_name']} (v{identity['version']}) ---")
@@ -689,6 +707,17 @@ def main() -> int:
             print(f"Available: {sorted(workflows)}", file=sys.stderr)
             return 1
         targets = [workflows[args.workflow]]
+
+    # Check every target before anything deploys, so --all never stops halfway.
+    for workflow_dir in targets:
+        foreign = foreign_device_names(workflow_dir, device_set)
+        if foreign:
+            print(
+                f"{workflow_dir.name}: the code names devices of another set. Your set is {device_set!r}: use only "
+                "devices whose display name ends with its suffix.\n  " + "\n  ".join(foreign[:10]),
+                file=sys.stderr,
+            )
+            return 1
 
     print("Authenticating...")
     token = authenticate(auth_url, client_id, client_secret)

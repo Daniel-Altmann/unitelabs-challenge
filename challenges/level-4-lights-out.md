@@ -45,7 +45,8 @@ scored run.
 ## Procedure
 
 1. Mix P1 on the shaker for 60 s at 500 rpm.
-2. Centrifuge P1 for 60 s at 1500 rpm, with CW as the counterweight.
+2. Centrifuge P1 for 60 s at 1500 rpm in the VSpin, with CW as the counterweight. Either plate can use either
+   bucket; the 2 plates are in opposite buckets.
 3. Read P1 at 492 nm, all 96 wells.
 4. Put P1 on `OUT_1` and CW on `OUT_2`.
 5. Report where each plate was, and when.
@@ -54,7 +55,7 @@ scored run.
 
 | Field | Type | When |
 |---|---|---|
-| `barcode` | text | at the start, the barcode of P1 |
+| `barcode` | text | at the start, the barcode of P1 (the operator has already put P1 on `IN_1` and CW on `IN_2`) |
 
 ## Result
 
@@ -63,7 +64,7 @@ scored run.
   "protocol": "L4",
   "plate": "<barcode>",
   "history": [
-    {"plate": "P1", "from": "IN_1", "to": "BIOSHAKE", "at": "2026-12-05T10:00:00Z"}
+    {"plate": "P1", "from": "IN_1", "to": "BIOSHAKE", "at": "2026-12-01T10:00:00Z"}
   ],
   "readings": {"A1": 0.0, "...": 0.0},
   "mean": 0.0

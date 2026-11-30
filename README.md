@@ -62,7 +62,8 @@ runs on a device on your laptop. The same address in a browser shows the platfor
    `[<your team>] Hello World`.
 
 5. Find your devices: the devices of set `sim-N` are the devices whose display name ends with `Sim N`, for
-   example `BioShake 3000 elm - Sim 3` for `sim-3`. `check_device()` in `shared/src/shared/devices.py` turns a
+   example `BioShake 3000 elm - Sim 3` for `sim-3`. Build the names from `DEVICE_SET` in your code: the deploy
+   script refuses a string that names a device of another set. `check_device()` in `shared/src/shared/devices.py` turns a
    display name into a service ID and refuses a device of another set. [DEVICES.md](DEVICES.md) tells you what
    each device type can do.
 6. Open the platform in your browser to see your runs and devices: the address is `BASE_URL`.
@@ -72,7 +73,7 @@ runs on a device on your laptop. The same address in a browser shows the platfor
 ```
 ├── CHALLENGE.md  JUDGING.md  AGENTS.md  DEVICES.md
 ├── SUBMISSION.template.md       # copy to SUBMISSION.md for the handover
-├── challenges/                  # the 4 level protocols
+├── challenges/                  # the 7 level protocols
 ├── scripts/
 │   ├── deploy.py                # deploy a workflow (adds your team tag)
 │   ├── run.py                   # start, follow, and resume runs; act as the operator
@@ -80,8 +81,10 @@ runs on a device on your laptop. The same address in a browser shows the platfor
 │   └── usage_log.py             # write usage.json for a timed run
 ├── shared/src/shared/           # code for all workflows
 │   ├── devices.py               # device sets and check_device()
+│   ├── config/                  # constants per device type
+│   ├── library/                 # custom labware and liquid classes
 │   ├── steps/                   # your reusable steps, one folder per device type
-│   └── utils/                   # operator_confirm() and ask_operator()
+│   └── utils/                   # operator_confirm(), ask_operator(), stx_sim.sync_for()
 └── w01-hello-world/             # an example workflow: copy its layout for each level
 ```
 
@@ -124,4 +127,22 @@ JUDGING.md, "Handovers", gives the details.
 | Bundle | The zip of your workflow and `shared/` that `scripts/deploy.py` uploads. The platform runs the bundle, not your local files. |
 | Worker | The platform process that runs your bundle. It does not get your `.env`. |
 | Run | One execution of a deployed workflow on the platform. It has a run ID. |
-| Teach point | A stored position of the robot arm. |
+| Teach point | A stored position of the robot arm, by name. See DEVICES.md, "The workcell". |
+| Nest | A place where the arm puts or picks a plate, for example a position on the plate stand. |
+| HITL | Human in the loop: the run pauses, an operator acts or answers a form, and the run continues. |
+
+Lab terms:
+
+| Term | Meaning |
+|---|---|
+| SBS plate | A plastic plate in the standard size, 127.8 × 85.5 mm. It has 96 wells: rows A to H, columns 1 to 12. |
+| OD (optical density) | How much light the liquid in a well absorbs at one wavelength. The reader returns it. Higher means more color. |
+| ELISA | An assay that measures an antibody or protein. A color develops in each well, and the reader measures it. |
+| OPD | A substrate of the ELISA. It turns orange, and after an acid stop it is read at 492 nm. |
+| XTT | A dye that living cells turn orange. The speed of the change shows how active the cells are. |
+| Standard curve | Wells with known concentrations. A straight line through them converts the OD of a sample to a concentration. |
+| CV | Coefficient of variation: standard deviation / mean × 100, in percent. It shows how well duplicates agree. |
+| × g (RCF) | Relative centrifugal force, in multiples of gravity. It depends on the speed (rpm) and the rotor radius. |
+| Counterweight | A plate of the same weight as the sample plate, in the opposite rotor position, so the centrifuge stays balanced. |
+| Swing-out rotor | A centrifuge rotor whose buckets swing out horizontally when it spins. |
+| Quick spin | A short spin (here 20 s in the VSpin) that brings drops from the walls and the lid down into the wells. |

@@ -48,7 +48,7 @@ An operator moves the plate. There is no robot arm.
 | Field | Type | When |
 |---|---|---|
 | `barcode` | text | when the plate goes into the reader |
-| `read` | text, `"A"` or `"B"` | only when the reads disagree (step 4) |
+| `read` | choice: `A` or `B` | only when the reads disagree (step 4) |
 
 ## Result
 
@@ -65,7 +65,8 @@ An operator moves the plate. There is no robot arm.
 }
 ```
 
-`raw` has the 96 wells of each read. `used` is `"mean"`, `"A"`, or `"B"`. `samples` has S01 to S30.
+`raw` has the 96 wells of each read. `read_difference_pct` is the mean of the 16 relative differences, in percent
+(5.0 means 5 %). `used` is `"mean"`, `"A"`, or `"B"`. `samples` has S01 to S30.
 
 ## Workflow
 

@@ -19,6 +19,7 @@ Exit code 0: no problem found. 1: at least one problem.
 
 import ast
 import json
+import re
 import subprocess
 import sys
 import tomllib
@@ -44,11 +45,18 @@ def env_values() -> dict[str, str]:
     out = {}
     env = ROOT / ".env"
     if env.is_file():
-        for line in env.read_text().splitlines():
-            if "=" in line and not line.lstrip().startswith("#"):
+        for raw in env.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            line = line.removeprefix("export ").strip()
+            if "=" in line and not line.startswith("#"):
                 key, value = line.split("=", 1)
                 if key.strip() in ("TEAM_NAME", "DEVICE_SET"):  # never read the secrets
-                    out[key.strip()] = value.strip().strip("'\"")
+                    value = value.strip()
+                    if value[:1] in "'\"" and value[:1] and value.count(value[0]) >= 2:
+                        value = value[1 : value.index(value[0], 1)]
+                    else:
+                        value = value.split(" #", 1)[0].strip()
+                    out[key.strip()] = value
     return out
 
 
@@ -79,10 +87,15 @@ def git_show(path: str) -> str | None:
 
 
 def check_env() -> None:
+    if not (ROOT / ".env").is_file():
+        bad(".env exists. Create it: cp .env.example .env, then fill it in")
+        return
     env = env_values()
     sets = device_sets()
     for key in ("TEAM_NAME", "DEVICE_SET"):
         (ok if env.get(key) else bad)(f".env sets {key}")
+    if env.get("TEAM_NAME") and not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,31}", env["TEAM_NAME"]):
+        bad(f"TEAM_NAME {env['TEAM_NAME']!r}: use 1 to 32 lowercase letters, digits, and '-'")
     if env.get("DEVICE_SET") and env["DEVICE_SET"] not in sets:
         bad(f"DEVICE_SET {env['DEVICE_SET']!r} is not a set in devices.py ({', '.join(sets)})")
 
@@ -105,8 +118,8 @@ def calls_check_device(files: list[Path]) -> bool:
         if f.name in ("devices.py", "_event.py"):
             continue
         try:
-            tree = ast.parse(f.read_text())
-        except SyntaxError:
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError):
             continue
         for node in ast.walk(tree):
             if isinstance(node, ast.Call) and "check_device" in (
@@ -120,8 +133,8 @@ def calls_check_device(files: list[Path]) -> bool:
 def simulate_default_true(files: list[Path]) -> bool:
     for f in files:
         try:
-            tree = ast.parse(f.read_text())
-        except SyntaxError:
+            tree = ast.parse(f.read_text(encoding="utf-8"))
+        except (SyntaxError, UnicodeDecodeError):
             continue
         for node in ast.walk(tree):
             if isinstance(node, ast.AsyncFunctionDef | ast.FunctionDef):
@@ -139,16 +152,17 @@ def check_workflows() -> None:
     levels: dict[str, list[Path]] = {}
     for pp in sorted(ROOT.glob("*/pyproject.toml")):
         wf = tomllib.loads(pp.read_text()).get("tool", {}).get("unitelabs", {}).get("workflow")
-        if wf and str(wf.get("display_name", "")).startswith("Level "):
+        if wf and re.fullmatch(r"Level [1-7]", str(wf.get("display_name", ""))):
             levels.setdefault(wf["display_name"], []).append(pp.parent)
     if not levels:
-        bad("no workflow with display name 'Level N'")
+        bad("no workflow with display name 'Level 1' to 'Level 7'")
     for name, dirs in sorted(levels.items()):
         if len(dirs) > 1:
             bad(f"{name}: {len(dirs)} workflows have this display name: {[d.name for d in dirs]}")
             continue
-        own = [f for f in dirs[0].rglob("*.py") if ".venv" not in f.parts and "tests" not in f.parts]
-        code = "".join(f.read_text() for f in own + shared)
+        skip = {".venv", "venv", "tests", "__pycache__"}
+        own = [f for f in dirs[0].rglob("*.py") if not skip & set(f.relative_to(dirs[0]).parts)]
+        code = "".join(f.read_text(encoding="utf-8", errors="replace") for f in own + shared)
         (ok if "RESULT " in code else bad)(f"{name} ({dirs[0].name}) logs a 'RESULT ' line")
         (ok if calls_check_device(own + shared) else bad)(f"{name} ({dirs[0].name}) calls check_device()")
         (bad if simulate_default_true(own) else ok)(f"{name} ({dirs[0].name}) has no simulate=True default")

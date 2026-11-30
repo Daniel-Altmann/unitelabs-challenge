@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import warnings
 from pathlib import Path
 
 
@@ -38,6 +39,9 @@ def _get(obj, *path):
 class UsageLog:
     def __init__(self, path: str | Path, level: int, model: str, openai_key_owner: str) -> None:
         self.path = Path(path)
+        if self.path.is_file():  # the agent restarted during the timed run: continue the same file
+            self.data = json.loads(self.path.read_text(encoding="utf-8"))
+            return
         self.data = {
             "level": level,
             "model": model,
@@ -50,6 +54,12 @@ class UsageLog:
     def record(self, response) -> None:
         """Add one model request. `response` is an OpenAI response object, or its `usage` as a dict."""
         usage = _get(response, "usage") or response
+        if _get(usage, "input_tokens") is None and _get(usage, "prompt_tokens") is None:
+            warnings.warn(
+                "UsageLog.record: the response has no usage. For a streamed response, ask the API for usage "
+                "(stream_options={'include_usage': True}) and record the final chunk.",
+                stacklevel=2,
+            )
         row = {
             "at": _now(),
             "input_tokens": _get(usage, "input_tokens") or _get(usage, "prompt_tokens") or 0,

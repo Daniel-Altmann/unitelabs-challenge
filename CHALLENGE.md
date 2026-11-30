@@ -15,7 +15,7 @@ reader needs its plate carrier extended before a plate goes on it. A centrifuge 
 know where things are. Your agent must find these steps, and add a human in the loop where the hardware
 needs one.
 
-After the event, UniteLabs runs the best workflows on the real devices.
+After the event, UniteLabs runs the workflows that pass the gate on real devices.
 
 ## The 7 levels
 
@@ -24,12 +24,12 @@ The levels build on each other. Start at level 1. Level 5 needs only the reader,
 | Level | Protocol | Devices | What it tests |
 |---|---|---|---|
 | 1 | [Wash check](challenges/level-1-wash-check.md) | BioShake, Infinite 200 Pro reader | The full path: protocol, workflow, deploy, run, result. Steps that the protocol leaves out. |
-| 2 | [Spin down](challenges/level-2-spin-down.md) | BioShake, Hettich centrifuge, reader | Device rules and interlocks, operator input that changes the next step, recovery from a fault. |
+| 2 | [Spin down](challenges/level-2-spin-down.md) | BioShake, Hettich SBS 300 Robotic, Infinite 200 Pro reader | Device rules and interlocks, operator input that changes the next step, recovery from a device fault. |
 | 3 | [Standard curve](challenges/level-3-standard-curve.md) | BioShake, Infinite 200 Pro reader | A plate map, 2 reads that must agree, data processing into a result that a scientist accepts. |
-| 4 | [Lights out](challenges/level-4-lights-out.md) | PF400 robot arm on a rail, BioShake, VSpin centrifuge with loader, reader | A workcell without an operator at each step: use the arm's teach points, move plates, know where every plate is. |
+| 4 | [Lights out](challenges/level-4-lights-out.md) | PF400 robot arm on a rail, BioShake, VSpin with Access2 loader, Infinite 200 Pro reader | A workcell without an operator at each step: use the arm's teach points, move plates, know where every plate is. |
 | 5 | [Manual read](challenges/level-5-manual-read.md) | Infinite 200 Pro reader | Human in the loop: typed operator forms, answers that change the next step, tear down and clean up. |
-| 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | All devices: arm, BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
-| 7 | [Five plates](challenges/level-7-five-plates.md) | All devices except the BioShake | 5 plates with the same protocol: scheduling, balanced centrifuges, interleaving, total time. |
+| 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | The arm, the plate stand, and all 6 instruments: BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
+| 7 | [Five plates](challenges/level-7-five-plates.md) | The arm, the plate stand, and all instruments except the BioShake | 5 plates with the same protocol: scheduling, balanced centrifuges, interleaving, total time. |
 
 ## Or go wild: your own challenge
 
@@ -45,8 +45,8 @@ The workcell, the API, and the SDK are yours for the day. If your team has a bet
 - An agent that teaches the arm new stations, or checks a workflow against the device rules before it runs.
 - A digital twin, a run viewer, or a lab notebook that writes itself from the run history.
 
-The jury scores what you show in the pitch (30 % of the total): UI and UX, usability for operators, technical
-approach, presentation and vision, and trust on real devices. A strong own challenge can win the jury score.
+The jury scores what you show in the pitch, and the jury score is 30 % of the total. Its criteria: UI and UX,
+usability for operators, technical approach, presentation and vision, and trust on real devices. A strong own challenge can win the jury score.
 Put it in your submission zip with a short README, and say in `SUBMISSION.md` what it is.
 
 ## What every level needs
@@ -59,7 +59,9 @@ devices whose display name ends with `Sim N`. Use only the devices of your set. 
 script refuses code that names a device of another set, and the organizers check the devices of each run.
 
 The protocols name devices by type ("the BioShake"). Your workflow uses the device of that type in your set.
-Each set has one device of each type.
+Each set has one device of each type. DEVICES.md gives the display name of each type, with `Sim <N>` for your set
+number. Build the names in your code from `DEVICE_SET`, for example `f"Infinite 200 Pro - Sim {n}"`. The deploy
+script refuses a string that names a device of another set, such as a copied `... - Sim 1` in a `sim-2` team.
 
 [DEVICES.md](DEVICES.md) lists, per device type, the commands, the rules the device enforces, and how the
 simulation behaves. The UniteLabs docs give the SDK side.
@@ -85,10 +87,15 @@ An operator does what the workflow asks, and nothing else.
   oriented when that matters.
 
 In the scored run, a scripted operator answers every pause. It does not read your text: the physical action
-that a prompt asks for counts as done. It fills the fields that the protocol names, by name, and turns on
-every other yes/no field, except `completed`. A protocol can give other answers for its fields (level 5 does). It leaves `completed` off. The SDK asks for `completed` after a device
-command whose outcome is unknown, and the scripted operator never claims that a command completed. The judge
-reads your prompts and scores them (see [JUDGING.md](JUDGING.md)).
+that a prompt asks for counts as done. It fills the fields that the protocol names, by name, with its own values
+(a protocol can say which values, as level 5 does). It turns on every other yes/no field, except `completed`.
+
+- `completed` stays off. The SDK asks for `completed` after a device command whose outcome is unknown, and the
+  scripted operator never claims that a command completed.
+- It leaves every other field empty. Do not add a required text or number field that the protocol does not
+  name: the scored run then waits until it times out.
+
+The judge reads your prompts and scores them (see [JUDGING.md](JUDGING.md)).
 
 When you test, you are the operator: `uv run scripts/run.py resume <run-id> [--data '{...}']`.
 
@@ -97,11 +104,18 @@ When you test, you are the operator: `uv run scripts/run.py resume <run-id> [--d
 At the end, the workflow logs one line that starts with `RESULT ` followed by a JSON object on the same line.
 Each protocol gives the fields. Compute every value from the data that the devices returned in this run.
 
-- **Optical density** is the value that the reader returns for a read at the measurement wavelength with the
-  reference wavelength. The reader subtracts the reference itself. Report it as the reader returns it, not
-  rounded.
+- **Optical density** is the value that the Infinite 200 Pro returns. Read with these parameters:
+  `wavelength=492`, `reference_wavelength=0` (no reference), `bandwidth=10`, `flashes=10`, `settle_time=0`,
+  `plate_layout="96"`. Report the value as the reader returns it.
+- **Numbers:** do not round any value. The checks compare with a relative tolerance of 1e-4.
+- **Lists:** the order of a list of wells or flags does not matter, unless the protocol gives an order.
 - **Wells** are named `A1` to `H12`. Readings are a JSON object from well name to optical density.
-- **Times** are ISO 8601 in UTC, for example `2026-12-05T13:02:11Z`.
+- **`plate`** at the top of a result (levels 1 to 6) is the barcode that the operator entered. In a `history`
+  entry and in level 7, `plate` is the name of the plate in the protocol (`P1`, `CW`).
+- **`history[].at`** is the time when the move ended (the plate is at its new place).
+- **Times** are ISO 8601 in UTC, for example `2026-12-01T13:02:11Z`. Fractions of a second are allowed
+  (`2026-12-01T13:02:11.250Z`).
+- **Size:** the RESULT line can be long. A line with 5 reads of 96 wells (about 30 KB) works on the platform.
 
 ## Tools
 
