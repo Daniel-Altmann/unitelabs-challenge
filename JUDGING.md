@@ -11,9 +11,11 @@ checks stay hidden until the awards.
 | 10:15 | Team matching. After it, each team gets its `.env` (platform access, `TEAM_NAME`, your device set), and each participant gets an OpenAI key. |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
-| 16:15 | Deadline. Submit (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs on your devices. From now on, do not deploy, start runs, or teach the arm. |
+| 16:15 | Deadline: submit (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs. |
 | 16:30 | Demos: 5 minutes per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
 | 17:30 | Awards. Each team gets its score report. |
+
+From 16:15, do not deploy, start runs, or teach the arm: the organizers use your devices for the scored runs.
 
 After the event, UniteLabs runs the best workflows on the real devices.
 
@@ -24,9 +26,13 @@ Each level gives at most 100 points.
 | Part | Points | Who scores | What it looks at |
 |---|---|---|---|
 | Gate | pass or fail | code | See "The gate". |
-| Protocol checks | 60 | code | Hidden checks on the scored run: the device actions and their order, the steps that the protocol leaves out, the operator inputs, and the result recomputed from the data of the run. |
-| Judge review | 20 | an LLM judge with a fixed rubric | What code cannot check. Each rubric item scores 0, 0.5, or 1 with evidence from your code and your run. The judge runs 3 times, and each item gets the median. |
+| Protocol checks | 60 | code | Hidden checks on the scored run (see the list below). |
+| Judge review | 20 | an LLM judge with a fixed rubric | What code cannot check (see "The judge rubric"). |
 | Efficiency | 20 | code | Your timed run: the platform runs your system needs to get a run that completes, the time, and the tokens, compared with the other teams. |
+
+The protocol checks look at the device actions and their order, the steps that the protocol leaves out, and
+the operator inputs. They also recompute the result from the data of the run. The judge scores each rubric
+item 0, 0.5, or 1, with evidence from your code and your run. It runs 3 times, and each item gets the median.
 
 A failed gate gives 0 points for the level. Some protocol checks are critical, for example a result that does
 not come from the devices, or an operator input that the workflow ignores. A failed critical check limits the
@@ -73,12 +79,11 @@ your team tag) with no parameters, on your devices.
 ### The timed run
 
 The timed run measures your system: the agent and everything you built around it (instructions, tools,
-checks, simulators, memory). It does not measure how long you worked on it. A good system gets to a run that
-completes in few platform runs: every run waits 1 to 2 minutes for a worker, so finding mistakes before you
-deploy pays.
+checks, simulators, memory). It does not measure how long you worked on it. A good system needs few platform runs to get a run that completes.
+Every run waits 1 to 2 minutes for a worker, so find mistakes before you deploy.
 
-1. When your agent completes a level, make a fresh clone of the published repository, with your agent's own
-   code added but without your level workflows (`wNN-*` folders other than `w01-hello-world`).
+1. When your agent completes a level, make a fresh clone of the published repository. Add your system, but
+   not your level workflows (`wNN-*` folders other than `w01-hello-world`).
 2. Start a new conversation with your agent. Give it the protocol and your normal instructions. From now on,
    only the agent writes code. A person may act as the operator (`scripts/run.py resume`), and that time
    counts.
@@ -86,17 +91,21 @@ deploy pays.
 
 Teach points of your robot that exist before the timed run may be used.
 
-- **Iterations:** the runs of the level's workflow (your team tag, display name `Level N`) that start on the
-  platform during the timed run, the completed run included. A run that completes the first time is 1
+- **Iterations:** the runs of the level's workflow `Level N` that start on the platform during the timed run.
+  The completed run counts. A run that completes the first time is 1
   iteration. The organizers count them on the platform.
-- **Time:** from the first model request of the new conversation to the end time of the completed run on the
-  platform (`scripts/run.py status <run-id>` shows `endTime`, in UTC).
+- **Time:** from the first model request of the new conversation to the end time of the completed run.
+  `scripts/run.py status <run-id>` shows this `endTime`, in UTC.
 - **Tokens:** all input and output tokens of all model requests in the conversation.
 
 Do one timed run per level. You can repeat it, and you choose which one counts.
 
-Efficiency points per level, among the teams that pass the gate: 10 × (fewest iterations / your
-iterations) + 5 × (fastest time / your time) + 5 × (fewest tokens / your tokens). A timed run without a
+Efficiency points per level are compared among the teams that pass the gate:
+
+- 10 × (fewest iterations / your iterations)
+- 5 × (fastest time / your time)
+- 5 × (fewest tokens / your tokens)
+ A timed run without a
 completed platform run gets 0 efficiency points. A timed run without a `usage.json` gets 0 token points.
 
 ### The house baseline
@@ -121,8 +130,8 @@ service gets 0 token points, and its time still counts.
 | Level 4 | 2 |
 
 Level score = the sum of (level points × weight), out of 600. The jury scores the demo and the creativity of
-the agent, out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total,
-the team with the higher level 4 points ranks higher, then the team with the higher level 3 points.
+the agent, out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total, the higher level 4 points rank higher.
+If these are also the same, the higher level 3 points rank higher.
 
 At the awards, each team gets its report: the result of every check, the judge's scores with evidence, and
 the efficiency inputs. You can ask the organizers to review a report until 30 minutes after the awards.

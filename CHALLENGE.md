@@ -8,8 +8,7 @@ Lab 4 develops an ELISA for a new antibody candidate. The assay validation is du
 engineer who built the lab's workflows is on leave, and the protocols are on paper.
 
 You have the lab's devices, connected to the UniteLabs platform, and an AI agent. Your agent reads each
-protocol, writes the workflow, deploys it, and runs it. The devices are simulations that behave like the real
-ones: they keep their state, they take time, and they refuse a command that the real device would refuse.
+protocol, writes the workflow, deploys it, and runs it. The devices are simulations that behave like the real ones. They keep their state, they take time, and they refuse a command that the real device would refuse.
 
 The protocols are written for people who know a lab. They say what to do, not every step a device needs. A
 reader with a lid needs someone to take the lid off. A centrifuge needs a counterweight. A robot arm needs to
@@ -50,8 +49,8 @@ Each level is one workflow package in this repository. Its display name (`[tool.
 in its `pyproject.toml`) is `Level 1`, `Level 2`, `Level 3`, or `Level 4`. The scoring finds your workflow by
 this name and your team tag. Follow [AGENTS.md](AGENTS.md).
 
-The scored run starts your workflow with no parameters. Give every parameter a default, and make the
-defaults run on the devices of your set: a `simulate` parameter, if you have one, defaults to `False`.
+The scored run starts your workflow with no parameters. Give every parameter a default that runs on the devices of your set.
+A `simulate` parameter, if you have one, defaults to `False`.
 
 ### Operator steps
 
@@ -66,7 +65,7 @@ An operator does what the workflow asks, and nothing else.
 
 In the scored run, a scripted operator answers every pause. It does not read your text: the physical action
 that a prompt asks for counts as done. It fills the fields that the protocol names, by name, and turns on
-every other yes/no field, except `completed`. It leaves `completed` off: the SDK asks it after a device
+every other yes/no field, except `completed`. It leaves `completed` off. The SDK asks for `completed` after a device
 command whose outcome is unknown, and the scripted operator never claims that a command completed. The judge
 reads your prompts and scores them (see [JUDGING.md](JUDGING.md)).
 

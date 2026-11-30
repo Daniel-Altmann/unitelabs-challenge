@@ -7,12 +7,21 @@ Device set: <DEVICE_SET>
 
 ## Levels
 
-| Level | Workflow slug | ID of a completed run | Timed run: platform run ID | Timed run: started | usage.json | Transcript |
-|---|---|---|---|---|---|---|
-| 1 | | | | | `timed-runs/level-1/usage.json` | `timed-runs/level-1/transcript.jsonl` |
-| 2 | | | | | | |
-| 3 | | | | | | |
-| 4 | | | | | | |
+| Level | Workflow slug | ID of a completed run |
+|---|---|---|
+| 1 | | |
+| 2 | | |
+| 3 | | |
+| 4 | | |
+
+## Timed runs
+
+| Level | Platform run ID | Started (UTC) | Files |
+|---|---|---|---|
+| 1 | | | `timed-runs/level-1/usage.json`, `timed-runs/level-1/transcript.jsonl` |
+| 2 | | | |
+| 3 | | | |
+| 4 | | | |
 
 Leave a row empty for a level that you do not attempt.
 
