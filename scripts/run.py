@@ -123,8 +123,10 @@ def logs_after(api: Api, run_id: str, seen: set[str]) -> list[dict]:
 
 def pending_input(api: Api, run_id: str) -> tuple[str | None, dict]:
     """(phase ID, JSON schema of the input form) of a run that waits for an operator."""
-    status = api.get(f"/runs/{run_id}/status")
-    for node_id, spec in (status.get("input") or {}).items():
+    forms = (api.get(f"/runs/{run_id}/status").get("input") or {}).items()
+    for node_id, spec in forms:
+        if len(forms) > 1:
+            print(f"--- {len(forms)} input forms wait; this answers the first one, then run resume again.")
         return node_id, spec.get("schema") or {}
     return None, {}
 
@@ -143,7 +145,7 @@ def follow(api: Api, run_id: str, poll: float = 5.0) -> int:
             seen.add(line["id"])
             if line.get("name", "").startswith("prefect.flow_runs.") or line["message"].startswith("Finished in state"):
                 continue  # worker scheduling and state noise
-            print(f"{line['loggedAt'][11:19]}  {line['message']}")
+            print(f"{line['loggedAt'][11:19]}Z  {line['message']}")
         status = run["status"]
         if status != last_status:
             print(f"--- run {run_id}: {status}")
@@ -155,7 +157,7 @@ def follow(api: Api, run_id: str, poll: float = 5.0) -> int:
             for line in logs_after(api, run_id, seen):
                 seen.add(line["id"])
                 if not line.get("name", "").startswith("prefect.flow_runs."):
-                    print(f"{line['loggedAt'][11:19]}  {line['message']}")
+                    print(f"{line['loggedAt'][11:19]}Z  {line['message']}")
             _, schema = pending_input(api, run_id)
             print(f"--- the run waits for an operator. Input fields: {describe_fields(schema)}.")
             print(f"--- after the operator action: uv run scripts/run.py resume {run_id} [--data '{{...}}']")
@@ -205,7 +207,7 @@ def main() -> int:
         return 0
     if a.command == "logs":
         for line in logs_after(api, a.run_id, set()):
-            print(f"{line['loggedAt'][11:19]}  {line['message']}")
+            print(f"{line['loggedAt'][11:19]}Z  {line['message']}")
         return 0
     if a.command == "resume":
         body: dict = {"status": "RUNNING"}
@@ -216,8 +218,10 @@ def main() -> int:
         data = json.loads(a.data) if a.data else {}
         props = schema.get("properties", {})
         for name, spec in props.items():
-            if name not in data and spec.get("type") == "boolean":
-                data[name] = True  # confirm-only forms
+            # Confirm-only forms. Never claim `completed` (the SDK asks it after a device command with an
+            # unknown outcome): the operator checks the device and passes it with --data.
+            if name not in data and spec.get("type") == "boolean" and name != "completed":
+                data[name] = True
         unknown = sorted(set(data) - set(props))
         missing = sorted(set(schema.get("required", [])) - set(data))
         if unknown or missing:
@@ -229,6 +233,10 @@ def main() -> int:
         if node_id:
             body["data"] = {node_id: data}
         api.post(f"/runs/{a.run_id}/status", body)
+        for _ in range(15):  # wait until the platform shows the run as running again
+            if api.get(f"/runs/{a.run_id}")["status"] not in WAITING:
+                break
+            time.sleep(1)
         print(f"run {a.run_id} resumed.")
         return 0
     return 2

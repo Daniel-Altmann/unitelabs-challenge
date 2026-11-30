@@ -1,0 +1,27 @@
+# Submission: <TEAM_NAME>
+
+Copy this file to `SUBMISSION.md`, fill it in, and tag the commit `submission` (see JUDGING.md, "Handovers").
+Times are ISO 8601 in UTC.
+
+Device set: <DEVICE_SET>
+
+## Levels
+
+| Level | Workflow slug | ID of a completed run | Timed run: platform run ID | Timed run: started | usage.json | Transcript |
+|---|---|---|---|---|---|---|
+| 1 | | | | | `timed-runs/level-1/usage.json` | `timed-runs/level-1/transcript.jsonl` |
+| 2 | | | | | | |
+| 3 | | | | | | |
+| 4 | | | | | | |
+
+Leave a row empty for a level that you do not attempt.
+
+## Your agent
+
+- Where its code and instructions are in this repository:
+- The model and the tool or framework it runs in:
+- How to start it:
+
+## Notes for the judges (optional)
+
+Anything the judges should know: a known problem, a decision you made where a protocol is unclear.

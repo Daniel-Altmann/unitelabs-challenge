@@ -4,8 +4,6 @@
     "**/.svn": true,
     "**/.hg": true,
     "**/.DS_Store": true,
-    "**/Thumbs.db": true,
-    "shared": true,
-    "w01-hello-world": true
+    "**/Thumbs.db": true
   }
 }

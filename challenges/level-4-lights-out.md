@@ -24,12 +24,18 @@ loads the workcell at the start and unloads it at the end, plus any step that no
 The stations stand along the rail in this order. Each station is a nest where the arm can put and pick a plate.
 
 ```
-rail  0 mm ──────────────────────────────────────────────────────────── 1000 mm
+rail −500 mm ──────────────────────────────────────────────────────────── +500 mm
       IN_1  IN_2        BIOSHAKE        VSPIN_LOADER        READER        OUT_1  OUT_2
 ```
 
 The arm has no teach points. You decide where the nests are and how the arm moves between them. The
-simulated arm accepts any reachable position.
+simulated arm accepts any reachable position. The drawing gives the order of the stations, not their
+coordinates.
+
+Teaching the arm is part of the level. Teach the nests in the platform's Teach view, or with the SDK
+(see [DEVICES.md](../DEVICES.md)). The arm and its teach points are your team's. The organizers do not
+delete your teach points before the scored run. If your workflow needs a teach point, it can check that the
+teach point exists, or create it.
 
 ## Materials
 
@@ -39,7 +45,7 @@ simulated arm accepts any reachable position.
 ## Procedure
 
 1. Mix P1 on the shaker for 60 s at 500 rpm.
-2. Centrifuge P1 for 60 s at 2000 rpm, with CW as the counterweight.
+2. Centrifuge P1 for 60 s at 1500 rpm, with CW as the counterweight.
 3. Read P1 at 450 nm with 620 nm as the reference wavelength, all 96 wells.
 4. Put P1 on `OUT_1` and CW on `OUT_2`.
 5. Report where each plate was, and when.

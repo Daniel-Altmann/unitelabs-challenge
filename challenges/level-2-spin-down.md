@@ -29,7 +29,7 @@ Use the devices of these types in your device set. An operator moves the plates.
 
 1. Mix the sample plate on the shaker for 120 s at 800 rpm.
 2. Centrifuge the sample plate for 120 s at 1000 × g, at the slowest acceleration and braking that the
-   centrifuge allows within 4 min for the whole spin.
+   centrifuge allows within 5 min for the whole spin, from start to standstill.
 3. The operator weighs the sample plate and the counterweight before they go into the centrifuge. The 2 plates
    must not differ by more than 2 g. If they differ by more, the operator adjusts the counterweight and
    weighs again.

@@ -13,8 +13,8 @@ Quantify the antibody in 32 samples against a standard series, from a 450 nm rea
 | Role | Device type |
 |---|---|
 | Shaker | BioShake 3000 elm |
-| Reader A | Byonoy Absorbance 96 (the first one in your device set) |
-| Reader B | Byonoy Absorbance 96 (the second one in your device set) |
+| Reader A | Byonoy Absorbance 96 with `Reader A` in its display name in your device set |
+| Reader B | Byonoy Absorbance 96 with `Reader B` in its display name in your device set |
 
 An operator moves the plate. There is no robot arm.
 

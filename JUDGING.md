@@ -1,19 +1,21 @@
 # Judging
 
-This page tells you how your team is scored, on what, and what you hand over. The organizers publish the
-rules. The exact checks stay hidden until the awards.
+This page tells you how your team is scored, on what, and what you hand over. The rules are public. The exact
+checks stay hidden until the awards.
 
 ## The day
 
 | Time | What happens |
 |---|---|
-| 09:30 | Challenge reveal. You get the repository, your `.env` (platform access and your device set), and your OpenAI key. |
+| 09:30 | Challenge reveal. You get the link to this repository. |
+| 10:15 | Team matching. After it, each team gets its `.env` (platform access, `TEAM_NAME`, your device set), and each participant gets an OpenAI key. |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
-| 16:15 | Submission deadline: hand over everything in "Handovers". |
-| 16:30 | Demos: 5 minutes per team. |
-| 16:30 to 17:30 | The organizers run the scored runs and the judges. |
-| 17:30 | Awards. After the event, UniteLabs runs the best workflows on the real devices. |
+| 16:15 | Deadline. Submit (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs on your devices. From now on, do not deploy, start runs, or teach the arm. |
+| 16:30 | Demos: 5 minutes per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
+| 17:30 | Awards. Each team gets its score report. |
+
+After the event, UniteLabs runs the best workflows on the real devices.
 
 ## How a level is scored
 
@@ -21,14 +23,28 @@ Each level gives at most 100 points.
 
 | Part | Points | Who scores | What it looks at |
 |---|---|---|---|
-| Gate | pass or fail | code | The scored run completed. Your workflow has your team tag, logs a valid `RESULT` line, names your device set, and calls `check_device()`. The protected files are unchanged. |
+| Gate | pass or fail | code | See "The gate". |
 | Protocol checks | 60 | code | Hidden checks on the scored run: the device actions and their order, the steps that the protocol leaves out, the operator inputs, and the result recomputed from the data of the run. |
-| Judge review | 20 | an LLM judge with a fixed rubric | What code cannot check. Each rubric item scores 0, 0.5, or 1 with evidence from your code and your run. |
-| Efficiency | 20 | code | Your timed run: the time and the tokens, compared with the other teams. |
+| Judge review | 20 | an LLM judge with a fixed rubric | What code cannot check. Each rubric item scores 0, 0.5, or 1 with evidence from your code and your run. The judge runs 3 times, and each item gets the median. |
+| Efficiency | 20 | code | Your timed run: the platform runs your system needs to get a run that completes, the time, and the tokens, compared with the other teams. |
 
 A failed gate gives 0 points for the level. Some protocol checks are critical, for example a result that does
 not come from the devices, or an operator input that the workflow ignores. A failed critical check limits the
 level to 30 points.
+
+### The gate
+
+All of these must be true for a level to count:
+
+1. The scored run completed on the platform.
+2. The workflow has your team tag (`scripts/deploy.py` adds it).
+3. The run logs a `RESULT ` line with valid JSON.
+4. The workflow was deployed with your team's device set (`DEVICE_SET` in your `.env`).
+5. The protected files in the deployed workflow are the same as in the published repository.
+6. Your code calls `check_device()` before it connects to a device.
+7. The deployed workflow is the one in the snapshot at 16:15.
+
+Check items 2, 4, 5, and 6 yourself before you submit: `uv run scripts/check.py`.
 
 ### The judge rubric
 
@@ -44,33 +60,56 @@ The judge scores these items for every level, plus 3 to 5 items about the level'
 ### The scored run
 
 After the deadline, the organizers start your deployed workflow for each level (display name `Level N` with
-your team tag) with no parameters. A scripted operator handles every pause:
+your team tag) with no parameters, on your devices.
 
-- It reads your prompt (the log line that starts with `OPERATOR ACTION REQUIRED:`) and does the action in the
-  simulated lab.
-- It fills the input fields that the protocol names, with its own values. A barcode is different in every
-  scored run.
-- It turns on every yes/no field. It cannot answer a field that the protocol does not name.
-
-At levels 2 and 4, the organizers can put a device into a fault state before or during the scored run. A good
-workflow notices the fault, leaves the devices safe, and recovers or stops with a clear message.
-
-Your last deploy before the deadline is the one that is scored. Do not deploy after 16:15.
+- Before each scored run, the organizers put your devices into their start state: no plates in the devices,
+  clamps open, doors closed, no device errors. They do not delete your robot's teach points.
+- A scripted operator answers every pause. It fills the fields that the protocol names, with its own values.
+  A barcode is different in every scored run. It turns on every other yes/no field, except `completed`. See
+  CHALLENGE.md, "Operator steps".
+- Each level has one scored run. The organizers repeat it only if the platform or a simulated device failed,
+  and the repeat replaces the first run.
 
 ### The timed run
 
-The timed run measures how well your agent works, not how long you worked on it.
+The timed run measures your system: the agent and everything you built around it (instructions, tools,
+checks, simulators, memory). It does not measure how long you worked on it. A good system gets to a run that
+completes in few platform runs: every run waits 1 to 2 minutes for a worker, so finding mistakes before you
+deploy pays.
 
-1. When your agent completes a level, start a new conversation with your agent.
-2. Give it the protocol and your normal instructions. From now on, only the agent writes code.
-3. The timed run ends when a run of that level completes on the platform with your team tag.
+1. When your agent completes a level, make a fresh clone of the published repository, with your agent's own
+   code added but without your level workflows (`wNN-*` folders other than `w01-hello-world`).
+2. Start a new conversation with your agent. Give it the protocol and your normal instructions. From now on,
+   only the agent writes code. A person may act as the operator (`scripts/run.py resume`), and that time
+   counts.
+3. The timed run ends when a run of that level's workflow completes on the platform with your team tag.
 
-Time: from the first request of the new conversation to the end of the completed run. Tokens: all tokens of
-all requests in the conversation. Do one timed run per level; you can repeat it, and you choose which one
-counts.
+Teach points of your robot that exist before the timed run may be used.
 
-Efficiency points per level, among the teams that pass the gate: 10 × (fastest time / your time) +
-10 × (fewest tokens / your tokens).
+- **Iterations:** the runs of the level's workflow (your team tag, display name `Level N`) that start on the
+  platform during the timed run, the completed run included. A run that completes the first time is 1
+  iteration. The organizers count them on the platform.
+- **Time:** from the first model request of the new conversation to the end time of the completed run on the
+  platform (`scripts/run.py status <run-id>` shows `endTime`, in UTC).
+- **Tokens:** all input and output tokens of all model requests in the conversation.
+
+Do one timed run per level. You can repeat it, and you choose which one counts.
+
+Efficiency points per level, among the teams that pass the gate: 10 × (fewest iterations / your
+iterations) + 5 × (fastest time / your time) + 5 × (fewest tokens / your tokens). A timed run without a
+completed platform run gets 0 efficiency points. A timed run without a `usage.json` gets 0 token points.
+
+### The house baseline
+
+The organizers run a house baseline: a current coding agent, out of the box, on the published repository,
+with no system around it. It does the timed runs and the scored runs like a team and is on the leaderboard.
+It cannot win. A team wins a prize only if its total is higher than the baseline's total.
+
+#### Which model
+
+Your agent uses the event OpenAI key during the timed run, and that key does nothing else during the timed
+run. The organizers compare your `usage.json` with the usage of that key. A timed run on another model or
+service gets 0 token points, and its time still counts.
 
 ## The total
 
@@ -83,41 +122,64 @@ Efficiency points per level, among the teams that pass the gate: 10 × (fastest 
 
 Level score = the sum of (level points × weight), out of 600. The jury scores the demo and the creativity of
 the agent, out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total,
-the team with the higher level 4 points ranks higher.
+the team with the higher level 4 points ranks higher, then the team with the higher level 3 points.
+
+At the awards, each team gets its report: the result of every check, the judge's scores with evidence, and
+the efficiency inputs. You can ask the organizers to review a report until 30 minutes after the awards.
 
 ## Handovers
 
-By 16:15, hand over these items with the submission form:
+Submit by 16:15. A submission has 2 parts.
+
+**1. Your repository at the git tag `submission`.** Push it to a git host. If the repository is private, give
+read access to the organizers' account (you get its name at the reveal). The tag must contain:
 
 | Item | What |
 |---|---|
-| Repository | A link to your repository, or a zip, at a git tag `submission`. It contains your agent and your workflows. |
-| Workflows | For each level you attempt: the workflow slug and the ID of the run that completed. |
-| Timed runs | For each level: the ID of the completed run, the start time, and a `usage.json` (below). |
-| Agent transcript | The messages of each timed run, as your agent logged them. |
-| Demo | 5 minutes at 16:30. Show the agent at work, not slides about it. |
+| Your agent | Its code, prompts, and instructions. |
+| Your workflows | One `wNN-*` folder per level that you attempt, with display name `Level N`. |
+| `SUBMISSION.md` | Copy [SUBMISSION.template.md](SUBMISSION.template.md) and fill it in: for each level the workflow slug, the ID of a completed run, and the timed run. |
+| `timed-runs/level-N/usage.json` | The token use of each timed run (format below). |
+| `timed-runs/level-N/transcript.*` | The messages of each timed run, as your agent logged them (JSON, JSONL, or Markdown). |
 
-`usage.json` lists every model request of the timed run, as the API returned it:
+```bash
+git add -A && git commit -m "Submission"
+git tag submission && git push origin HEAD --tags
+```
+
+To change the submission before 16:15, move the tag: `git tag -f submission && git push -f origin submission`.
+
+**2. The submission form** (the link is in the event channel): your team name and the URL of your repository.
+
+**Demo:** 5 minutes at 16:30. Show the agent at work, from recordings or transcripts, not slides about it.
+
+### usage.json
+
+`usage.json` lists every model request of the timed run, as the API returned it. `started` is the time of the
+first request, in UTC.
 
 ```json
 {
   "level": 1,
-  "model": "gpt-5.6-luna",
+  "model": "<the model you used>",
+  "openai_key_owner": "<the participant whose event key the agent used>",
   "started": "2026-12-05T13:02:11Z",
+  "timed_run_id": "<the platform run ID that ends the timed run>",
   "requests": [
     {"at": "2026-12-05T13:02:12Z", "input_tokens": 5120, "cached_input_tokens": 0, "output_tokens": 410, "reasoning_tokens": 128}
   ]
 }
 ```
 
-The token fields are those of `response.usage` in the OpenAI API. The organizers compare the totals with the
-usage of your OpenAI key.
+The token fields come from `response.usage` in the OpenAI API: `input_tokens`,
+`input_tokens_details.cached_tokens`, `output_tokens`, and `output_tokens_details.reasoning_tokens`.
+[scripts/usage_log.py](scripts/usage_log.py) writes this file from your agent's responses.
 
 ## Penalties
 
 | Violation | Consequence |
 |---|---|
-| A protected file or section is changed (AGENTS.md, "Protected Files") | 0 points for each level whose bundle shows the change |
+| A protected file or section is changed (AGENTS.md, "Protected Files") | 0 points for each level whose deployed workflow shows the change |
 | A run uses a device that is not in your device set | 0 points for the level |
-| You change, start, or delete another team's workflow, or change another team's devices (for example its teach points) | Disqualification |
-| A deploy after 16:15 | The scored run uses it, and the level loses its efficiency points |
+| A deploy after 16:15 | The deployed workflow differs from the snapshot: 0 points for the level |
+| You change, start, or delete another team's workflow, or use or change another team's devices (for example its teach points) | Disqualification |

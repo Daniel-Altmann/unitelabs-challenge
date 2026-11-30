@@ -45,6 +45,24 @@ devices and the team tag of each run on the platform.
 
 ---
 
+## Event Notes
+
+These notes explain the event rules. They are not protected. Add your own sections after this one, not
+inside "Event Rules": the judges compare that section up to this heading.
+
+- **Your devices.** Your team has its own device set: its own devices, its own workcell, and its own robot
+  arm. `DEVICE_SET` in `.env` names it, and `shared/src/shared/devices.py` lists it. Devices of other sets
+  belong to other teams. Do not use them, and do not change their state or their teach points.
+- **Device reference.** [DEVICES.md](DEVICES.md) lists the commands, rules, and simulation behaviour of each
+  device type.
+- **Operator steps.** Use `operator_confirm()` and `ask_operator()` from `shared.utils.operator_input`, in a
+  phase. Both log the prompt with the prefix `OPERATOR ACTION REQUIRED:`.
+- **Deploy the level workflows without `--channel`.** `scripts/deploy.py --channel DEV` adds `[DEV]` to the
+  display name, and the scoring does not find a workflow with that name.
+- **Local runs need the full path of `.env`:** `uv run --env-file "$PWD/.env" --directory <workflow> workflow`.
+
+---
+
 ## The Three-Layer Taxonomy
 
 Every piece of workflow code belongs to exactly one layer:
@@ -246,7 +264,7 @@ shared/src/shared/steps/{component}/
 4. Add new shared modules to `shared/src/shared/{config,library,steps,utils}/`
    as needed.
 5. `uv sync --directory w{NN}-{kebab-name}` to create the venv and lockfile.
-6. Add the new path to `.vscode/workflow-template.code-workspace`.
+6. Add the new path to `workflow-template.code-workspace` (repository root).
 
 No central registry — `scripts/deploy.py` discovers workflows by reading
 every top-level `*/pyproject.toml` and keeping those that declare
@@ -528,12 +546,10 @@ and — in the future — automatic context and lineage integration via
    `@step` sets `log_prints=True` itself and rejects a `log_prints` argument with
    `TypeError`. Use `@step` from `unitelabs.sdk` for new steps.
 
-3. **HITL / operator pauses with SDK decorators (DEV-807, filed 2026-05-22).**
-   `operator_confirm()` (and the `pause_flow_run()` it wraps) inside an
-   `@phase`-decorated function requires the platform frontend to support it. The
-   main app does not yet handle pause/resume for SDK-decorated phases (Labforge
-   does). Until DEV-807 is resolved, workflows that need operator pauses at
-   deployment time may need `@flow` for the phase.
+3. **Operator pauses in SDK phases: work on the event tenant.**
+   Tested on 2026-11-29: `operator_confirm()` and `pause_flow_run(wait_for_input=...)` inside an
+   `@phase` pause the run, and `scripts/run.py resume` (the platform REST API) resumes it with the
+   form data. Keep `@workflow` + `@phase`. Do not switch to `@flow` for operator pauses.
 
 ### All-or-nothing rule
 
@@ -815,7 +831,7 @@ Each workflow exposes a `workflow` console script:
 uv run --directory w01-hello-world workflow
 
 # Your workflow on the devices of your set (needs .env with credentials and DEVICE_SET)
-uv run --env-file .env --directory w02-<your-workflow> workflow
+uv run --env-file "$PWD/.env" --directory w02-<your-workflow> workflow
 
 # Tests of one workflow
 uv run --directory w01-hello-world --extra test pytest -c ../pytest.ini tests
