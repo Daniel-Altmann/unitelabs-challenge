@@ -10,6 +10,8 @@ code of each device and the UniteLabs SDK 0.23 in this repository.
 Each command is a method of that attribute:
 
 ```python
+from unitelabs.sdk import Client
+
 from shared.devices import check_device, current_device_set
 
 n = current_device_set().split("-")[1]  # "sim-3" -> "3": local runs read .env, deployed runs read the bundle
@@ -64,7 +66,7 @@ Rules and simulation:
 
 ## QInstruments BioShake 3000 elm (shaker)
 
-Connector 0.4.0. Features: `shaker_controller`, `clamp_controller`, `device_state_provider`.
+Connector 0.4.0. Features: `shaker_controller`, `clamp_controller`, `device_state_provider`, `configuration_service`.
 
 | Command | Parameters |
 |---|---|
@@ -102,6 +104,8 @@ Connector `hettich-c-control-series` 0.3.0, simulated model `SBS_300_R`: 2 posit
 `update` parameters:
 
 - `rcf_mode`: `True` runs on `target_rcf` (× g), `False` on `target_speed` (rpm, at least 50). Give both targets.
+  In RCF mode, give a `target_speed` that is at least `brake_cutoff_speed`. Use the rpm that gives the same force
+  at radius 104 mm: 300 × g → `target_speed=1600`, 1,000 × g → `target_speed=2930`.
 - `radius` (mm): the device converts speed to RCF with it. Use the value from `get_config()`.
 - `runtime` (s, 0 to 59,999; 0 is continuous).
 - `ramp` (1 to 9) and `brake` (0 to 9). Level 9 is the fastest. Brake 0 is free coast.
@@ -138,7 +142,7 @@ Robotic door and positions: `rotor_movement_controller.move_to(position=1, fast=
 with the door open. `door_controller.open()` and `close()` take about 10 s. The arm loads the position at the door.
 
 Measured on the simulation: a 30 s run at 500 × g with ramp 9, brake 9, and `brake_cutoff_speed=300` took 272 s
-from `start` to standstill: below the cutoff the rotor slows by only 2 rpm/s. Use a low cutoff, for example 50.
+from `start` to standstill. Below the cutoff the rotor slows by only 2 rpm/s. Use a low cutoff, for example 50.
 
 Simulation faults: the rotor starts at 9,990 of 10,000 cycles. After 10 completed runs, `start` raises
 `MaxCyclesPassedError`. Call `error_controller.acknowledge_max_cycles()` to continue. The counter persists until
@@ -161,7 +165,8 @@ Connector `liconic-storex` (display name `STX110-HCBT - Sim <N>`). Features: `in
 
 Rules:
 
-- Run `initialize` once per connection. Before it, plate commands are refused.
+- Run `initialize` once after a connector restart. A new `Client()` does not need it again, and a second call does
+  no harm. Before it, plate commands are refused.
 - `load` needs a plate on the transfer station, or it raises `StateError` ("No plate on the transfer station").
 - The arm picks and places at the transfer station only. It never reaches into a cassette.
 - The connector has no temperature command. The incubator holds 37 °C.
@@ -194,7 +199,8 @@ Connector `agilent-microplate-centrifuge` 0.4.0.
 
 Rules:
 
-- Run `initialize` once. Before it, every move raises `NotInitializedError`.
+- Run `initialize` once after a connector restart (a second call does no harm). Before it, every move raises
+  `NotInitializedError`.
 - `load` takes the plate from the loader stage, turns the rotor, opens the door, puts the plate in the bucket, and
   closes the door. `unload` does the reverse. The connector has no separate command for the stage.
 - `start` locks the door, spins, and homes the rotor again. An unhomed rotor raises `NotInHomeError`.
@@ -232,7 +238,8 @@ Values:
 - The rail is centered on 0: a 1,000 mm rail runs from −500 to +500 mm, as in the level 4 bench sketch.
 
 The platform stores teach points. The connector does not read them. A workflow reads a teach point and sends its
-joints to `joint_movement_controller.move_to_with_rail`. The SDK 0.23 client has these methods:
+joints to `joint_movement_controller.move_to_with_rail`. An `APPROACH_…` point is calculated: it has `origin`
+`CALCULATED`, a `parent_id`, and an `offset`. The platform fills its `joints` too, so use `joints` for every kind. The SDK 0.23 client has these methods:
 
 - `create_teach_point(device_id, name, joints, kind, ...)`: `joints` has the keys `column`, `shoulder`, `elbow`,
   `wrist`, `gripper`, and `rail`. `kind` is `NEST`, `APPROACH`, `TRANSITION`, `SAFE`, `HOTEL`, or `HOTEL_APPROACH`.
@@ -290,9 +297,15 @@ more.
 | `VSPIN_LOADER` | VSpin, Access2 loader stage | 550 | 500 | `NEST_MICROPLATE CENTRIFUGE - SIM <N> - ACCESS2 STAGE` |
 | `HETTICH` | Hettich SBS 300 Robotic, rotor position at the door | 950 | 500 | `NEST_SBS 300 ROBOTIC - SIM <N> - ROTOR DOOR` |
 
-Positions inside devices (no teach point, the device moves the plate): `STX_C<cassette>_L<level>` in the
-incubator, `HETTICH_POSITION_1` and `_2` (the robotic door shows the position that `move_to` selects),
-`VSPIN_BUCKET_1` and `_2` (the Access2 loader moves the plate between its stage and a bucket).
+Positions inside devices have these names in a `history`:
+
+- `STX_C<cassette>_L<level>`: an incubator slot. The incubator moves the plate between a slot and
+  `STX_TRANSFER`.
+- `HETTICH_POSITION_1` and `HETTICH_POSITION_2`: the rotor positions. The robotic door shows the position that
+  `move_to` selects, and the arm puts the plate into it at the `HETTICH` station. In a `history`, this is one move
+  of the arm, to `HETTICH_POSITION_n`. There is no entry with `HETTICH`.
+- `VSPIN_BUCKET_1` and `VSPIN_BUCKET_2`: the VSpin buckets. The arm puts the plate on `VSPIN_LOADER`, and the
+  Access2 loader moves it into a bucket: 2 entries.
 
 Frame: Y along the rail (Y = rail position + arm offset), X across the rail toward the devices, Z up from the
 bench top, in mm. Read the teach points with `Client().list_teach_points(device_id)`.

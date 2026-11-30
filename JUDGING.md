@@ -15,7 +15,8 @@ checks stay hidden until the awards.
 | 16:30 | Pitches to the jury: 2 minutes of demo and 1 minute of questions per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
 | 17:30 | Awards. Each team gets its score report. |
 
-The platform access is on the event page. Each participant gets an OpenAI key from OpenAI.
+The platform access is on the event page. OpenAI hands out a key to each participant at team matching. Ask an
+organizer if you have no key.
 
 From 16:15, do not deploy, start runs, or teach the arm: the organizers use your devices for the scored runs.
 
@@ -70,11 +71,18 @@ The judge scores these items for every level, plus 3 to 5 items about the level'
 After the deadline, the organizers start your deployed workflow for each level (display name `Level N` with
 your team tag) with no parameters, on your devices.
 
-- Before the scored runs, the organizers restart all connectors of your set. Then the devices are in their
-  start state: no plates in the devices, clamps open, doors closed, the reader's carrier retracted, no device
-  errors. The Hettich cycle counter starts again at the value after a connector restart (9,990 of 10,000 cycles,
-  see DEVICES.md). The Hettich is at 4 °C before level 6. The arm is homed, its gripper is empty, and it is at the
-  `SAFE` point of `IN_1`. The incubator is not initialized. They do not delete your robot's teach points.
+- Before each scored level, the organizers restart all connectors of your set and reset the arm. Every level
+  starts in the same state:
+  - The connectors are restarted. No device has an error. Clamps are open, doors are closed, and the reader's
+    carrier is retracted.
+  - The Hettich cycle counter is at 9,990 of 10,000 cycles (see DEVICES.md). The Hettich is at 4 °C.
+  - The arm is homed, its gripper is empty, and it is at the `SAFE` point of `IN_1`.
+  - The incubator is not initialized. Its simulation has plate tokens in `C1_L1`, `C1_L2`, and `C3_L5`.
+  - The plates are where the protocol says.
+
+  The organizers do not delete your robot's teach points.
+- Each scored run has a time limit. Levels 1 to 5: 10 min each. Level 6: 40 min. Level 7: 60 min. The organizers stop a run that is still running at its limit. A stopped run logs no RESULT line, so
+  its gate fails.
 - A scripted operator answers every pause. It fills the fields that the protocol names, with its own values.
   A barcode is different in every scored run. It turns on every other yes/no field, except `completed`. See
   CHALLENGE.md, "Operator steps".
@@ -131,7 +139,8 @@ service gets 0 token points, and its time still counts.
 
 Use an agent that calls the OpenAI API with your key and records each response:
 
-- the Codex CLI with your event API key, with its session log as the transcript, or
+- the Codex CLI with your event API key. Its session log (`~/.codex/sessions/.../rollout-*.jsonl`) is the
+  transcript, and `scripts/codex_usage.py` turns it into `usage.json` (see "usage.json"), or
 - your own agent that writes `usage.json` with [scripts/usage_log.py](scripts/usage_log.py).
 
 ChatGPT Desktop is fine for building your system, but it does not use your API key and cannot write `usage.json`.
@@ -220,6 +229,15 @@ first request, in UTC.
 The token fields come from `response.usage` in the OpenAI API: `input_tokens`,
 `input_tokens_details.cached_tokens`, `output_tokens`, and `output_tokens_details.reasoning_tokens`.
 [scripts/usage_log.py](scripts/usage_log.py) writes this file from your agent's responses.
+
+With the Codex CLI, make the file from the session log of the timed run:
+
+```bash
+uv run scripts/codex_usage.py ~/.codex/sessions/<year>/<month>/<day>/rollout-<id>.jsonl \
+    --level 1 --owner "<the participant whose event key Codex used>" --timed-run-id <platform run ID> \
+    --out timed-runs/level-1/usage.json
+cp ~/.codex/sessions/<year>/<month>/<day>/rollout-<id>.jsonl timed-runs/level-1/transcript.jsonl
+```
 
 ## Penalties
 

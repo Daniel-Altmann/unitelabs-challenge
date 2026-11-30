@@ -23,7 +23,7 @@ runs on a device on your laptop. The same address in a browser shows the platfor
   packages come from a public package index: you need no token.
 - Your coding tools and your agent
 - After team matching: your device set (`sim-1` to `sim-10`). The client secret is on the event page. OpenAI
-  gives each participant a key.
+  hands out a key to each participant at team matching. Ask an organizer if you have no key.
 
 ## Set up
 
@@ -101,6 +101,8 @@ your agent, how to add a workflow, a phase, and a step.
 | Start a run on the platform and follow it | `uv run scripts/run.py start <slug> --follow` |
 | Resume a run that waits for an operator | `uv run scripts/run.py resume <run-id> [--data '{"field": value}']` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
+| Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |
+| Make `usage.json` from a Codex CLI session log | `uv run scripts/codex_usage.py <log> --level N --owner <name> --timed-run-id <id> --out timed-runs/level-N/usage.json` |
 | Run the tests of a workflow | `uv run --directory <workflow> --extra test pytest -c ../pytest.ini tests` |
 | Check your repository before you submit | `uv run scripts/check.py` |
 

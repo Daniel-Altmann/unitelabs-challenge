@@ -6,11 +6,11 @@
 
 ## Purpose
 
-Read 1 plate on a reader that an operator loads by hand. The workflow guides the operator through every step,
-collects the read request in a form, and leaves the reader empty, clean, and closed at the end.
+Read 1 plate on a reader that an operator loads by hand. The workflow guides the operator through every step and
+collects the read request in a form. At the end, the reader is empty and clean, and its carrier is retracted.
 
-This level is about human in the loop (HITL): the run pauses, the operator answers through the platform
-(the Input tab of the run, or the resume endpoint that `scripts/run.py resume` calls), and the workflow acts on
+This level is about human in the loop (HITL). The run pauses, and the operator answers through the platform: in
+the Input tab of the run, or through the resume endpoint that `scripts/run.py resume` calls. The workflow acts on
 the answers.
 
 ## Devices
@@ -30,18 +30,19 @@ An operator does every plate move. There is no robot arm in this level.
 
 1. Ask the operator for the read request in one form (see "Operator inputs"): barcode, initials, read mode, and
    whether the lid is off.
-2. If the lid is still on, tell the operator to take it off, and ask again. The new form can repeat all 4 fields
-   or ask only `lid_removed`. Ask at most 3 times in total. After the third "no", do not read: leave the carrier
-   retracted, and end the run normally with a RESULT line that has `"readings": {}` and `"stopped": "lid"`.
+2. If the lid is still on, ask again in one form: its description tells the operator to take the lid off, and it
+   asks `lid_removed`. It can also repeat the other 3 fields. Ask at most 3 times in total. After the third "no",
+   do not read. Leave the carrier retracted, and end the run normally with the RESULT line of the stop case
+   (see "Result").
 3. Extend the plate carrier. Ask the operator to put the plate on the carrier, well A1 at the back left.
 4. Retract the carrier and read the absorbance at 492 nm: all 96 wells for `full plate`, columns 1 to 6 (48
    wells) for `columns 1-6`.
 5. Tear down: extend the carrier, and ask the operator to take the plate off. Ask in a form whether the plate is
    off the carrier and whether liquid spilled on the carrier.
-6. If the plate is still on the carrier, ask again (at most 3 times in total). If liquid spilled, tell the
-   operator how to clean the carrier: 70 % ethanol on a lint-free tissue, then dry. Then ask in a form whether it
-   is clean (`cleaned`). If the answer is "no", give the instruction again and ask again (at most 3 times).
-7. Retract the carrier. The reader is empty and closed at the end of the run.
+6. If the plate is still on the carrier, ask again (at most 3 times in total). If liquid spilled, ask in one form. Its
+   description tells the operator to clean the carrier with 70 % ethanol on a lint-free tissue and to dry it. The
+   form asks `cleaned`. If the answer is "no", ask the same form again (at most 3 times in total).
+7. Retract the carrier. At the end, the reader is empty and its carrier is retracted.
 
 ## Operator inputs
 
@@ -93,11 +94,44 @@ In the scored run, the scripted operator answers this level differently from the
 - `readings` has the wells of the read mode and no other wells.
 - `carrier` has one entry for every carrier command, in order: `extend` or `retract`, with the time the command
   returned.
-- `operator_steps` has one entry for every pause, in order, with the answer that the operator gave. Use these
-  names for `step`: `read request`, `lid`, `load plate`, `unload plate`, `cleaning`, `cleaned`. A pause from
-  `operator_confirm()` has the answer `{"confirmed": true}`.
-- `carrier_retracted` is true when the last carrier command of the run was `retract`.
+- `operator_steps` has one entry for every pause, in order, with the answer that the operator gave. `asked_at` is
+  the time of the pause, and `answered_at` the time of the answer. Use these names for `step`:
+  - `read request`: the form of step 1.
+  - `lid`: each form of step 2.
+  - `load plate`: the pause of step 3. A pause from `operator_confirm()` has the answer `{"confirmed": true}`.
+  - `unload plate`: each form of steps 5 and 6 that asks `plate_removed` and `spill`.
+  - `cleaned`: each form of step 6 that asks `cleaned`.
+- With the answers of the scripted operator, `operator_steps` has these 5 entries:
+  1. `read request`: `lid_removed` false.
+  2. `lid`: `lid_removed` true.
+  3. `load plate`: `{"confirmed": true}`.
+  4. `unload plate`: `plate_removed` true, `spill` true.
+  5. `cleaned`: `cleaned` true.
+- `carrier_retracted` is true when the carrier is retracted at the end of the run.
 - `stopped` is present only when the run stopped early (`"lid"`).
+
+The stop case of step 2 (the third answer is "no"):
+
+```json
+{
+  "protocol": "L5",
+  "plate": "<barcode>",
+  "initials": "<initials>",
+  "read_mode": "full plate",
+  "wavelength_nm": 492,
+  "readings": {},
+  "mean": null,
+  "operator_steps": [
+    {"step": "read request", "asked_at": "...", "answered_at": "...", "answer": {"lid_removed": false, "...": "..."}},
+    {"step": "lid", "asked_at": "...", "answered_at": "...", "answer": {"lid_removed": false}},
+    {"step": "lid", "asked_at": "...", "answered_at": "...", "answer": {"lid_removed": false}}
+  ],
+  "spill": null,
+  "carrier": [],
+  "carrier_retracted": true,
+  "stopped": "lid"
+}
+```
 
 ## Workflow
 

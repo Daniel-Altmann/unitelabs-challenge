@@ -11,25 +11,28 @@ run one after the other or interleaved. The level scores the result of each plat
 
 ## Devices
 
-The devices and the bench of level 6: robot arm on the rail, BioShake, Hettich SBS 300 Robotic, VSpin with
-Access2 loader, Liconic STX110, Infinite 200 Pro. Level 7 does not need the BioShake.
+The devices and the bench of level 6: the robot arm on the rail and the plate stand. Of the 5 instruments, level 7
+uses 4: Hettich SBS 300 Robotic, VSpin with Access2 loader, Liconic STX110, and Infinite 200 Pro.
 
 ## Materials
 
-- 5 plates P1 to P5 with suspension cells and XTT reagent, each with a barcode, in the incubator: P1 at
-  `STX_C1_L1`, P2 at `STX_C1_L2`, through P5 at `STX_C1_L5` (cassette 1, levels 1 to 5).
+- 5 plates P1 to P5 with suspension cells and XTT reagent, each with a barcode. They are in the incubator
+  slots `STX_C1_L1` to `STX_C1_L5`: P1 at `STX_C1_L1`, P2 at `STX_C1_L2`, and so on. A slot is a position in the
+  incubator, `STX_C<cassette>_L<level>`.
 - 1 counterweight plate CW at `IN_1`. It balances any one of the plates.
 
 ## Per-plate protocol
 
 For each plate:
 
-1. Settle spin in the Hettich at 36.5 °C or more: 300 × g (RCF mode) for 60 s at speed. Settings:
-   `time_at_speed=True`, ramp 9, brake 9, `brake_cutoff_speed=50`. A spin takes about 2.5 min from start to standstill.
-2. Read 1 at 492 nm, all 96 wells, within 5 min after the end of the settle spin.
+1. Settle spin in the Hettich at 36.5 °C or more: 300 × g for 60 s at speed. Settings: RCF mode,
+   `target_rcf=300`, `target_speed=1600`, `runtime=60`, `time_at_speed=True`, ramp 9, brake 9,
+   `brake_cutoff_speed=50`. A spin takes about 2.5 min from start to standstill.
+2. Read 1 at 492 nm, all 96 wells, within 5 min after the end of the settle spin. The settle spin ends when
+   the rotor stands still (`centrifuge_controller.start()` returns).
 3. Put the plate back in the incubator, in its own slot.
-4. Read 2 starts 10 min after read 1, within 60 s. Before read 2, spin the plate in the VSpin for 20 s at
-   1,000 rpm.
+4. Read 2 starts between 9 min and 11 min after the start of read 1. Before read 2, spin the plate in the VSpin
+   for 20 s at 1,000 rpm.
 5. Put the plate back in its own slot.
 6. Rate per well: (read 2 − read 1) / the time between the 2 reads, in optical density per minute. Use the
    actual start times of the reads (`read_1.at`, `read_2.at`).
@@ -56,8 +59,10 @@ After the barcodes, the run needs no operator.
 
 The makespan is `ended_at − started_at`, in seconds (`makespan_s`). `started_at` is the start of the first device
 command, after the barcode form. `ended_at` is the end of the last move: the last plate back in its slot or CW
-back on `IN_1`, whichever is later. One plate after the other takes more than an hour. The scoring gives the makespan points on a scale: full points at
-25 min or less, no points at 80 min or more, linear in between.
+back on `IN_1`, whichever is later. One plate after the other takes more than an hour.
+
+The makespan gives 3 of the 60 protocol-check points of this level, on a scale. Full points at 25 min or less,
+no points at 80 min or more, and linear in between.
 
 ## Result
 
@@ -70,8 +75,8 @@ back on `IN_1`, whichever is later. One plate after the other takes more than an
       "barcode": "<barcode_1>",
       "slot": "STX_C1_L1",
       "settle_spin": {"started_at": "...", "ended_at": "...", "position": "HETTICH_POSITION_1", "partner": "P2",
-                      "settings": {"rcf": 300, "runtime_s": 60, "ramp": 9, "brake": 9, "time_at_speed": true,
-                                   "brake_cutoff_speed": 50}},
+                      "settings": {"rcf": 300, "target_speed": 1600, "runtime_s": 60, "ramp": 9, "brake": 9,
+                                   "time_at_speed": true, "brake_cutoff_speed": 50}},
       "read_1": {"at": "...", "readings": {"A1": 0.0, "...": 0.0}},
       "quick_spin": {"started_at": "...", "ended_at": "...", "bucket": "VSPIN_BUCKET_1", "partner": "CW",
                      "speed_rpm": 1000, "duration_s": 20},
@@ -90,6 +95,8 @@ back on `IN_1`, whichever is later. One plate after the other takes more than an
 ```
 
 - `settings`, `speed_rpm`, and `duration_s` are the values that the workflow sent to the device.
+- The time fields have the definitions of level 6. `settle_spin` and `quick_spin` go from the call of
+  `centrifuge_controller.start()` to its return. `read_1.at` and `read_2.at` are the call of `read_absorbance`.
 - `plates` has 5 entries, P1 to P5. `partner` is the other plate in the same spin: `P1` to `P5` or `CW`.
 - `history` has one entry for every move of every plate, in order, by the arm, the incubator, or a loader. Use
   the station and position names of level 6, and `STX_C1_L1` to `STX_C1_L5`.

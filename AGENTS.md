@@ -61,6 +61,9 @@ inside "Event Rules": the judges compare that section up to this heading.
 - **Deploy the level workflows without `--channel`.** `scripts/deploy.py --channel dev` adds `[DEV]` to the
   display name, and the scoring does not find a workflow with that name.
 - **Local runs need the full path of `.env`:** `uv run --env-file "$PWD/.env" --directory <workflow> workflow`.
+- **Protected files.** `scripts/check.py` ignores trailing white space when it compares the "Event Rules"
+  section, but the judges compare the protected files and sections byte for byte. Do not touch them at all, not
+  even to reformat them.
 - **Phases in parallel.** Start 2 `@phase` calls at the same time from the `@workflow` with `asyncio.gather`.
   Each phase is its own node on the run timeline. This pattern ran on the platform in the level 6 reference:
 
@@ -177,7 +180,7 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 - **Responsibilities:**
   - Call steps in sequence
   - Handle phase-level error conditions, and retry a step if a retry is safe (see "Retries and Recovery")
-  - Call `operator_confirm()` when operator action is required (checkpoint); use raw `pause_flow_run(wait_for_input=...)` when collecting structured input
+  - Call `operator_confirm()` when operator action is required (checkpoint); use `ask_operator()` from `shared.utils.operator_input` when collecting structured input
   - Return results consumed by the workflow (dict, single object, or None)
 - **Must NOT:**
   - Make raw SDK calls (use steps for that)
@@ -220,9 +223,8 @@ There is no uv workspace. Each workflow has its own `pyproject.toml`,
 - Wraps SDK method calls, provides connection helpers
 - NOT tracked by the workflow engine
 
-> **Naming note:** The AGENTS.md uses "Helper" for these plain functions. Do not confuse
-> this with `unitelabs.sdk.Operation`, which is an enum (`ASPIRATE`, `DISPENSE`,
-> `PICK_UP_TIP`, etc.) used internally by the SDK for data-lineage tracking.
+> **Naming note:** AGENTS.md uses "Helper" for these plain functions. Do not confuse
+> this with `unitelabs.sdk.Operation`, an enum that the SDK uses internally.
 
 ---
 
@@ -300,6 +302,8 @@ Two rules. Absolute imports for cross-package code, relative imports for
 intra-package code:
 
 ```python
+# Illustrative names: only shared.devices and shared.utils.* exist in the starter repository.
+# You create shared/config/, shared/library/ and shared/steps/ modules yourself.
 # Cross-package: absolute imports.
 # Same import path resolves locally AND in the deployed bundle, because the
 # deploy script ships `shared/` as a sibling of the workflow source.
@@ -686,22 +690,6 @@ read from it as immutable, and don't rely on mutating it to pass new state onwar
 return values and explicit arguments still own the data flow for the workflow's own
 outputs.
 
-### Audit and Operation (data lineage)
-
-`Audit` and `Operation` are used inside steps to record lineage events:
-
-```python
-from unitelabs.sdk import Audit, Operation
-
-# Record that an aspirate happened (called from within a step)
-Audit.emit(Operation.ASPIRATE, source=source_ref, volume_ul=100)
-```
-
-`Operation` is an enum: `ASPIRATE`, `DISPENSE`, `PICK_UP_TIP`, `PUT_DOWN_TIP`,
-`DISCARD_TIP`, `MOVE_LABWARE`, `LOAD_LABWARE`, `UNLOAD_LABWARE`. These match the
-closed verb vocabulary of the run history. Step bodies call `Audit.emit()`;
-they do not write to any database directly.
-
 ---
 
 ## Logger Rules
@@ -793,7 +781,7 @@ uv run scripts/deploy.py --git-tag w01-hello-world/v1.2.0  # release mode
 those that declare `[tool.unitelabs.workflow]`. There is no central registry.
 
 **Create vs update:** the script queries the platform API for an existing workflow
-with the same slug. If found, it issues a `PATCH` (update); if not, a `POST`
+with the same display name (`[<TEAM_NAME>] <display_name>`). If found, it issues a `PATCH` (update); if not, a `POST`
 (create).
 
 **Release mode (`--git-tag`):** the script refuses to deploy if `[project].version`

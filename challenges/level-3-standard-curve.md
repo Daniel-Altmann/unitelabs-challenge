@@ -38,10 +38,12 @@ An operator moves the plate. There is no robot arm.
 5. Subtract the mean of the 8 blanks from every well.
 6. Fit a straight line, optical density against concentration, through the 16 blank-corrected standard
    wells, by least squares.
-7. For each sample: the concentration of each of its 2 wells from the line, their mean, and the coefficient
-   of variation of the 2 wells in percent (sample standard deviation / mean × 100).
-8. Flag a sample `"below"` when its mean concentration is below 10 ng/mL, `"above"` when it is above
-   80 ng/mL, and `"cv"` when its coefficient of variation is above 20 %. A sample can have several flags.
+7. For each sample, calculate the concentration of each of its 2 wells from the line, and their mean. Then
+   calculate the coefficient of variation of the 2 wells in percent: sample standard deviation / mean × 100.
+   A division by zero (a mean of 0 in step 4 or step 7) does not occur with the simulated reader. If it occurs
+   on a real reader, report that value as `null`.
+8. Flag each sample. `"below"`: its mean concentration is below 10 ng/mL. `"above"`: it is above 80 ng/mL.
+   `"cv"`: its coefficient of variation is above 20 %. A sample can have several flags.
 
 ## Operator inputs
 

@@ -24,11 +24,11 @@ The levels build on each other. Start at level 1. Level 5 needs only the reader,
 | Level | Protocol | Devices | What it tests |
 |---|---|---|---|
 | 1 | [Wash check](challenges/level-1-wash-check.md) | BioShake, Infinite 200 Pro reader | The full path: protocol, workflow, deploy, run, result. Steps that the protocol leaves out. |
-| 2 | [Spin down](challenges/level-2-spin-down.md) | BioShake, Hettich SBS 300 Robotic, Infinite 200 Pro reader | Device rules and interlocks, operator input that changes the next step, recovery from a device fault. |
+| 2 | [Spin down](challenges/level-2-spin-down.md) | BioShake, Hettich SBS 300 Robotic, Infinite 200 Pro reader | Device rules and interlocks, and operator input that changes the next step. |
 | 3 | [Standard curve](challenges/level-3-standard-curve.md) | BioShake, Infinite 200 Pro reader | A plate map, 2 reads that must agree, data processing into a result that a scientist accepts. |
 | 4 | [Lights out](challenges/level-4-lights-out.md) | PF400 robot arm on a rail, BioShake, VSpin with Access2 loader, Infinite 200 Pro reader | A workcell without an operator at each step: use the arm's teach points, move plates, know where every plate is. |
 | 5 | [Manual read](challenges/level-5-manual-read.md) | Infinite 200 Pro reader | Human in the loop: typed operator forms, answers that change the next step, tear down and clean up. |
-| 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | The arm, the plate stand, and all 6 instruments: BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
+| 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | The arm, the plate stand, and all 5 instruments: BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
 | 7 | [Five plates](challenges/level-7-five-plates.md) | The arm, the plate stand, and all instruments except the BioShake | 5 plates with the same protocol: scheduling, balanced centrifuges, interleaving, total time. |
 
 ## Or go wild: your own challenge
@@ -109,6 +109,8 @@ Each protocol gives the fields. Compute every value from the data that the devic
   `plate_layout="96"`. Report the value as the reader returns it.
 - **Numbers:** do not round any value. The checks compare with a relative tolerance of 1e-4.
 - **Lists:** the order of a list of wells or flags does not matter, unless the protocol gives an order.
+- **Keys:** the checks ignore extra keys. Use the key names of the protocol. The same setting has the same key in
+  all levels, for example `rcf` and `runtime_s` for a Hettich spin.
 - **Wells** are named `A1` to `H12`. Readings are a JSON object from well name to optical density.
 - **`plate`** at the top of a result (levels 1 to 6) is the barcode that the operator entered. In a `history`
   entry and in level 7, `plate` is the name of the plate in the protocol (`P1`, `CW`).
@@ -126,6 +128,7 @@ Each protocol gives the fields. Compute every value from the data that the devic
 | Act as the operator: resume a paused run | `uv run scripts/run.py resume <run-id> [--data '{"field": value}']` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
 | See the state of a run | `uv run scripts/run.py status <run-id>` |
+| Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |
 
 A run waits about 1 to 2 minutes for a worker before it starts. `run.py follow` stops when the run waits for
 an operator and prints the prompt and the input fields.

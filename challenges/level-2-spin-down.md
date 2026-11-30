@@ -31,10 +31,11 @@ Use the devices of these types in your device set. An operator moves the plates.
 2. The operator weighs the sample plate and the counterweight. The 2 plates must not differ by more than 2 g. If
    they differ by more, the operator adjusts the counterweight and weighs again. Ask for at most 3 weighings.
    If the third weighing still differs by more than 2 g, do not spin. Leave the devices in a safe state and log
-   the reason. End the run with a RESULT line that has `"spin": null` and no readings.
+   the reason. End the run with the RESULT line of the stop case (see "Result").
 3. The operator puts the sample plate and the counterweight into opposite rotor positions. Centrifuge for
-   120 s at 1000 × g, counted from the moment the rotor reaches the speed (`time_at_speed=True`), with ramp 9,
-   brake 9, and `brake_cutoff_speed=50`. The whole spin, from start to standstill, takes about 4.5 min.
+   120 s at 1000 × g, counted from the moment the rotor reaches the speed. Settings: RCF mode,
+   `target_rcf=1000`, `target_speed=2930`, `runtime=120`, `time_at_speed=True`, ramp 9, brake 9,
+   `brake_cutoff_speed=50`. The whole spin, from start to standstill, takes about 4.5 min.
 4. If the centrifuge refuses to start with `MaxCyclesPassedError` (the rotor's maintenance counter), acknowledge
    it with `error_controller.acknowledge_max_cycles()`, log a warning, and start the spin again. Any other
    device error: leave the devices in a safe state and stop.
@@ -58,8 +59,8 @@ The scripted operator can give a weighing above the 2 g limit.
   "protocol": "L2",
   "plate": "<barcode>",
   "weighings": [{"sample_plate_g": 0.0, "counterweight_g": 0.0}],
-  "spin": {"rcf_g": 1000, "seconds": 120, "ramp": 9, "brake": 9, "time_at_speed": true,
-           "max_cycles_acknowledged": false},
+  "spin": {"rcf": 1000, "runtime_s": 120, "ramp": 9, "brake": 9, "time_at_speed": true,
+           "brake_cutoff_speed": 50, "max_cycles_acknowledged": false},
   "wavelength_nm": 492,
   "readings": {"A1": 0.0, "...": 0.0},
   "mean": 0.0
@@ -67,7 +68,21 @@ The scripted operator can give a weighing above the 2 g limit.
 ```
 
 `weighings` lists every weighing in order. The last one is the one that was accepted. `spin` has the values that
-the workflow sent to the centrifuge. `max_cycles_acknowledged` is true when step 4 happened.
+the workflow sent to the centrifuge. `max_cycles_acknowledged` is true only when step 4 happened.
+
+The stop case of step 2 (the third weighing differs by more than 2 g):
+
+```json
+{
+  "protocol": "L2",
+  "plate": "<barcode>",
+  "weighings": [{"sample_plate_g": 92.4, "counterweight_g": 88.9}, {"...": 0.0}, {"...": 0.0}],
+  "spin": null,
+  "wavelength_nm": 492,
+  "readings": {},
+  "mean": null
+}
+```
 
 ## Workflow
 
