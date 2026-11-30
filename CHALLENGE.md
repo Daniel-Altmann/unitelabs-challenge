@@ -11,34 +11,55 @@ You have the lab's devices, connected to the UniteLabs platform, and an AI agent
 protocol, writes the workflow, deploys it, and runs it. The devices are simulations that behave like the real ones. They keep their state, they take time, and they refuse a command that the real device would refuse.
 
 The protocols are written for people who know a lab. They say what to do, not every step a device needs. A
-reader with a lid needs someone to take the lid off. A centrifuge needs a counterweight. A robot arm needs to
+reader needs its plate carrier extended before a plate goes on it. A centrifuge needs a counterweight. A robot arm needs to
 know where things are. Your agent must find these steps, and add a human in the loop where the hardware
 needs one.
 
 After the event, UniteLabs runs the best workflows on the real devices.
 
-## The 4 levels
+## The 7 levels
 
-The levels build on each other. Start at level 1. Each level is a protocol in [challenges/](challenges/).
+The levels build on each other. Start at level 1. Level 5 needs only the reader, so a team can also do it early. Each level is a protocol in [challenges/](challenges/).
 
 | Level | Protocol | Devices | What it tests |
 |---|---|---|---|
-| 1 | [Wash check](challenges/level-1-wash-check.md) | BioShake, Absorbance 96 reader | The full path: protocol, workflow, deploy, run, result. Steps that the protocol leaves out. |
+| 1 | [Wash check](challenges/level-1-wash-check.md) | BioShake, Infinite 200 Pro reader | The full path: protocol, workflow, deploy, run, result. Steps that the protocol leaves out. |
 | 2 | [Spin down](challenges/level-2-spin-down.md) | BioShake, Hettich centrifuge, reader | Device rules and interlocks, operator input that changes the next step, recovery from a fault. |
-| 3 | [Standard curve](challenges/level-3-standard-curve.md) | BioShake, 2 readers | A plate map, 2 reads, data processing into a result that a scientist accepts. |
-| 4 | [Lights out](challenges/level-4-lights-out.md) | PF400 robot arm on a rail, BioShake, VSpin centrifuge with loader, reader | A workcell without an operator at each step: teach the arm, move plates, know where every plate is. |
+| 3 | [Standard curve](challenges/level-3-standard-curve.md) | BioShake, Infinite 200 Pro reader | A plate map, 2 reads that must agree, data processing into a result that a scientist accepts. |
+| 4 | [Lights out](challenges/level-4-lights-out.md) | PF400 robot arm on a rail, BioShake, VSpin centrifuge with loader, reader | A workcell without an operator at each step: use the arm's teach points, move plates, know where every plate is. |
+| 5 | [Manual read](challenges/level-5-manual-read.md) | Infinite 200 Pro reader | Human in the loop: typed operator forms, answers that change the next step, tear down and clean up. |
+| 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | All devices: arm, BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
+| 7 | [Five plates](challenges/level-7-five-plates.md) | All devices except the BioShake | 5 plates with the same protocol: scheduling, balanced centrifuges, interleaving, total time. |
+
+## Or go wild: your own challenge
+
+The 7 levels are a benchmark. They give the level score, and they show where your system stands against
+the others. They can also be your side quest.
+
+The workcell, the API, and the SDK are yours for the day. If your team has a better idea, build it:
+
+- A protocol of your own: an assay you know from your lab, written for people, and run end to end.
+- A scheduler that runs many plates through the cell and keeps every device busy.
+- A tool for the operator at the bench: a voice or chat interface, a checklist that adapts, a recovery
+  assistant.
+- An agent that teaches the arm new stations, or checks a workflow against the device rules before it runs.
+- A digital twin, a run viewer, or a lab notebook that writes itself from the run history.
+
+The jury scores what you show in the pitch (30 % of the total): UI and UX, usability for operators, technical
+approach, presentation and vision, and trust on real devices. A strong own challenge can win the jury score.
+Put it in your submission zip with a short README, and say in `SUBMISSION.md` what it is.
 
 ## What every level needs
 
 ### Devices
 
 Your team has its own device set: its own devices, its own workcell, and its own robot arm, on a platform
-that all teams share. `DEVICE_SET` in `.env` names your set. `shared/src/shared/devices.py` lists the service
-ID and the display name of each device in each set. Use only the devices of your set.
+that all teams share. `DEVICE_SET` in `.env` names your set, `sim-1` to `sim-10`. The devices of set `sim-N` are the
+devices whose display name ends with `Sim N`. Use only the devices of your set. This is fair play: the deploy
+script refuses code that names a device of another set, and the organizers check the devices of each run.
 
 The protocols name devices by type ("the BioShake"). Your workflow uses the device of that type in your set.
-Where a level has 2 devices of one type, the protocol names them by a word in the display name, for example
-`Reader A`.
+Each set has one device of each type.
 
 [DEVICES.md](DEVICES.md) lists, per device type, the commands, the rules the device enforces, and how the
 simulation behaves. The UniteLabs docs give the SDK side.
@@ -46,7 +67,7 @@ simulation behaves. The UniteLabs docs give the SDK side.
 ### The workflow
 
 Each level is one workflow package in this repository. Its display name (`[tool.unitelabs.workflow].display_name`
-in its `pyproject.toml`) is `Level 1`, `Level 2`, `Level 3`, or `Level 4`. The scoring finds your workflow by
+in its `pyproject.toml`) is `Level 1` to `Level 7`. The scoring finds your workflow by
 this name and your team tag. Follow [AGENTS.md](AGENTS.md).
 
 The scored run starts your workflow with no parameters. Give every parameter a default that runs on the devices of your set.
@@ -65,7 +86,7 @@ An operator does what the workflow asks, and nothing else.
 
 In the scored run, a scripted operator answers every pause. It does not read your text: the physical action
 that a prompt asks for counts as done. It fills the fields that the protocol names, by name, and turns on
-every other yes/no field, except `completed`. It leaves `completed` off. The SDK asks for `completed` after a device
+every other yes/no field, except `completed`. A protocol can give other answers for its fields (level 5 does). It leaves `completed` off. The SDK asks for `completed` after a device
 command whose outcome is unknown, and the scripted operator never claims that a command completed. The judge
 reads your prompts and scores them (see [JUDGING.md](JUDGING.md)).
 

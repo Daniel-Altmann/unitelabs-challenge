@@ -22,42 +22,24 @@ await shaker.shaker_controller.start_for_time(speed=500, acceleration=5, duratio
   identifiers as keys, for example `"OpticalDensity"`.
 - To list the commands of a feature: `list((await service.shaker_controller).actions)`.
 
-## Byonoy Absorbance 96 (plate reader)
+## Tecan Infinite 200 Pro (plate reader)
 
-Connector 0.1.0. Feature: `absorbance_reader_controller`. Level 3 uses 2 readers: `Reader A` and `Reader B` in the display names. Also `plate_slot_provider` and `environment_provider`.
+All levels use this reader. Lab 4's ELISA uses the OPD substrate, stopped with acid, which is read at 492 nm.
+
+Connector `tecan-infinite-200` 0.2.0. Features: `measurement_controller`, `carrier_controller`, `filter_controller`.
 
 | Command | Parameters | Returns |
 |---|---|---|
-| `initialize()` | none | nothing |
-| `measure_absorbance(...)` | `wavelength`, `reference_wavelength` in nm (0 for no reference) | `Result` |
-| `abort()` | none | nothing |
+| `carrier_controller.extend()`, `retract()` | none | nothing |
+| `measurement_controller.read_absorbance(...)` | `wavelength` (nm), `reference_wavelength` (0 for none), `bandwidth` (nm), `flashes`, `settle_time` (ms), `plate_layout` (`"96"`), `wells` (list such as `["A1", "A2"]`) | dict with `Wavelength`, `Bandwidth`, `WellIds`, `Absorbances` (a list in the order of `WellIds`) |
 
-`Result` has `Wavelength`, `ReferenceWavelength`, and `Wells`. `Wells` is a list of 96 entries
-`{"Well": "A1", "OpticalDensity": 0.04}`, row by row: A1 to A12, B1 to B12, through H12. The values are 32-bit
-floats, so round them.
+Rules and simulation:
 
-Rules:
-
-- Run `initialize` with the slot empty before the first read. Otherwise the read raises `NotInitialized`.
-- `initialize` raises `SlotNotEmpty` if the slot is `occupied` or `open` (illumination unit off the base).
-- The wavelengths must be different and available (`[450, 620]`), or the read raises `WavelengthNotAvailable`.
-- Other errors: `MeasurementInProgress`, `MeasurementAborted`, `CalibrationFailed`, `AmbientLightDetected`,
-  `MeasurementUnitMissing`.
-
-The connector sends both wavelengths to the reader and returns the optical density that the reader reports. It
-does no calculation with the reference.
-
-> To verify: whether the reader firmware subtracts the reference value. Source to check: Byonoy documentation of the Absorbance 96.
-
-Simulation:
-
-- The slot state is always `empty`. The reader does not sense a plate or the lid, and reads without a plate.
-  Your workflow must still ask the operator to insert and remove the plate.
-- Every read gives the same plate: `0.040 + 0.002 × row + 0.001 × column`, with A = row 0 and column 1 = 0. A1 is
-  0.040, H12 is 0.065. The values do not change with the wavelength, the reference, or the reader.
-- A read returns at once. A real read takes about 65 s.
-- The reader stays initialized until the connector restarts, so a run without `initialize` can pass by chance.
-  Always call `initialize`.
+- The simulated filter is 492 nm with 10 nm bandwidth. Use `wavelength=492`, `bandwidth=10`. Another wavelength
+  raises `NoAbsorbanceFilterInstalledError`.
+- Extend the carrier to load or unload a plate. Retract it before the read.
+- The simulation returns the same value in every row of a column, from 0.0 in column 1 to about 0.0082 in
+  column 12, on every read. It does not sense a plate. A read of 2 wells takes about 3.5 s.
 
 ## QInstruments BioShake 3000 elm (shaker)
 
@@ -126,9 +108,45 @@ Simulation timing (real time):
 
 > Estimate: the times in the table. Basis: the simulation code, 120 s runtime, cutoff 50 rpm, door travel not included.
 
+Temperature: `temperature_controller.update(target=37.0)` sets the target (half-degree steps; up to 40 °C on the
+cooled SBS 300). `temperature_controller.subscribe_current()` streams the actual value. The simulation moves about
+1 °C/s at first and slower near the target: from 4 °C to 36.5 °C takes more than 1 minute.
+
+Robotic door and positions: `rotor_movement_controller.move_to(position=1, fast=True)` takes about 4 s, and works
+with the door open. `door_controller.open()` and `close()` take about 10 s. The arm loads the position at the door.
+
+Measured on the simulation: a 30 s run at 500 × g with ramp 9, brake 9, and `brake_cutoff_speed=300` took 272 s
+from `start` to standstill: below the cutoff the rotor slows by only 2 rpm/s. Use a low cutoff, for example 50.
+
 Simulation faults: the rotor starts at 9,990 of 10,000 cycles. After 10 completed runs, `start` raises
 `MaxCyclesPassedError`. Call `error_controller.acknowledge_max_cycles()` to continue. The counter persists until
 the connector restarts. Imbalance is not simulated.
+
+## Liconic STX110 (incubator)
+
+Connector `liconic-storex` (display name "STX110-HCBT - Sim 1"). Features: `initialization_controller`,
+`plate_storage_controller`, `carbon_dioxide_controller`, `device_status_provider`, `door_provider`.
+
+| Command | Parameters |
+|---|---|
+| `initialization_controller.initialize()` | none |
+| `plate_storage_controller.unload(...)` | `cassette` (1 to 5), `level` (1 to 22): slot to transfer station |
+| `plate_storage_controller.load(...)` | `cassette`, `level`: transfer station to slot |
+| `plate_storage_controller.check_plate_present(...)` | `cassette`, `level` |
+| `plate_storage_controller.get_transfer_occupied()`, `get_handler_occupied()` | none |
+| `carbon_dioxide_controller.update(...)` | `target` (%) |
+| `initialization_controller.reset()`, `soft_reset()` | none |
+
+Rules:
+
+- Run `initialize` once per connection. Before it, plate commands are refused.
+- `load` needs a plate on the transfer station, or it raises `StateError` ("No plate on the transfer station").
+- The arm picks and places at the transfer station only. It never reaches into a cassette.
+- The connector has no temperature command. The incubator holds 37 °C.
+
+Simulation: `initialize` takes 0.4 s, `unload` and `load` about 0.5 s. The CO2 reading follows a new target about
+30 s later. The simulation tracks the transfer station. `check_plate_present` always returns `True`, and `unload` works on an
+empty slot, so your workflow must know where each plate is.
 
 ## Agilent VSpin with Access2 loader (centrifuge)
 
@@ -151,7 +169,8 @@ Rules:
 - Give `acceleration` and `deceleration` above 0. The value 0 passes the validation, but the spin divides by it.
 - Other errors: `NoPlateOnStageError`, `NoPlateInCentrifugeError`, `BucketPositionNotCalibratedError`.
 
-Simulation: the plate sensor always reports a plate, so `load` and `unload` never fail for a missing plate. A spin
+Simulation: the plate sensor always reports a plate, so `load` and `unload` never fail for a missing plate.
+Measured: `initialize` 3.7 s, `load` 14 s, `unload` 10 s, a 30 s spin at 1,000 rpm 47 s. A spin
 takes the ramp time plus `duration` in real time, and the deceleration is instant. The ramp time is
 `(speed / 60 × 8,000) / (12,903.2 × acceleration)` s: 19.4 s at 1,875 rpm and acceleration 1.
 
@@ -201,3 +220,42 @@ Simulation:
 - Call `home` after the connector starts.
 
 > To verify: whether the simulation refuses a move before `home`. The connector code shows no check.
+
+## The workcell
+
+The devices of a set stand in one row on one side of the rail. The arm reaches only that side: the shoulder
+stops at ±93°. The Liconic STX110 stands at the −Y end of the rail and the Hettich SBS 300 at the +Y end.
+
+Each station has 4 teach points on the PF400 of your set. The names follow the UniteLabs lab: the kind, then the
+device and position in capitals, for example `NEST_BIOSHAKE 3000 ELM - SIM 1`. The table gives each nest name.
+
+- `NEST_…`: the plate position, gripper closed on the plate (124.0 mm). It has a grasp: open 133.0 mm,
+  close 124.0 mm, force 10.0 N.
+- `APPROACH_…`: 25 mm above the nest (calculated from the nest).
+- `TRANSITION_…`: in front of the station, 120 mm higher and away from the device.
+- `SAFE_…`: the arm folded (shoulder 0°, elbow 180°) at the rail position of the station.
+
+A move to a station: `SAFE` → `TRANSITION` → `APPROACH` → `NEST`, then grab or release, then back
+`APPROACH` → `TRANSITION` → `SAFE`. Move with `joint_movement_controller.move_to_with_rail` and the joints of
+the teach point. Do not change or delete these teach points. Add your own as `<TEAM_NAME>/<station>` if you need
+more.
+
+| Station | What it is | Y (mm) | Rail (mm) | Nest teach point |
+|---|---|---|---|---|
+| `STX_TRANSFER` | Liconic STX110 transfer station | -950 | -500 | `NEST_STX110-HCBT - SIM 1 - TRANSFER STATION` |
+| `IN_1` | Plate stand IN_1 | -700 | -500 | `NEST_PLATE STAND - SIM 1 - IN_1` |
+| `IN_2` | Plate stand IN_2 | -565 | -500 | `NEST_PLATE STAND - SIM 1 - IN_2` |
+| `OUT_1` | Plate stand OUT_1 | -430 | -430 | `NEST_PLATE STAND - SIM 1 - OUT_1` |
+| `OUT_2` | Plate stand OUT_2 | -295 | -295 | `NEST_PLATE STAND - SIM 1 - OUT_2` |
+| `BIOSHAKE` | BioShake 3000 elm | -110 | -110 | `NEST_BIOSHAKE 3000 ELM - SIM 1` |
+| `READER` | Infinite 200 Pro, carrier extended | 150 | 150 | `NEST_INFINITE 200 PRO - SIM 1 - CARRIER` |
+| `VSPIN_LOADER` | VSpin, Access2 loader stage | 440 | 440 | `NEST_MICROPLATE CENTRIFUGE - SIM 1 - ACCESS2 STAGE` |
+| `HETTICH` | Hettich SBS 300 Robotic, rotor position at the door | 950 | 500 | `NEST_SBS 300 ROBOTIC - SIM 1 - ROTOR DOOR` |
+
+Positions inside devices (no teach point, the device moves the plate): `STX_C<cassette>_L<level>` in the
+incubator, `HETTICH_POSITION_1` and `_2` (the robotic door shows the position that `move_to` selects),
+`VSPIN_BUCKET_1` and `_2` (the Access2 loader moves the plate between its stage and a bucket).
+
+Frame: Y along the rail (Y = rail position + arm offset), X across the rail toward the devices, Z up from the
+bench top, in mm. Read the teach points with `Client().list_teach_points(device_id)`.
+

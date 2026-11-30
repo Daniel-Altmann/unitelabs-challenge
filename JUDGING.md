@@ -11,8 +11,8 @@ checks stay hidden until the awards.
 | 10:15 | Team matching. After it, each team gets its `.env` (platform access, `TEAM_NAME`, your device set), and each participant gets an OpenAI key. |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
-| 16:15 | Deadline: submit (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs. |
-| 16:30 | Demos: 5 minutes per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
+| 16:15 | Deadline: upload your zip (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs. |
+| 16:30 | Pitches to the jury: 2 minutes of demo and 1 minute of questions per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
 | 17:30 | Awards. Each team gets its score report. |
 
 From 16:15, do not deploy, start runs, or teach the arm: the organizers use your devices for the scored runs.
@@ -128,20 +128,22 @@ service gets 0 token points, and its time still counts.
 | Level 2 | 1.5 |
 | Level 3 | 1.5 |
 | Level 4 | 2 |
+| Level 5 | 1 |
+| Level 6 | 2.5 |
+| Level 7 | 3 |
 
-Level score = the sum of (level points × weight), out of 600. The jury scores the demo and the creativity of
-the agent, out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total, the higher level 4 points rank higher.
-If these are also the same, the higher level 3 points rank higher.
+Level score = the sum of (level points × weight), out of 1,250. The jury scores the pitch on 5 criteria
+(see "Pitch"), out of 100. Total = 70 % level score + 30 % jury score, out of 100. If 2 teams have the same total, the higher level 7 points rank higher.
+If these are also the same, the higher level 6 points rank higher.
 
 At the awards, each team gets its report: the result of every check, the judge's scores with evidence, and
 the efficiency inputs. You can ask the organizers to review a report until 30 minutes after the awards.
 
 ## Handovers
 
-Submit by 16:15. A submission has 2 parts.
-
-**1. Your repository at the git tag `submission`.** Push it to a git host. If the repository is private, give
-read access to the organizers' account (you get its name at the reveal). The tag must contain:
+Submit by 16:15: a zip of your repository, uploaded to the event's Drive folder:
+[Submissions](https://drive.google.com/drive/folders/1RAv_tuCPE9G7AR7mSYdHML5pIH25hrbK). Name the file
+`<TEAM_NAME>.zip`. The zip must contain:
 
 | Item | What |
 |---|---|
@@ -151,16 +153,29 @@ read access to the organizers' account (you get its name at the reveal). The tag
 | `timed-runs/level-N/usage.json` | The token use of each timed run (format below). |
 | `timed-runs/level-N/transcript.*` | The messages of each timed run, as your agent logged them (JSON, JSONL, or Markdown). |
 
+Make the zip from your committed files. `git archive` leaves out `.env` and everything that git ignores:
+
 ```bash
+uv run scripts/check.py
 git add -A && git commit -m "Submission"
-git tag submission && git push origin HEAD --tags
+git archive --format=zip -o "<TEAM_NAME>.zip" HEAD
 ```
 
-To change the submission before 16:15, move the tag: `git tag -f submission && git push -f origin submission`.
+Then upload `<TEAM_NAME>.zip` to the folder. Never put `.env` in the zip: it holds the client secret. To change
+the submission before 16:15, upload a new zip with the same name. The organizers score the last file before 16:15.
 
-**2. The submission form** (the link is in the event channel): your team name and the URL of your repository.
+**Pitch:** at 16:30, 2 minutes of demo and 1 minute of questions from the jury. Show the agent at work, from
+recordings or transcripts, not slides about it.
 
-**Demo:** 5 minutes at 16:30. Show the agent at work, from recordings or transcripts, not slides about it.
+The jury scores 5 criteria, 20 points each, out of 100:
+
+| Criterion | What the jury looks for |
+|---|---|
+| UI and UX | How a scientist works with your system: how they give it a protocol, follow its progress, and see the result. |
+| Usability for operators | The operator's side at the bench: clear prompts and forms, the right questions at the right time, easy recovery when something goes wrong. |
+| Technical approach | How the system gets a protocol to a correct run: the agent setup, device knowledge, checks, simulators, and reuse. |
+| Presentation and vision | A clear pitch in 2 minutes, good answers to the questions, and where the system could go next. |
+| Trust on real devices | Would a lab run it overnight on real instruments: safe states, error handling, a record of what happened, and limits that the system knows. |
 
 ### usage.json
 

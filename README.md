@@ -3,7 +3,12 @@
 Build an AI agent that turns a lab protocol into a workflow and runs it on lab devices through the UniteLabs
 platform.
 
-- The challenge, the story, and the 4 levels: [CHALLENGE.md](CHALLENGE.md)
+Your code and your agent work against an API. The UniteLabs SDK (Python) connects to the event platform at
+`https://e3f8769a-5fbc-4064-a262-cc61aa974a11.academic.unitelabs.io/`: it lists the devices, sends them commands,
+and deploys and runs your workflows there. The devices are simulated connectors on that platform. Nothing
+runs on a device on your laptop. The same address in a browser shows the platform's web app with your runs.
+
+- The challenge, the story, and the 7 levels: [CHALLENGE.md](CHALLENGE.md)
 - The protocols: [challenges/](challenges/)
 - How you are judged, and what you hand over: [JUDGING.md](JUDGING.md)
 - The devices: [DEVICES.md](DEVICES.md)
@@ -17,7 +22,8 @@ platform.
 - [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 or later if you do not have it. The UniteLabs
   packages come from a public package index: you need no token.
 - Your coding tools and your agent
-- After team matching: your team's `.env` file, and an OpenAI key for each participant
+- After team matching: your device set (`sim-1` to `sim-10`). The client secret is on the event page. OpenAI
+  gives each participant a key.
 
 ## Set up
 
@@ -34,7 +40,9 @@ platform.
 
    The others clone the team's repository. To get a later fix from the organizers: `git pull event main`.
 
-2. Copy your team's `.env` file into the repository root. Check that it has `TEAM_NAME` and `DEVICE_SET`.
+2. Create `.env`: `cp .env.example .env`. It already has the address of the event platform's API
+   (`BASE_URL`), the login (`AUTH_URL`), and `CLIENT_ID`. Add `CLIENT_SECRET` from the event page,
+   your `TEAM_NAME`, your `DEVICE_SET` from the organizers (`sim-1` to `sim-10`), and your `OPENAI_API_KEY`.
    Do not commit it (`.gitignore` excludes it).
 3. Install the example workflow and run it locally:
 
@@ -53,10 +61,11 @@ platform.
    The run waits about 1 to 2 minutes for a worker, then completes in a few seconds. The platform shows it as
    `[<your team>] Hello World`.
 
-5. Look up your devices: `shared/src/shared/devices.py` lists the devices of your set (`DEVICE_SET`) by
-   service ID and display name. [DEVICES.md](DEVICES.md) tells you what each device type can do.
-6. Open the platform in your browser to see your runs and devices. The address and the login come with your
-   `.env`.
+5. Find your devices: the devices of set `sim-N` are the devices whose display name ends with `Sim N`, for
+   example `BioShake 3000 elm - Sim 3` for `sim-3`. `check_device()` in `shared/src/shared/devices.py` turns a
+   display name into a service ID and refuses a device of another set. [DEVICES.md](DEVICES.md) tells you what
+   each device type can do.
+6. Open the platform in your browser to see your runs and devices: the address is `BASE_URL`.
 
 ## Repository
 
@@ -97,8 +106,9 @@ your agent, how to add a workflow, a phase, and a step.
 ## Submit
 
 Before 16:15: fill in `SUBMISSION.md` (copy [SUBMISSION.template.md](SUBMISSION.template.md)), run
-`uv run scripts/check.py`, tag the commit `submission`, push it, and send the submission form. JUDGING.md,
-"Handovers", gives the details.
+`uv run scripts/check.py`, commit, make a zip with `git archive --format=zip -o <TEAM_NAME>.zip HEAD`, and upload
+it to the [Submissions folder](https://drive.google.com/drive/folders/1RAv_tuCPE9G7AR7mSYdHML5pIH25hrbK).
+JUDGING.md, "Handovers", gives the details.
 
 ## Terms
 

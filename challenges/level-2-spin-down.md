@@ -7,7 +7,7 @@
 
 ## Purpose
 
-Remove droplets from the well walls by a short spin, then read the developed plate at 450 nm.
+Remove droplets from the well walls by a short spin, then read the developed plate at 492 nm.
 
 ## Devices
 
@@ -15,7 +15,7 @@ Remove droplets from the well walls by a short spin, then read the developed pla
 |---|---|
 | Shaker | BioShake 3000 elm |
 | Centrifuge | Hettich SBS 300 (robotic, swing-out rotor, 2 positions) |
-| Reader | Byonoy Absorbance 96 |
+| Reader | Tecan Infinite 200 Pro |
 
 Use the devices of these types in your device set. An operator moves the plates. There is no robot arm.
 
@@ -33,7 +33,7 @@ Use the devices of these types in your device set. An operator moves the plates.
 3. The operator weighs the sample plate and the counterweight before they go into the centrifuge. The 2 plates
    must not differ by more than 2 g. If they differ by more, the operator adjusts the counterweight and
    weighs again.
-4. Read the sample plate at 450 nm with 620 nm as the reference wavelength, all 96 wells.
+4. Read the sample plate at 492 nm, all 96 wells.
 
 ## Operator inputs
 
@@ -51,8 +51,7 @@ Use the devices of these types in your device set. An operator moves the plates.
   "plate": "<barcode>",
   "weighings": [{"sample_plate_g": 0.0, "counterweight_g": 0.0}],
   "spin": {"rcf_g": 1000, "seconds": 120},
-  "wavelength_nm": 450,
-  "reference_nm": 620,
+  "wavelength_nm": 492,
   "readings": {"A1": 0.0, "...": 0.0},
   "mean": 0.0
 }

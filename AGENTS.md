@@ -10,9 +10,9 @@ three-layer workflow taxonomy.
 
 These rules apply to every team at the event. They come before the other rules in this file.
 
-1. Use only the devices of your device set. `DEVICE_SET` in `.env` names your set.
-   `shared/devices.py` lists the devices of each set: the connector ID (the service ID in the
-   SDK) and the display name on the platform.
+1. Use only the devices of your device set. `DEVICE_SET` in `.env` names your set, `sim-1` to
+   `sim-10`. The devices of set `sim-N` are the devices whose display name on the platform ends
+   with `Sim N`, for example `BioShake 3000 elm - Sim 3` for `sim-3`.
 2. Call `check_device(device)` from `shared.devices` in each `_helpers.py` function, before the
    function connects to a device. It takes a service ID or a display name and returns the
    service ID. Connect with `Client().get_service(service_id)`.
@@ -51,7 +51,8 @@ These notes explain the event rules. They are not protected. Add your own sectio
 inside "Event Rules": the judges compare that section up to this heading.
 
 - **Your devices.** Your team has its own device set: its own devices, its own workcell, and its own robot
-  arm. `DEVICE_SET` in `.env` names it, and `shared/src/shared/devices.py` lists it. Devices of other sets
+  arm. `DEVICE_SET` in `.env` names it, and the display names of its devices end with its suffix (`Sim 3` for
+  `sim-3`). `shared/src/shared/devices.py` maps each set to its suffix. Devices of other sets
   belong to other teams. Do not use them, and do not change their state or their teach points.
 - **Device reference.** [DEVICES.md](DEVICES.md) lists the commands, rules, and simulation behaviour of each
   device type.
@@ -817,8 +818,10 @@ platform.
 
 **Team and device set (event):** the script reads `TEAM_NAME` and `DEVICE_SET` from `.env`
 and stops if one of them is missing or not valid. It adds the tag `team:<TEAM_NAME>` and
-puts `[<TEAM_NAME>]` in front of the display name. It writes `DEVICE_SET` into the bundle as
-`shared/_event.py`, because the platform worker does not get `.env`.
+puts `[<TEAM_NAME>]` in front of the display name. It adds the tag `device-set:<DEVICE_SET>`, and
+it stops if your code names a device of another set (a display name that ends with another set's
+suffix). It writes `DEVICE_SET` into the bundle as `shared/_event.py`, because the platform worker
+does not get `.env`.
 
 ---
 

@@ -2,8 +2,8 @@
 
 > Sunday, 23:00. The validation passed. On Monday the lab runs the assay on 40 plates, and nobody wants to
 > carry plates all night. Lab 4 has a workcell: a PF400 robot arm on a rail, with a shaker, a VSpin centrifuge
-> with a loader, and a reader along the rail. Nobody has taught the arm yet. Mara leaves a sketch of the bench
-> and a note: "If it runs one plate without me, it runs forty."
+> with a loader, and a reader along the rail. The service engineer taught the arm last week. Mara leaves a sketch of
+> the bench and a note: "If it runs one plate without me, it runs forty."
 
 ## Purpose
 
@@ -17,25 +17,25 @@ loads the workcell at the start and unloads it at the end, plus any step that no
 | Robot arm | Brooks PreciseFlex 400 on a linear rail |
 | Shaker | BioShake 3000 elm |
 | Centrifuge | Agilent VSpin with Access2 loader |
-| Reader | Byonoy Absorbance 96 |
+| Reader | Tecan Infinite 200 Pro |
 
 ## The bench
 
 The stations stand along the rail in this order. Each station is a nest where the arm can put and pick a plate.
 
+Seen from the rail, from left to right:
+
 ```
-rail −500 mm ──────────────────────────────────────────────────────────── +500 mm
-      IN_1  IN_2        BIOSHAKE        VSPIN_LOADER        READER        OUT_1  OUT_2
+SBS 300 ─ HETTICH   VSPIN_LOADER   READER   BIOSHAKE   OUT_2  OUT_1  IN_2  IN_1   STX_TRANSFER ─ STX110
+rail +500 mm  …………………………………………………………………………………………………………………………………………  rail −500 mm
 ```
 
-The arm has no teach points. You decide where the nests are and how the arm moves between them. The
-simulated arm accepts any reachable position. The drawing gives the order of the stations, not their
-coordinates.
+Level 4 uses `IN_1`, `IN_2`, `BIOSHAKE`, `VSPIN_LOADER`, `READER`, `OUT_1`, and `OUT_2`.
 
-Teaching the arm is part of the level. Teach the nests in the platform's Teach view, or with the SDK
-(see [DEVICES.md](../DEVICES.md)). The arm and its teach points are your team's. The organizers do not
-delete your teach points before the scored run. If your workflow needs a teach point, it can check that the
-teach point exists, or create it.
+The arm of your set has teach points for every station: `NEST`, `APPROACH`, `TRANSITION`, and `SAFE` (see
+[DEVICES.md](../DEVICES.md), "The workcell"). Use them. Do not change or delete them. If your workflow needs
+more points, add your own as `<TEAM_NAME>/<name>`. The organizers do not delete your teach points before the
+scored run.
 
 ## Materials
 
@@ -46,7 +46,7 @@ teach point exists, or create it.
 
 1. Mix P1 on the shaker for 60 s at 500 rpm.
 2. Centrifuge P1 for 60 s at 1500 rpm, with CW as the counterweight.
-3. Read P1 at 450 nm with 620 nm as the reference wavelength, all 96 wells.
+3. Read P1 at 492 nm, all 96 wells.
 4. Put P1 on `OUT_1` and CW on `OUT_2`.
 5. Report where each plate was, and when.
 

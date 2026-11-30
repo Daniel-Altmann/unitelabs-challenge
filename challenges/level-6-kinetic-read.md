@@ -1,0 +1,110 @@
+# Level 6: Kinetic read
+
+> Monday, 13:00. The candidate goes into a cell assay. Mara seeds suspension cells in a plate, adds the XTT
+> reagent, and puts the plate on the input nest. Living cells turn XTT orange, and the speed of that change is
+> what she wants: "Read it 5 times while it sits in the incubator. Keep the cells at 37 °C the whole time. I need
+> a rate for every well, not 5 snapshots."
+
+## Purpose
+
+Process 1 plate through the whole workcell and read it 5 times at fixed intervals. Between the reads the plate
+stays in the incubator. Two devices work at the same time at the start.
+
+## Devices
+
+| Role | Device type |
+|---|---|
+| Robot arm | Brooks PreciseFlex 400 on a linear rail |
+| Shaker | BioShake 3000 elm |
+| Centrifuge (temperature control) | Hettich SBS 300 Robotic |
+| Centrifuge (quick spin) | Agilent VSpin with Access2 loader |
+| Incubator | Liconic STX110 |
+| Reader | Tecan Infinite 200 Pro |
+
+## The bench
+
+The stations stand along the rail. The arm has teach points for each station (see DEVICES.md, "The workcell").
+
+Seen from the rail, from left to right:
+
+```
+SBS 300 ─ HETTICH   VSPIN_LOADER   READER   BIOSHAKE   OUT_2  OUT_1  IN_2  IN_1   STX_TRANSFER ─ STX110
+rail +500 mm  …………………………………………………………………………………………………………………………………………  rail −500 mm
+```
+
+Plate positions inside devices have these names: `STX_C1_L1` (incubator cassette 1, level 1),
+`HETTICH_POSITION_1` and `HETTICH_POSITION_2` (rotor positions), `VSPIN_BUCKET_1` and `VSPIN_BUCKET_2`.
+
+## Materials
+
+- 1 plate P1 with suspension cells and XTT reagent, with a barcode, at `IN_1`.
+- 1 counterweight plate CW, balanced to P1, at `IN_2`.
+
+## Procedure
+
+1. Initialize the incubator and set its CO2 to 5.0 %. Initialize the VSpin. The incubator holds 37 °C by itself.
+2. Mix and pre-warm at the same time, in 2 phases that run in parallel:
+   - Mix: move P1 to the shaker, and mix it for 60 s at 600 rpm.
+   - Pre-warm: set the Hettich to 37 °C, and follow its current temperature until it is at least 36.5 °C. Record
+     each value that the device reports, with its time.
+
+   The 2 phases must overlap in time. The scoring reads the run timeline: a mix and a pre-warm that run one after
+   the other, or in the same step, do not count as parallel.
+3. Settle spin: P1 in `HETTICH_POSITION_1`, CW in `HETTICH_POSITION_2`. Spin at 300 × g (RCF mode) for 60 s,
+   ramp 9, brake 9. Start the spin only when the Hettich is at 36.5 °C or more.
+4. Read 1: read P1 at 492 nm, all 96 wells. T0 is the start time of read 1.
+5. Put P1 in the incubator at `STX_C1_L1`.
+6. Reads 2 to 5 start at T0 + 5, 10, 15, and 20 min, each within 60 s of its target time. For each read: take
+   P1 out of the incubator, spin it in the VSpin for 20 s at 1,000 rpm with CW in the other bucket, read it at
+   492 nm (all 96 wells), and put it back in the incubator (not after read 5).
+7. After read 5, put P1 on `OUT_1` and CW on `OUT_2`.
+8. For each well, calculate the rate: the least-squares slope of the optical density against the time in minutes
+   since T0, over the 5 reads. Report the mean rate of all 96 wells.
+
+The real assay reads every hour. The event uses 5 minutes, so that a run takes about 30 minutes.
+
+## Operator inputs
+
+| Field | Type | When |
+|---|---|---|
+| `barcode` | text | at the start, the barcode of P1 |
+
+After the barcode, the run needs no operator.
+
+## Result
+
+```json
+{
+  "protocol": "L6",
+  "plate": "<barcode>",
+  "prewarm": {
+    "started_at": "2026-12-01T13:00:05Z",
+    "reached_at": "2026-12-01T13:01:20Z",
+    "temperatures": [{"at": "2026-12-01T13:00:06Z", "celsius": 5.0}]
+  },
+  "mix": {"started_at": "2026-12-01T13:00:10Z", "ended_at": "2026-12-01T13:01:10Z", "speed_rpm": 600},
+  "settle_spin": {"started_at": "2026-12-01T13:01:40Z", "ended_at": "2026-12-01T13:04:30Z",
+                  "settings": {"rcf": 300, "runtime_s": 60, "ramp": 9, "brake": 9}},
+  "reads": [
+    {"read": 1, "at": "2026-12-01T13:05:00Z", "readings": {"A1": 0.0, "...": 0.0}},
+    {"read": 2, "at": "2026-12-01T13:10:00Z", "readings": {"A1": 0.0, "...": 0.0},
+     "quick_spin": {"started_at": "2026-12-01T13:08:50Z", "ended_at": "2026-12-01T13:09:30Z",
+                    "speed_rpm": 1000, "duration_s": 20}}
+  ],
+  "rates": {"A1": 0.0, "...": 0.0},
+  "mean_rate": 0.0,
+  "history": [
+    {"plate": "P1", "from": "IN_1", "to": "BIOSHAKE", "at": "2026-12-01T13:00:08Z"}
+  ]
+}
+```
+
+- `reads` has 5 entries. `at` is the start time of the read. Reads 2 to 5 have the `quick_spin` before them.
+- `settings` and `speed_rpm` are the values that the workflow sent to the device.
+- `rates` is in optical density per minute.
+- `history` has one entry for every move of every plate, in order, by the arm or by a loader. Use the station and
+  position names above.
+
+## Workflow
+
+Display name: `Level 6`.

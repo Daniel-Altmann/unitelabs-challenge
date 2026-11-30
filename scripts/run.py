@@ -43,6 +43,16 @@ TERMINAL = {"COMPLETED", "FAILED", "CANCELLED", "CRASHED"}
 WAITING = {"PAUSED", "AWAITING_INPUT"}
 
 
+def token_endpoint(auth_url: str) -> str:
+    """The OAuth token URL. AUTH_URL is either the OIDC discovery document (ending with
+    /.well-known/openid-configuration, the form the SDK expects) or the realm's openid-connect base."""
+    if auth_url.rstrip("/").endswith("/.well-known/openid-configuration"):
+        r = requests.get(auth_url, timeout=60)
+        r.raise_for_status()
+        return r.json()["token_endpoint"]
+    return auth_url.rstrip("/") + "/token"
+
+
 class Api:
     def __init__(self) -> None:
         load_dotenv(REPO_ROOT / ".env")
@@ -51,7 +61,7 @@ class Api:
             sys.exit(f"Set {', '.join(missing)} in {REPO_ROOT / '.env'}.")
         self.base = os.environ["BASE_URL"].rstrip("/") + "/v1"
         token = requests.post(
-            os.environ["AUTH_URL"].rstrip("/") + "/token",
+            token_endpoint(os.environ["AUTH_URL"]),
             data={
                 "grant_type": "client_credentials",
                 "client_id": os.environ["CLIENT_ID"],

@@ -1,6 +1,6 @@
 # Submission: <TEAM_NAME>
 
-Copy this file to `SUBMISSION.md`, fill it in, and tag the commit `submission` (see JUDGING.md, "Handovers").
+Copy this file to `SUBMISSION.md`, fill it in, and put it in your submission zip (see JUDGING.md, "Handovers").
 Times are ISO 8601 in UTC.
 
 Device set: <DEVICE_SET>

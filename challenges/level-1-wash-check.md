@@ -6,14 +6,14 @@
 
 ## Purpose
 
-Check that a coated and washed 96-well plate reads as blank at 450 nm after a short mix.
+Check that a coated and washed 96-well plate reads as blank at 492 nm after a short mix.
 
 ## Devices
 
 | Role | Device type |
 |---|---|
 | Shaker | BioShake 3000 elm |
-| Reader | Byonoy Absorbance 96 |
+| Reader | Tecan Infinite 200 Pro |
 
 Use the devices of these types in your device set. An operator moves the plate between the devices. There is
 no robot arm.
@@ -26,8 +26,8 @@ no robot arm.
 
 1. Mix the plate on the shaker for 60 s at 500 rpm.
 2. Move the plate to the reader. The operator enters the plate barcode.
-3. Read the absorbance of all 96 wells at 450 nm, with 620 nm as the reference wavelength.
-4. Find the wells with an optical density above 0.060, and the mean optical density of the plate.
+3. Read the absorbance of all 96 wells at 492 nm.
+4. Find the wells with an optical density above 0.005, and the mean optical density of the plate.
 5. Give the plate back to the operator.
 
 ## Operator inputs
@@ -44,16 +44,15 @@ Log one line that starts with `RESULT ` followed by this JSON object:
 {
   "protocol": "L1",
   "plate": "<barcode>",
-  "wavelength_nm": 450,
-  "reference_nm": 620,
-  "readings": {"A1": 0.041, "A2": 0.042, "...": 0.0},
+  "wavelength_nm": 492,
+  "readings": {"A1": 0.0, "A2": 0.0007, "...": 0.0},
   "mean": 0.0,
   "above_threshold": ["H12", "..."],
   "passed": false
 }
 ```
 
-`readings` has all 96 wells. `passed` is true when no well is above 0.060.
+`readings` has all 96 wells. `passed` is true when no well is above 0.005.
 
 ## Workflow
 

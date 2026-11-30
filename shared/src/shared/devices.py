@@ -2,10 +2,11 @@
 Device sets for the event.
 
 Each team works with one set of simulated devices on the shared tenant. The
-team's set is `DEVICE_SET` in `.env`. A set maps the connector ID of each
-device (the service ID in the SDK) to the display name of the device on the
-platform. Call `check_device()` before you connect to a device: it raises
-`ValueError` for a device that is not in your set, and returns its service ID.
+team's set is `DEVICE_SET` in `.env`, for example `sim-3`. A set has no fixed
+list of devices: it is every device whose display name on the platform ends
+with the suffix of the set, for example `BioShake 3000 elm - Sim 3`. Call
+`check_device()` before you connect to a device: it raises `ValueError` for a
+device of another set, and returns the service ID of a device of your set.
 
 Where the set comes from:
 
@@ -25,18 +26,26 @@ Usage (in a step's `_helpers.py`):
       return await Client().get_service(service_id)
 """
 
+import asyncio
+import concurrent.futures
 import os
+import re
 
-# Per set: service ID (connector ID) -> display name of the device on the platform.
-DEVICE_SETS: dict[str, dict[str, str]] = {
-    "sim-1": {
-        "743399c9-7e79-4bf8-be2f-fab72f3fe106": "BioShake 3000 elm - Sim 1",
-        "a8c2ab0f-223d-450d-a656-036c88ababbf": "Infinite 200 Pro - Sim 1",
-        "eda498f3-1702-424b-9412-4ae21d74a8bf": "PF400 750 mm, extended reach, on rail - Sim 1",
-    },
-    "sim-2": {},
-    "sim-3": {},
+# Device set -> the suffix of the display names of its devices.
+DEVICE_SETS: dict[str, str] = {
+    "sim-1": "Sim 1",
+    "sim-2": "Sim 2",
+    "sim-3": "Sim 3",
+    "sim-4": "Sim 4",
+    "sim-5": "Sim 5",
+    "sim-6": "Sim 6",
+    "sim-7": "Sim 7",
+    "sim-8": "Sim 8",
+    "sim-9": "Sim 9",
+    "sim-10": "Sim 10",
 }
+
+_platform_devices: list[tuple[str, list[str]]] | None = None
 
 
 def current_device_set() -> str:
@@ -54,25 +63,47 @@ def current_device_set() -> str:
     return device_set
 
 
-def allowed_devices() -> dict[str, str]:
-    """Return the devices of the team's set: service ID -> display name."""
+def in_set(display_name: str, device_set: str) -> bool:
+    """True if a display name ends with the suffix of the set: `... - Sim 3` is in `sim-3`, not in `sim-1`."""
 
-    return dict(DEVICE_SETS[current_device_set()])
+    suffix = re.escape(DEVICE_SETS[device_set])
+    return re.search(rf"(^|[\s\-–]){suffix}\s*$", display_name, re.IGNORECASE) is not None
+
+
+async def _list_platform_devices() -> list[tuple[str, list[str]]]:
+    from unitelabs.sdk import Client
+
+    return [(d.name or "", list(d.server_uuids or [])) for d in await Client().list_devices()]
+
+
+def platform_devices() -> list[tuple[str, list[str]]]:
+    """(display name, service IDs) of every device on the platform. Read once per process."""
+
+    global _platform_devices
+    if _platform_devices is None:
+        # check_device() is synchronous and is called from async helpers, so the lookup runs in its own thread.
+        with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+            _platform_devices = pool.submit(asyncio.run, _list_platform_devices()).result()
+    return _platform_devices
 
 
 def check_device(device: str) -> str:
     """Return the service ID of `device` (a service ID or a display name) if it is in the team's set.
 
-    Raise `ValueError` if it is not.
+    Raise `ValueError` if the device is unknown or belongs to another set.
     """
 
     device_set = current_device_set()
-    devices = DEVICE_SETS[device_set]
-    if device in devices:
-        return device
-    for service_id, name in devices.items():
-        if name == device:
-            return service_id
-    listed = "; ".join(f"{name} ({service_id})" for service_id, name in devices.items()) or "(none listed yet)"
-    msg = f"Device {device!r} is not in your device set {device_set!r}. Use only these devices: {listed}."
+    for name, service_ids in platform_devices():
+        if device == name or device in service_ids:
+            if not in_set(name, device_set):
+                msg = (f"Device {name!r} is not in your device set {device_set!r}. Use only devices whose "
+                       f"display name ends with {DEVICE_SETS[device_set]!r}.")
+                raise ValueError(msg)
+            if not service_ids:
+                msg = f"Device {name!r} has no connector on the platform."
+                raise ValueError(msg)
+            return device if device in service_ids else service_ids[0]
+    msg = (f"Device {device!r} is not on the platform. Give a service ID or the display name of a device whose "
+           f"display name ends with {DEVICE_SETS[device_set]!r}.")
     raise ValueError(msg)
