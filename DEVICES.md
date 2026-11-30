@@ -175,7 +175,8 @@ Values:
   without a move.
 - `profile`: slot −5 to 20. In the simulation, slot n runs at 20 × n % of rated speed, maximum 100 %.
 - A pose is `{"X", "Y", "Z", "W", "Rail"}`. The transport commands also have `_joints_with_rail` forms.
-- Jaw: 73 to 133 mm. The production arm grips plates at 124.0 mm and opens to 133.0 mm.
+- Jaw: 73 to 133 mm. The production arm grips plates at 124.0 mm and opens to 133.0 mm. `force` is at most 15 N.
+  Give `speed` and `force` as decimals (`50.0`), not integers.
 - The rail is centered on 0: a 1,000 mm rail runs from −500 to +500 mm, as in the level 4 bench sketch.
 
 > To verify: the rail travel of the event PF400 (simulation default 1,000 mm). Source to check: the bounds of the `rail` parameter.
