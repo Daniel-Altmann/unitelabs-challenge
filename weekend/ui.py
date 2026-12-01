@@ -38,7 +38,11 @@ class Handler(BaseHTTPRequestHandler):
                 steps = []
                 if plan["mix"]:
                     steps.append(f"Load and clamp sample. Mix at {plan['mix']['rpm']} rpm for {plan['mix']['seconds']} s. Release clamp.")
-                steps.extend(["Extend carrier. Ask operator to load plate and enter barcode.",
+                if "spin" in plan:
+                    spin = plan["spin"]
+                    steps.extend([f"Weigh both plates. Accept up to {spin['tolerance_g']} g difference over {spin['attempts']} attempts.",
+                                  f"Load opposite rotor positions, close door, spin at {spin['rcf']} × g for {spin['seconds']} s at speed, unload."])
+                steps.extend(["Extend carrier. Confirm transfer of the identified plate." if "spin" in plan else "Extend carrier. Ask operator to load plate and enter barcode.",
                               "Retract carrier and measure all 96 wells at 492 nm.",
                               "Return the plate, retract empty carrier and report measured values."])
                 result = dict(plan=plan, steps=steps, token=token)

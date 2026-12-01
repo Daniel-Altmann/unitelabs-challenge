@@ -1,0 +1,16 @@
+"""Wire schema for the planner. The compiler additionally validates device constraints."""
+
+def record(fields):
+    return {"type": "object", "properties": fields, "required": list(fields), "additionalProperties": False}
+
+
+integer = {"type": "integer"}
+nullable = {"type": "null"}
+spin = record({**dict.fromkeys(("rcf", "rpm", "seconds", "ramp", "brake", "cutoff", "attempts"), integer),
+               "tolerance_g": {"type": "number"}, "time_at_speed": {"type": "boolean"}})
+
+PLAN = record({"questions": {"type": "array", "items": {"type": "string"}},
+               "mix": {"anyOf": [record({"rpm": integer, "seconds": integer}), nullable]},
+               "nm": integer, "threshold": {"type": ["number", "null"]},
+               "wells": {"type": "string"}, "transport": {"type": "string"},
+               "spin": {"anyOf": [spin, nullable]}})

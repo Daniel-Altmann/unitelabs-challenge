@@ -7,6 +7,7 @@ import urllib.request
 from pathlib import Path
 
 from compiler import ROOT, generate, validate
+from schema import PLAN
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from usage_log import UsageLog
@@ -22,7 +23,7 @@ def propose(protocol, level, owner, model, audit):
         raise ValueError("Input contains a configured credential")
     audit.mkdir(parents=True, exist_ok=True)
     log = UsageLog(audit / "usage.json", level, model, owner)
-    payload = {"model": model, "messages": messages, "response_format": {"type": "json_object"}}
+    payload = {"model": model, "messages": messages, "response_format": {"type": "json_schema", "json_schema": {"name": "photometry", "strict": True, "schema": PLAN}}}
     request = urllib.request.Request("https://api.openai.com/v1/chat/completions",
         data=json.dumps(payload).encode(), headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
         "Content-Type": "application/json"})
@@ -36,6 +37,8 @@ def propose(protocol, level, owner, model, audit):
         for message in [*messages, {"role": "assistant", "content": content}]:
             out.write(json.dumps(message) + "\n")
     plan = json.loads(content)
+    if plan.get("spin") is None:
+        plan.pop("spin", None)
     (audit / "plan.json").write_text(json.dumps(plan, indent=2))
     validate(plan)
     return plan
