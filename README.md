@@ -43,7 +43,8 @@ runs on a device on your laptop. The same address in a browser shows the platfor
 2. Create `.env`: `cp .env.example .env`. It already has the address of the event platform's API
    (`BASE_URL`), the login (`AUTH_URL`, the address of the login's discovery document; the realm's
    `.../protocol/openid-connect` address also works), and `CLIENT_ID`. Add `CLIENT_SECRET` from the event page,
-   your `TEAM_NAME`, your `DEVICE_SET` from the organizers (`sim-1` to `sim-10`), and your `OPENAI_API_KEY`.
+   your `TEAM_NAME` and `DEVICE_SET` from your row in the team sign-up sheet (link on the event page), and your
+   `OPENAI_API_KEY`.
    Do not commit it (`.gitignore` excludes it).
 3. Install the example workflow and run it locally:
 

@@ -34,7 +34,7 @@ The levels build on each other. Start at level 1. Level 8 has no protocol in adv
 
 ## Or go wild: your own challenge
 
-The 8 levels are a benchmark. They give the level score, and they show where your system stands against
+The 8 levels are a benchmark. They give the benchmark score, and they show where your system stands against
 the others. They can also be your side quest.
 
 The workcell, the API, and the SDK are yours for the day. If your team has a better idea, build it:
@@ -46,8 +46,8 @@ The workcell, the API, and the SDK are yours for the day. If your team has a bet
 - An agent that teaches the arm new stations, or checks a workflow against the device rules before it runs.
 - A digital twin, a run viewer, or a lab notebook that writes itself from the run history.
 
-The jury scores what you show in the pitch, and the jury score is 30 % of the total. Its criteria: UI and UX,
-usability for operators, technical approach, presentation and vision, and trust on real devices. A strong own challenge can win the jury score.
+The human jury picks the winners from what you show in the pitch. The level benchmark is only a guide. Its criteria: UI and UX,
+usability for operators, technical approach, presentation and vision, and trust on real devices. A strong own challenge can win.
 Put it in your submission zip with a short README, and say in `SUBMISSION.md` what it is.
 
 ## What every level needs
@@ -138,4 +138,5 @@ an operator and prints the prompt and the input fields.
 
 ## How you are judged
 
-[JUDGING.md](JUDGING.md) gives the scoring, the timed run, and what you hand over at the end.
+The human jury picks the winners. The level benchmark is optional and only a guide. [JUDGING.md](JUDGING.md) gives
+the details, the timed run, and what you hand over at the end.

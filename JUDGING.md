@@ -1,14 +1,22 @@
 # Judging
 
-This page tells you how your team is scored, on what, and what you hand over. The rules are public. The exact
-checks stay hidden until the awards.
+This page tells you who decides, how the benchmark scores a level, and what you hand over. The rules are
+public. The exact checks stay hidden until the awards.
+
+## Who wins
+
+The human jury picks the winners, from the pitches (see "Pitch"). Everything else on this page is a guide.
+
+The benchmark is optional. If you want your system benchmarked, submit your zip: after the deadline the
+organizers run your level workflows and rank the teams that submit, in a separate benchmark ranking. The jury
+can look at the ranking, but it does not decide. The rest of this page describes the benchmark.
 
 ## The day
 
 | Time | What happens |
 |---|---|
 | 09:30 | Challenge reveal. You get the link to this repository. |
-| 10:15 | Team matching. Each team chooses its `TEAM_NAME` and gets its device set (`sim-1` to `sim-10`). |
+| 10:15 | Team matching. Each team writes its names into one row of the team sign-up sheet (link on the event page). The row gives the team its `TEAM_NAME` and its device set (`sim-1` to `sim-10`). |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
 | 15:15 | Level 8: the organizers post the unseen request on the event page. Your agent has until 16:00 (see [level 8](challenges/level-8-unseen.md)). |
@@ -131,8 +139,8 @@ token points.
 ### The house baseline
 
 The organizers run a house baseline: a current coding agent, out of the box, on the published repository,
-with no system around it. It does the timed runs and the scored runs like a team and is on the leaderboard.
-It cannot win. A team wins a prize only if its total is higher than the baseline's total.
+with no system around it. It does the timed runs and the scored runs like a team.
+It is on the benchmark ranking as a reference.
 
 #### Which model
 
@@ -149,7 +157,7 @@ Use an agent that calls the OpenAI API with your key and records each response:
 ChatGPT Desktop is fine for building your system, but it does not use your API key and cannot write `usage.json`.
 Do not use it for a timed run.
 
-## The total
+## The benchmark ranking
 
 | Part | Weight |
 |---|---|
@@ -162,12 +170,10 @@ Do not use it for a timed run.
 | Level 7 | 3 |
 | Level 8 | 3 |
 
-Level score = the sum of (level points × weight), out of 1,550. The jury scores the pitch on 5 criteria (see
-"Pitch"), out of 100.
+Benchmark score = the sum of (level points × weight), out of 1,550. The benchmark ranking orders the teams that
+submit by this score. It is a guide for the jury, not the result.
 
-Total = level score / 1,550 × 70 + jury score / 100 × 30, out of 100.
-
-If 2 teams have the same total, the higher level 7 points rank higher. If these are also the same, the higher
+If 2 teams have the same benchmark score, the higher level 7 points rank higher. If these are also the same, the higher
 level 6 points rank higher.
 
 At the awards, each team gets its report: the result of every check, the judge's scores with evidence, and
