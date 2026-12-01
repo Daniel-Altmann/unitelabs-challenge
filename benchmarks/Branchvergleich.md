@@ -1,5 +1,7 @@
 # Workcell Studio im Vergleich mit dem GitHub-Standardbranch
 
+Der [aktuelle Level-4-Vergleich](Level-4-Release.md) enthält die Ergebnisse des optimierten Workflows und vergleicht drei Versionen. Die folgenden Werte dokumentieren den vorherigen Stand.
+
 Am 1. Dezember 2026 liefen die drei gemeinsamen Workflows auf beiden Ständen erfolgreich. Für die Hackathon-Abgabe hat `main` die breitere Abdeckung und einen belegten Level-1-Lauf auf Sim 7. Für eine Vorführung von Versuchsreihen mit 3D-Vorschau und Fortschritt je Arbeitsschritt eignet sich `Niklas`. Ein gemeinsamer Geschwindigkeitsvergleich auf der Event-Workcell steht aus.
 
 Verglichen wurden die sauberen Checkouts [main · 5022f9e](https://github.com/Daniel-Altmann/unitelabs-challenge/commit/5022f9e776ebe02fd1fa01e268d560b86af6bfe1) und [Niklas · fd4df6d](https://github.com/Daniel-Altmann/unitelabs-challenge/commit/fd4df6de3c0a689b01ae28beba73d09f4894878f).

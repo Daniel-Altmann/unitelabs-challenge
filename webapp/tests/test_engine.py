@@ -3,9 +3,10 @@ import tempfile
 import threading
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from cell_protocol import EXAMPLE, parse
-from shared.utils.lights_out import preview
+from shared.utils.lights_out import Workcell, preview
 from studio_series.engine import Engine
 
 
@@ -78,6 +79,50 @@ class SeriesTests(unittest.TestCase):
             self.assertTrue(all(s["state"] == "completed" for s in row["steps"]))
             self.assertEqual(row["result"], {"plates":{"P1":"OUT_1","CW":"OUT_2"},"measured":True,"reader_open":False})
         self.assertEqual(self.engine.start(sid), final)
+
+    def test_maximum_local_series_survives_worker_restarts(self):
+        variants = [{"label": f"Variante {i:02}", "barcode": f"PLATE-{i:02}", "mix_s": 30+i}
+                    for i in range(1, 25)]
+        ready = self.prepare(rows=variants)
+        sid = ready["id"]
+        expected = [(s["kind"], s["description"], s["plate"], s["source"], s["target"])
+                    for row in ready["iterations"] for s in row["steps"]]
+        self.assertEqual(len(expected), 432)
+        self.assertEqual(sum(kind == "move" for kind, *_ in expected), 240)
+        applied = []
+        real_apply = Workcell.apply
+
+        def record_apply(cell, action):
+            real_apply(cell, action)
+            applied.append((action.kind, action.description, action.plate, action.source, action.target))
+
+        self.engine.start(sid)
+        reader = self.reopen()
+        with patch.object(Workcell, "apply", record_apply):
+            # Resume mid-iteration and across boundaries, using the production worker session.
+            previous = 0
+            for checkpoint in (7, 18, 83, 211, 429, 432):
+                with self.engine.worker_session():
+                    for _ in range(previous, checkpoint):
+                        self.engine.tick("local")
+                self.engine = self.reopen()
+                state = reader.get(sid)
+                self.assertEqual(state, self.engine.get(sid))
+                completed = [s for row in state["iterations"] for s in row["steps"] if s["state"] == "completed"]
+                self.assertEqual(len(completed), checkpoint)
+                self.assertEqual(applied, expected[:checkpoint])
+                previous = checkpoint
+            # An extra work cycle and a repeated start cannot replay completed steps.
+            self.engine.start(sid)
+            self.engine.tick("local")
+        self.assertEqual(applied, expected)
+        self.assertEqual(state, reader.get(sid))
+        self.assertEqual(state["state"], "completed")
+        self.assertIsNone(self.engine.active_id())
+        for variant, row in zip(variants, state["iterations"], strict=True):
+            self.assertEqual((row["barcode"], row["parameters"]["mix_s"]), (variant["barcode"], variant["mix_s"]))
+            self.assertEqual(row["state"], "completed")
+            self.assertEqual(row["result"], {"plates":{"P1":"OUT_1","CW":"OUT_2"},"measured":True,"reader_open":False})
 
     def test_idle_worker_remains_read_only_and_sees_new_work_from_another_engine(self):
         peer = self.reopen()
