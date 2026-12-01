@@ -9,7 +9,7 @@ React and Vite keep the browser build small and load three.js on demand. FastAPI
 - Choose **Wash check**, select **Prepare plan**, scrub the preview, then select **Approve and run**. Approval starts a replay of the completed Level 1 run from the team’s platform simulator.
 - Open **Operator app** when the workflow asks for input. Complete the three native forms and use **Retry** on the explicitly injected reader fault. The replay uses the archived readings and timestamps. Form answers and fault recovery entered in the replay are marked as demo activity.
 - Return to the scientist console to see the acceptance rule, well data, CSV export, and run record. **Go to read** seeks to the end of the recorded reading.
-- Use **Lights out** for a predicted robot and centrifuge walkthrough. It is preview-only. To inspect multiple plates or an unfamiliar action, select **Preview timed plan** and upload [the five-plate fixture](timeline/fixtures/five-plates.json) or any JSON event list that follows [the timeline schema](timeline/schema.json). Imported timelines are available for inspection only.
+- For Levels 2–8, **Approve and run** plays the approved example timeline locally. Levels 6–7 use offline schedules and Level 8 uses the unseen rehearsal example. These simulations report timeline completion without platform measurements. To inspect multiple plates or an unfamiliar action, select **Preview timed plan** and upload [the five-plate fixture](timeline/fixtures/five-plates.json) or any JSON event list that follows [the timeline schema](timeline/schema.json). Imported timelines are available for inspection only.
 - Choose **Trust & readiness** for device verification status, operator escalation and overnight checks. A successful simulator run leaves physical safe states unverified.
 
 [Two-minute recording](demo/workcell-review.webm) · [Caption transcript and Q&A](demo/transcript.md)
@@ -20,7 +20,7 @@ In the original team checkout, use `UX_PLATFORM=1 UX_MODEL=<event-model> ./app/s
 
 Approval calls the existing team start guard and reserves the app’s workcell before starting. The server uses the installed UniteLabs SDK for status, timeline, logs, and the scoped operator response. Operator forms enter through the platform's phase-keyed schema. Pause entry holds editing on the tablet while the workflow’s timer continues. Platform fault recovery follows the workflow forms or the escalation path. Automatic overnight readiness stays unverified without device evidence.
 
-The app surfaces the capability of the existing planner and compiler. Offline plans are available for the archived Levels 1–5 and the unseen rehearsal. The actual held-back challenge text and executable multi-plate workflows depend on the protocol workstream. The generic twin can inspect their timeline output as soon as it exists.
+The app surfaces the capability of the existing planner and compiler. Offline examples cover all eight levels. The actual held-back challenge text and executable multi-plate workflows depend on the protocol workstream. The generic twin can inspect their timeline output as soon as it exists.
 
 ## Checks
 

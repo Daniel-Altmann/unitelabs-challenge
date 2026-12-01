@@ -135,7 +135,7 @@ def bootstrap():
     with run_lock:
         restore_runs()
         platform_archives = [{"id": run.id, "label": f"Team run · Level {run.level}"} for run in runs.values() if hasattr(run, "level")]
-        active = next((run.id for run in reversed(runs.values()) if not hasattr(run, "level") or run.reserved), None)
+        active = next((run.id for run in reversed(runs.values()) if (run.reserved if PLATFORM else run.active)), None)
     return redact({
         "mode": MODE, "label": "Recorded platform simulation" if not PLATFORM else "Connected team workflow",
         "examples": demo.examples(), "limits": LIMITS, "escalation": ESCALATION, "trust": trust(MODE, "idle"),
@@ -171,11 +171,11 @@ def create_plan(body: PlanRequest):
         plan, model = demo.example_plan(body.level, protocol)
 
     questions = plan.get("questions") or []
-    events = [] if questions else rehearsal(plan, protocol, body.level)
-    can_approve = not questions and (PLATFORM or body.level == 1)
+    events = [] if questions else (plan.get("events") if not PLATFORM and body.level in (6, 7) else rehearsal(plan, protocol, body.level))
+    can_approve = not questions and bool(events)
     approval_reason = (
         "Resolve the questions before approving." if questions else
-        "Preview only. This example has no completed platform recording." if not can_approve else None
+        "The plan has no executable steps." if not can_approve else None
     )
     review = {
         "id": plan_id, "level": body.level, "protocol": protocol, "protocol_version": version(protocol),
@@ -185,7 +185,7 @@ def create_plan(body: PlanRequest):
             "The rehearsal uses an offline workcell. Unmeasured durations are estimates.",
             "Operator wait times depend on the person at the bench.",
         ],
-        "checks": [
+        "checks": [{"label": "Offline schedule prepared", "passed": bool(events)}] if not PLATFORM and body.level in (6, 7) else [
             {"label": "Assigned devices only", "passed": None, "detail": "The team start guard checks the assigned set before deployment."},
             {"label": "Safe end state in offline rehearsal", "passed": bool(events)},
             {"label": "Operator input uses workflow forms", "passed": bool(events)},
@@ -215,7 +215,7 @@ def preview_timeline(body: TimedPlan):
         "protocol_version": version(json.dumps(events, sort_keys=True)), "plan": {}, "model": None,
         "events": events, "questions": [], "mode": MODE, "can_approve": False,
         "approval_reason": "Imported timelines are available for inspection only.",
-        "assumptions": ["Device actions and timings come from the uploaded file."], "checks": [],
+        "assumptions": ["Device actions and timings come from the uploaded file."], "checks": [{"label": "Offline schedule prepared", "passed": bool(events)}] if not PLATFORM and body.level in (6, 7) else [],
     }
 
 
@@ -237,6 +237,8 @@ def approve(body: Approval):
             _, generate = load_planner()
             run = PlatformRun(run_id, review)
             run.begin(generate)
+        elif review["level"] != 1:
+            run = demo.ScheduleRun(run_id, review)
         else:
             run = demo.Replay(run_id, review["protocol"])
         runs[run_id] = run

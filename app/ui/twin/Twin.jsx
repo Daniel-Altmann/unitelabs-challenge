@@ -195,7 +195,7 @@ function Details({ event }) {
 
 export default function Twin({
   events = EMPTY, predictedEvents = EMPTY, selectedId, onSelect, time, onTimeChange,
-  live = false, liveTime, compact = false, focusStation, initialTime = 0,
+  live = false, liveTime, compact = false, tour = false, focusStation, initialTime = 0,
 }) {
   const sequence = useMemo(() => [...events].sort(ordered), [events]);
   const forecast = useMemo(() => [...predictedEvents].sort(ordered), [predictedEvents]);
@@ -203,10 +203,11 @@ export default function Twin({
   const [internalSelect, setSelect] = useState(null);
   const [view, setView] = useState('overview');
   const [speed, setSpeed] = useState(1);
-  const [playing, setPlaying] = useState(false);
+  const [playing, setPlaying] = useState(() => tour && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const [following, setFollowing] = useState(live);
   const [autoFollow, setAuto] = useState(false);
   const [compress, setCompress] = useState(false);
+  const [inspect, setInspect] = useState(false);
   const [overlay, setOverlay] = useState(false);
   const [fallback, setFallback] = useState(false);
   const [mapView, showMap] = useState(false);
@@ -365,7 +366,7 @@ export default function Twin({
         {webgl ? <Suspense fallback={map}><Scene state={state} view={view === 'arm' ? 'arm' : view.startsWith('station:') ? 'close' : view}
           focusStation={activeLane} autoFollow={autoFollow} onFailure={failWebgl} onHit={hit} selectedEvent={event}
           previousArmStation={previousArmStation} /></Suspense> : map}
-        <span className="twin-schematic">Schematic, not CAD-accurate</span>
+        <span className="twin-schematic">{tour && webgl ? 'Drag to rotate · Scroll to zoom' : 'Schematic laboratory model'}</span>
         {toolEvent && <div className="twin-task-callout"><span aria-hidden="true">Ⅱ</span> {toolEvent.label}</div>}
         {!toolEvent && unmappedEvent && <div className="twin-task-callout"><span aria-hidden="true">◇</span> {unmappedEvent.label}</div>}
       </div>
@@ -379,7 +380,7 @@ export default function Twin({
           <label>Speed <select aria-label="Playback speed" className="twin-select" value={speed} onChange={event => setSpeed(Number(event.target.value))}>
             {[1, 2, 5, 10, 25, 50, 100].map(rate => <option key={rate} value={rate}>{rate}×</option>)}
           </select></label>
-          <button type="button" className="twin-button" disabled={!alert} onClick={() => alert && select(alert)}>Next prompt or error</button>
+          {alert && <button type="button" className="twin-button" onClick={() => select(alert)}>Next alert</button>}
           <span className="twin-time">{formatTime(lineTime)} / {formatTime(duration)}</span>
         </div>
         <label className="twin-seek">
@@ -389,6 +390,8 @@ export default function Twin({
             onChange={event => seek(scale.inverse(Number(event.target.value)))} />
         </label>
         <Caption event={event} live={live} following={following} onFollow={() => { setPlaying(false); setFollowing(true); setSelect(null); actions.current.onSelect?.(null, null); publish(now); }} />
+        {tour && <button className="lab-inspect" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>Timeline &amp; devices <span aria-hidden="true">{inspect ? '−' : '+'}</span></button>}
+        {(!tour || inspect) && <>
         <Lanes events={sequence} overlays={overlaid} value={lineTime} scale={scale}
           selected={event?.id} duration={duration} onSeek={seek} onSelect={select} conflicts={state.conflicts} />
         <div className="twin-options">
@@ -406,7 +409,9 @@ export default function Twin({
         </aside>}
         {overlay && <Deviations events={sequence} forecast={forecast} onSelect={select} />}
         <Details event={event} />
+        </>}
       </>}
+      {(!tour || inspect) && <>
       <div className="twin-statuses" aria-label="Device activity">
         {DEVICES.map(([id, label]) => {
           const status = state.devices[id]?.status ?? 'idle';
@@ -420,6 +425,7 @@ export default function Twin({
         {Object.keys(state.plates).map(id => <button key={id} type="button" className="twin-button"
           aria-pressed={plateId === id} onClick={() => setPlate(plateId === id ? null : id)}><i style={{ background: plateColor(id) }} />{id}</button>)}
       </div>}
+      </>}
       {plateId && <PlateDetails id={plateId} plate={state.plates[plateId]} events={sequence} onSelect={select} onClose={() => setPlate(null)} />}
     </section>
   );

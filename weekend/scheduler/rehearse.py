@@ -1,5 +1,8 @@
 """Five-plate plan using paired rotors. Durations are planning assumptions."""
-from resources import Job, schedule
+if __package__:
+    from .resources import Job, schedule
+else:
+    from resources import Job, schedule
 
 
 def five_plates():

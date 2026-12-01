@@ -62,18 +62,10 @@ function TrustPanel({ trust, bootstrap }) {
   return (
     <div className="workcell-trust">
       <div className="workcell-trust-inner">
-        <div className="workcell-trust-summary">
-          <span className={`workcell-mode${mode === 'SIMULATED' ? ' is-simulation' : ''}`}>
-            <Icon name={mode === 'SIMULATED' ? 'simulated' : 'connected'} />
-            {mode ?? (bootstrap ? 'Mode unverified' : 'Connecting')}
-          </span>
-          {bootstrap?.mode === 'demo' && <span className="workcell-source">Recorded replay</span>}
-          <span className="workcell-device-state"><Icon name={unverified || !devices.length ? 'info' : 'check'} />{deviceStatus}</span>
-        </div>
         <details ref={panel} className="workcell-trust-details" onKeyDown={handleEscape}>
           <summary ref={summary}>
-            <Icon name="shield" />
-            <span>Trust &amp; readiness</span>
+            <i className="mode-dot" aria-hidden="true" />
+            <span>{mode === 'SIMULATED' ? 'Simulation' : mode ?? 'Connecting'}</span>
             <span className="workcell-chevron"><Icon name="chevron" /></span>
           </summary>
           <section aria-labelledby={titleId} className="workcell-trust-card">
@@ -86,7 +78,7 @@ function TrustPanel({ trust, bootstrap }) {
             </div>
             <div className="workcell-trust-grid">
               <section>
-                <h3>Device safe states</h3>
+                <h3>{deviceStatus}</h3>
                 {devices.length > 0 ? (
                   <ul className="workcell-device-list">
                     {devices.map(device => (
@@ -129,7 +121,7 @@ function TrustPanel({ trust, bootstrap }) {
 
 export default function Shell({ surface, onNavigate, bootstrap, trust, status, busy, error, onDismissError, children }) {
   const step = RUN_STATUS[status];
-  const options = [['scientist', 'Scientist console'], ['operator', 'Operator app'], ['experiments', 'Experiments']];
+  const options = [['scientist', 'Plan'], ['lab', 'Lab'], ['operator', 'Operator'], ['experiments', 'History']];
   const mainContent = useRef(null);
 
   function jumpToContent(event) {
@@ -144,7 +136,7 @@ export default function Shell({ surface, onNavigate, bootstrap, trust, status, b
         <div className="workcell-header-inner">
           <div className="workcell-brand">
             <span className="workcell-emblem"><Icon name="workcell" /></span>
-            <div><strong>Workcell Review</strong><span>UniteLabs challenge</span></div>
+            <strong>Workcell</strong>
           </div>
           <nav className="workcell-navigation" aria-label="Workcell views">
             {options.map(([id, label]) => (
@@ -155,15 +147,15 @@ export default function Shell({ surface, onNavigate, bootstrap, trust, status, b
                     onNavigate(id);
                   }
                 }}>
-                <Icon name={id} /><span>{label}</span>
+                <span>{label}</span>
               </a>
             ))}
           </nav>
           <div className="workcell-header-status" aria-live="polite">
             {step && <span className={`workcell-run-status is-${status}`}><Icon name={step[1]} />{step[0]}</span>}
+            <TrustPanel trust={trust} bootstrap={bootstrap} />
           </div>
         </div>
-        <TrustPanel trust={trust} bootstrap={bootstrap} />
       </header>
       <main id="workcell-content" ref={mainContent} tabIndex={-1}
         className={`workcell-content is-${surface}`}>

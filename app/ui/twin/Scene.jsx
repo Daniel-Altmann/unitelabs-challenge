@@ -6,15 +6,17 @@ import {
   scale, stationFor,
 } from './geometry.js';
 
+import { enclosure, fascia, laboratory } from './laboratory.js';
+
 const materials = {
   metal: '#537682',
   dark: '#172d38',
-  shell: '#537f90',
-  trim: '#8bb3bd',
+  shell: '#e2ebec',
+  trim: '#90aeb7',
   arm: '#e8ede7',
   rail: '#81a4ac',
-  orange: '#f6aa6d',
-  bench: '#1b3c46',
+  orange: '#1bb5d6',
+  bench: '#29373c',
 };
 
 function box(size, color, position, options = {}) {
@@ -54,7 +56,7 @@ function makeDevice(station) {
       group.add(box([0.24, 0.02, 0.24], materials.dark, [0, 0.15, 0]));
       break;
     case 'shaker':
-      group.add(box([0.40, 0.14, 0.46], materials.shell, [0, 0.07, 0]));
+      group.add(enclosure([0.40, 0.14, 0.46], [0, 0.07, 0], materials.shell));
       parts.moving = new THREE.Group();
       parts.moving.add(box([0.29, 0.04, 0.28], materials.trim, [0, 0.15, 0]));
       parts.clamp = box([0.29, 0.025, 0.028], materials.orange, [0, 0.195, -0.13]);
@@ -62,13 +64,13 @@ function makeDevice(station) {
       group.add(parts.moving);
       break;
     case 'reader':
-      group.add(box([0.46, 0.43, 0.44], materials.shell, [0, 0.22, -0.35]));
+      group.add(enclosure([0.46, 0.43, 0.44], [0, 0.22, -0.35], materials.shell));
       group.add(box([0.33, 0.12, 0.02], materials.dark, [0, 0.17, -0.12]));
       parts.moving = box([0.29, 0.035, 0.37], materials.trim, [0, 0.151, 0]);
       group.add(parts.moving);
       break;
     case 'incubator':
-      group.add(box([0.57, 0.70, 0.43], materials.shell, [0, 0.35, -0.31]));
+      group.add(enclosure([0.57, 0.70, 0.43], [0, 0.35, -0.31], materials.shell));
       group.add(box([0.28, 0.15, 0.28], materials.metal, [0, 0.075, 0]));
       parts.door = new THREE.Group();
       parts.door.position.set(-0.25, 0.36, -0.078);
@@ -80,7 +82,7 @@ function makeDevice(station) {
       group.add(...parts.slots);
       break;
     default:
-      group.add(box([0.55, 0.22, 0.50], materials.shell, [0, 0.11, -0.17]));
+      group.add(enclosure([0.55, 0.22, 0.50], [0, 0.11, -0.17], materials.shell));
       parts.rotor = new THREE.Group();
       parts.rotor.position.set(0, 0.235, -0.17);
       parts.rotor.add(disc(0.21, 0.025, materials.dark, [0, 0, 0]));
@@ -93,6 +95,23 @@ function makeDevice(station) {
       if (station.device === 'vspin') {
         group.add(box([0.29, 0.14, 0.24], materials.trim, [0, 0.07, 0.08]));
       }
+  }
+  if (station.device === 'incubator') {
+    fascia(parts.door, .40, .15, .023, 'LiCONiC STX110');
+    parts.door.children.at(-1).position.x = .25;
+  } else if (station.device === 'reader') {
+    fascia(group, .39, .33, -.128, 'Infinite 200 PRO');
+  } else if (station.device === 'shaker') {
+    fascia(group, .34, .075, .231, 'BioShake 3000-T');
+  } else if (parts.rotor) {
+    const loader = station.device === 'vspin';
+    if (loader) {
+      group.add(enclosure([.32,.32,.4],[.29,.16,-.04],materials.shell));
+      fascia(group,.27,.23,.162,'Access2');
+      group.children.at(-1).position.x = .29;
+    }
+    fascia(group,.39,.115,.082,loader ? 'Agilent VSpin' : 'Hettich SBS 300');
+    for (const x of [-.12,.12]) parts.rotor.add(box([.13,.045,.11],materials.metal,[x,.036,0]));
   }
   return parts;
 }
@@ -185,8 +204,9 @@ function updateWells(item, readings, map) {
 function create(runtimeHost, onFailure, onHit) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#0d252f');
+  scene.add(laboratory());
   const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
-  camera.position.set(3.1, 5.3, 5.3);
+  camera.position.set(2.7, 3.15, 7.2);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -195,7 +215,7 @@ function create(runtimeHost, onFailure, onHit) {
   runtimeHost.append(renderer.domElement);
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.05, -0.34);
-  controls.enablePan = false;
+  controls.enablePan = true;
   controls.minDistance = 1.35;
   controls.maxDistance = 16;
   controls.maxPolarAngle = Math.PI * 0.49;
@@ -272,6 +292,7 @@ function create(runtimeHost, onFailure, onHit) {
     renderer.domElement.removeEventListener('webglcontextlost', onLost);
     scene.traverse(object => {
       object.geometry?.dispose();
+      object.material?.map?.dispose();
       object.material?.dispose();
     });
     renderer.dispose();
@@ -284,7 +305,7 @@ function setView(runtime, view, station = null) {
   const { controls, camera } = runtime;
   if (view === 'overview') {
     controls.target.set(0, 0.05, -0.34);
-    camera.position.set(3.1, 5.3, 5.3);
+    camera.position.set(2.7, 3.15, 7.2);
   } else if (view === 'top') {
     controls.target.set(0, 0.05, -0.4);
     camera.position.set(0, 8.65, -0.36);
@@ -327,7 +348,7 @@ function instrumentState(item, station, state, selected, focused) {
     }
     case 'hettich':
     case 'vspin':
-      item.door.rotation.x = device.doorOpen ? -1.02 : 0;
+      item.door.rotation.x = device.doorOpen ? 1.02 : 0;
       item.rotor.rotation.y = active && /spin|start/.test(action) ? state.t * 25 : 0;
       break;
     default:

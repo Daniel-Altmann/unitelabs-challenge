@@ -143,7 +143,7 @@ function Protocol({ bootstrap, busy, text, level, setText, setLevel, onPlan, onO
   }
 
   return <>
-    <Heading title="Prepare an experiment" description="Add a protocol and review how it will run on the workcell." headingRef={headingRef} />
+    <Heading title="Prepare an experiment" headingRef={headingRef} />
     <div className="sci-intake">
       <form className="sci-card sci-protocol" onSubmit={event => {
         event.preventDefault();
@@ -159,7 +159,7 @@ function Protocol({ bootstrap, busy, text, level, setText, setLevel, onPlan, onO
           {recognition && <button type="button" className="sci-button sci-secondary" disabled={Boolean(busy)} aria-pressed={listening} onClick={dictate}><Icon name="microphone" /> {listening ? 'Stop dictation' : 'Dictate'}</button>}
           {onImportTimeline && <>
             <input ref={timelineRef} className="sci-visually-hidden" tabIndex={-1} aria-label="Upload timed plan file" type="file" accept=".json,application/json" onChange={importTimeline} />
-            <button type="button" className="sci-button sci-secondary" disabled={Boolean(busy)} onClick={() => timelineRef.current.click()}>Preview timed plan (.json)</button>
+            <button type="button" className="sci-button sci-secondary" disabled={Boolean(busy)} onClick={() => timelineRef.current.click()}>Import timeline</button>
           </>}
         </div>
         {inputError && <p className="sci-input-error" id="sci-input-error" role="alert">{inputError}</p>}
@@ -300,7 +300,7 @@ function Plan({ review, busy, onApprove, onReset, headingRef }) {
     </>}
     {questions.length === 0 && <div className={`sci-approval${review.can_approve ? ' can-approve' : ''}`}>
       {!review.can_approve && <p>{review.approval_reason}</p>}
-      {review.can_approve && <p>{review.mode === 'demo' ? 'Approval starts the recorded replay.' : 'Approval starts the reviewed workflow on the assigned devices.'}</p>}
+      {review.can_approve && <p>{review.mode === 'demo' ? (review.level === 1 ? 'Approval starts the recorded replay.' : 'Approval starts the local timeline simulation.') : 'Approval starts the reviewed workflow on the assigned devices.'}</p>}
       <button type="button" className="sci-button sci-primary" onClick={onApprove} disabled={Boolean(busy) || !review.can_approve}>
         {busy === 'approving' ? 'Starting…' : 'Approve and run'} <Icon name="arrow" />
       </button>
@@ -326,13 +326,13 @@ function Run({ run, review, busy, onReset, onOperator, headingRef }) {
         <h2><Icon name={run.fault ? 'alert' : complete ? 'check' : 'clock'} /> {statusNames[run.status] ?? titleCase(run.status ?? 'starting')}</h2>
         {run.fault ? <><p>{run.fault.cause}</p><p><strong>Safe state</strong> {run.fault.safe_state}. {run.fault.next_action}</p></>
           : run.form ? <p>{run.form.task}</p>
-            : complete ? <p>The run completed without a recorded result.</p>
+            : complete ? <p>{run.simulated_schedule ? 'Simulation complete. All scheduled steps have finished.' : 'The run completed without a recorded result.'}</p>
               : stopped ? <p>The workcell did not return a result.</p> : null}
       </div>
       {operatorNeeded && <button type="button" className="sci-button sci-primary" onClick={onOperator}>Open operator app <Icon name="arrow" /></button>}
     </section>}
     <Preview key={`${run.id}-${terminal}`} events={events} predictedEvents={review?.events} live={!terminal}
-      now={run.now} recorded read={terminal ? read : undefined} initialTime={terminal ? read?.t_end ?? run.now ?? 0 : run.now ?? 0} />
+      now={run.now} recorded={!run.simulated_schedule} read={terminal ? read : undefined} initialTime={terminal ? read?.t_end ?? run.now ?? 0 : run.now ?? 0} />
     <RunRecord record={run.record} events={events} />
   </>;
 }

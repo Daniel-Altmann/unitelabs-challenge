@@ -1,16 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { api } from './api.js';
+import labTour from '../timeline/fixtures/five-plates.json';
 import Shell from './shared/Shell.jsx';
 import Scientist from './scientist/Scientist.jsx';
 import Experiments from './scientist/Experiments.jsx';
 import Operator from './operator/Operator.jsx';
 import './shared/styles.css';
 
+const Twin = lazy(() => import('./twin/Twin.jsx'));
 const TERMINAL = new Set(['completed', 'stopped']);
 const currentSurface = () => {
   const view = window.location.hash.slice(1);
-  return ['operator', 'experiments'].includes(view) ? view : 'scientist';
+  return ['operator', 'experiments', 'lab'].includes(view) ? view : 'scientist';
 };
 const runPath = (id) => `/runs/${encodeURIComponent(id)}`;
 
@@ -164,6 +166,11 @@ function App() {
         <section className="panel app-loading" aria-live="polite">
           <h1>{error ? 'Workcell service is unavailable' : 'Connecting to the workcell'}</h1>
           {error && <button className="button" onClick={() => { setError(''); setRefresh(refresh + 1); }}>Try again</button>}
+        </section>
+      ) : surface === 'lab' ? (
+        <section className="lab-explorer"><h1>Laboratory</h1>
+          <p>Five-plate simulation</p>
+          <Suspense fallback={<p>Loading laboratory…</p>}><Twin events={labTour} tour /></Suspense>
         </section>
       ) : surface === 'experiments' ? (
         <Experiments />

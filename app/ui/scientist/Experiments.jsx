@@ -101,7 +101,7 @@ export default function Experiments() {
 
   return <div className="sci-workspace">
     <header className="sci-heading">
-      <div><h1>Experiments</h1><p>Follow proposals, runs and operator answers recorded by the experiment harness.</p></div>
+      <div><h1>Experiments</h1></div>
     </header>
     {overviewError && <p role="alert">{overviewError}</p>}
     {!overview && !overviewError && <p role="status">Loading experiments…</p>}

@@ -12,7 +12,7 @@ from pathlib import Path
 
 from fastapi import HTTPException
 
-from app.timeline.compiler import actual, timeline_actions
+from app.timeline.compiler import actual, normalize as normalize_events, timeline_actions
 
 from .common import ARCHIVES, ROOT, describe_result, read_json, trust, utc_iso, validate_answer, version
 
@@ -47,7 +47,7 @@ def examples():
         archive = HISTORY if level == 1 else ROOT / "weekend-demo" / ("unseen-rehearsal" if level == 8 else f"level-{level}")
         text = source_protocol(archive) if (archive / "transcript.jsonl").is_file() else protocol_file.read_text()
         label = protocol_file.read_text().splitlines()[0].removeprefix("# ").split(": ", 1)[-1]
-        rows.append({"level": level, "label": label, "protocol": text, "available_in_demo": (archive / "plan.json").is_file()})
+        rows.append({"level": level, "label": label, "protocol": text, "available_in_demo": level in (6, 7) or (archive / "plan.json").is_file()})
     return rows
 
 
@@ -55,6 +55,8 @@ def example_plan(level, protocol):
     example = next((row for row in examples() if row["level"] == level), None)
     if not example or not example["available_in_demo"] or normalize(example["protocol"]) != normalize(protocol):
         raise HTTPException(422, "This recording uses the saved protocol. Choose an available example or use the connected planner.")
+    if level in (6, 7):
+        return {"events": schedule_example(level)}, "Offline schedule"
     directory = HISTORY if level == 1 else ROOT / "weekend-demo" / ("unseen-rehearsal" if level == 8 else f"level-{level}")
     return read_json(directory / "plan.json"), read_json(directory / "usage.json").get("model")
 
@@ -168,6 +170,10 @@ class Replay:
         self.recovered = False
         self.stopped = False
 
+    @property
+    def active(self):
+        return self.position()[2] not in {"completed", "stopped"}
+
     def position(self):
         elapsed = max(0, time.monotonic() - self.anchor)
         if self.stopped:
@@ -267,3 +273,84 @@ class Replay:
             self.recovered = True
             self.advance(now)
         return self.snapshot()
+
+
+def schedule_example(level):
+    """Timeline-only models for the examples without archived compiler plans."""
+    rows = []
+
+    def step(device, action, label, start, duration, **fields):
+        rows.append(dict(device=device, action=action, label=label, t_start=start,
+                         t_end=start + duration, estimated=True, **fields))
+
+    if level == 7:
+        from weekend.scheduler.rehearse import five_plates, schedule
+        jobs = five_plates()
+        spans = schedule(jobs)
+        devices = {"Hettich": "hettich", "STX": "incubator", "VSpin": "vspin"}
+        for job in jobs:
+            start, end = spans[job.name]
+            resource = "arm" if "arm" in job.resources else job.resources[0]
+            step(devices.get(resource, resource), job.name.split()[0].lower(), job.name,
+                 start, end - start, params={"resources": job.resources})
+    else:
+        def move(plate, src, dst, start):
+            step("arm", "transfer", f"Move {plate} to {dst}", start, 10,
+                 plate_id=plate, from_station=src, to_station=dst)
+
+        step("incubator", "initialize", "Initialize incubator", 0, 2)
+        step("vspin", "initialize", "Initialize VSpin", 2, 4)
+        move("P1", "IN_1", "BIOSHAKE", 6)
+        step("hettich", "prewarm", "Warm the rotor", 6, 95)
+        step("shaker", "shake", "Mix P1", 16, 60, plate_id="P1")
+        move("P1", "BIOSHAKE", "HETTICH_POSITION_1", 101)
+        move("CW", "IN_2", "HETTICH_POSITION_2", 111)
+        step("hettich", "spin", "Settle the balanced plate", 121, 150)
+        move("P1", "HETTICH_POSITION_1", "READER", 271)
+        move("CW", "HETTICH_POSITION_2", "VSPIN_BUCKET_2", 299)
+        for i in range(5):
+            start = 281 + i * 300
+            if i:
+                move("P1", "STX_C1_L1", "VSPIN_BUCKET_1", start - 40)
+                step("vspin", "spin", "Quick spin", start - 30, 20)
+                move("P1", "VSPIN_BUCKET_1", "READER", start - 10)
+            step("reader", "read", f"Kinetic read {i + 1}", start, 8, plate_id="P1")
+            move("P1", "READER", "OUT_1" if i == 4 else "STX_C1_L1", start + 8)
+        move("CW", "VSPIN_BUCKET_2", "OUT_2", start + 18)
+    return normalize_events(rows, "predicted")
+
+
+class ScheduleRun:
+    """Play the approved offline timeline without substituting platform evidence."""
+    def __init__(self, run_id, review):
+        self.id = run_id
+        self.events = review["events"]
+        self.end = max(event["t_end"] for event in self.events)
+        self.anchor = time.monotonic()
+        self.record = {
+            "run_id": run_id, "protocol": review["protocol"], "plan": review["plan"],
+            "model": review["model"], "protocol_version": review["protocol_version"],
+            "started_at": utc_iso(time.time()),
+            "provenance": f"Level {review['level']} · Local timeline simulation",
+        }
+
+    @property
+    def elapsed(self):
+        return min(self.end, (time.monotonic() - self.anchor) * SECS_PER_DEMO_SECOND)
+
+    @property
+    def active(self):
+        return self.elapsed < self.end
+
+    def snapshot(self):
+        now = self.elapsed
+        status = "running" if now < self.end else "completed"
+        events = [event if event["t_end"] <= now else
+                  {**event, "t_end": now, "params": {**event["params"], "in_progress": True}}
+                  for event in self.events if event["t_start"] <= now]
+        return {"id": self.id, "mode": "demo", "simulated_schedule": True,
+                "status": status, "now": now, "events": events, "form": None, "fault": None,
+                "result": None, "record": self.record, "trust": trust("demo", status)}
+
+    def submit(self, form_id, data):
+        raise HTTPException(409, "This timeline simulation has no pending form.")
