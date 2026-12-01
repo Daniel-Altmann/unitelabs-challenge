@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wash Check · Workcell Studio</title>
+  <link rel="stylesheet" href="/style.css"><script defer src="/app.js"></script>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><b class="brandmark" aria-hidden="true">W</b>Workcell Studio</a>
+  <nav aria-label="Arbeitsbereiche">
+    <a href="/">3D-Labor</a><a href="/series/">Versuchsreihen</a> <a href="/wash" id="washLink" aria-current="page">Wash Check</a><a href="/wash#run" id="runLink">Laufstatus</a>
+  </nav><span class="team">Team Reagent</span>
+</header>
+<main id="wash">
+  <aside>
+    <p class="eyebrow">LEVEL 1 · SIM-7</p><h1>Wash Check</h1>
+    <p class="intro">Eine gewaschene 96-Well-Platte mischen, messen und auf Rückstände prüfen.</p>
+    <label for="source">Laborprotokoll</label><textarea id="source" rows="7"></textarea>
+    <label class="opt"><input type="checkbox" id="ai"> Freitext mit OpenAI übersetzen</label><small id="aihint"></small>
+    <button id="prepare" class="primary" disabled>Ablauf vorbereiten</button><div id="error" role="alert"></div><div id="settings"></div>
+    <hr><h2>Workcell starten</h2><p id="liveinfo" class="muted"></p><button id="probe">Geräteverbindung prüfen</button><button id="start" disabled>Auf sim-7 starten</button>
+    <p id="startStatus" role="status"></p><a id="resume" hidden href="#run">Laufstatus und Bedienereingaben</a>
+  </aside>
+  <section>
+    <div class="topline"><div><p class="eyebrow">LOKALE VORSCHAU</p><h2>Workcell von oben</h2></div><span class="badge" id="mode">Bereit</span></div>
+    <div class="stage" id="stage"><div class="rail"></div><div class="machine bench"><div class="nest"></div><strong>Plattenablage</strong></div><div class="machine shaker"><div class="nest"></div><strong>BioShake</strong></div><div class="machine reader"><div class="nest"></div><strong>Infinite 200 Pro</strong></div><div class="plate" id="plate" title="96-Well-Platte"></div></div>
+    <div class="control"><button id="play" disabled>Abspielen</button><input id="scrub" aria-label="Arbeitsschritt" type="range" min="0" max="1" value="0" disabled><select id="speed" aria-label="Wiedergabegeschwindigkeit"><option value="1400">1×</option><option value="700">2×</option><option value="350">4×</option></select></div>
+    <p id="now" aria-live="polite">Protokoll vorbereiten, um die Vorschau zu laden.</p>
+    <div id="practiceBox"><button id="practice" disabled>Bedienereingaben lokal üben</button><div id="practiceForm" hidden>
+      <p id="practicePrompt"></p><label id="practiceLabel" for="practiceBarcode" hidden>Übungsbarcode</label>
+      <input id="practiceBarcode" maxlength="256" hidden><button id="practiceNext">Bestätigen</button><button id="practiceEnd">Übung beenden</button>
+    </div><p id="practiceFeedback" role="status"></p></div>
+    <div class="details"><div><h2>Arbeitsschritte</h2><ol id="steps"></ol></div><div><h2>Messvorschau</h2><p class="muted">Synthetische OD-Werte</p><div id="map" aria-label="Messwerte von A1 bis H12"></div><p id="summary"></p></div></div>
+  </section>
+</main>
+<main id="monitor" hidden>
+  <div class="monitor-top"><div><p class="eyebrow">SIM-7 · LAUFSTATUS</p><h1 id="runTitle">Workcell-Lauf</h1></div><button id="refresh" hidden>Status aktualisieren</button></div>
+  <section class="run-card"><h2 id="runState">Lauf suchen</h2><p id="status" role="status"></p><p id="runId" class="mono"></p>
+    <div id="operator"></div><a id="platform" hidden target="_blank" rel="noopener">Laufhistorie auf der Event-Plattform</a>
+  </section>
+  <section class="run-card" id="receipt" hidden><h2>Messergebnis</h2><p id="receiptSummary"></p>
+    <div class="table-wrap" id="liveWells"></div><details id="transfers" hidden><summary>Plattenübergaben</summary><div class="table-wrap" id="liveHistory"></div></details>
+  </section>
+</main>
+</body></html>

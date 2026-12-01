@@ -1,6 +1,6 @@
 # Submission: team-reagent
 
-Work in progress. Completed platform runs are listed below when verified.
+The table reproduces the run IDs recorded by team-reagent on its integration branch. Evidence coverage is described below.
 Times are ISO 8601 in UTC.
 
 Device set: sim-7
@@ -31,7 +31,7 @@ Device set: sim-7
 | 7 | | | |
 | 8 | | | |
 
-Leave a row empty for a level that you do not attempt.
+The Level 1 usage record and transcript come from the original timed agent run. Other timed-run rows are empty because no matching usage record and transcript were available in the team checkout.
 
 ## Your agent
 
@@ -42,6 +42,8 @@ Leave a row empty for a level that you do not attempt.
 
 ## Notes for the judges
 
-The developer rehearsed generated Levels 1–5 using local device doubles. The platform records a completed team run with a level-specific RESULT for each of Levels 1–6. Its operator handoffs used a fresh simulated barcode. The local scheduler is a planning prototype. Timed runs count only after a completed platform run.
+The root contains the team's agent and the canonical Level 1 through Level 5 workflow packages from integration commit 9bde9cba32cfb38f0f1cc019f283cf5811d2ba60. The Level 1 platform log, raw result, transcript and usage record are archived together. For Levels 2 through 7, the team recorded the IDs listed above in its integration branch. Separate platform exports for those runs were unavailable in this checkout. Level 6 and Level 7 package sources and slugs were unavailable, so their slug fields are empty. Level 8 has no recorded platform run in this snapshot.
+
+Workcell Studio, including the English pitch, is preserved at commit e50fa36845919a023e08c2faa65a4e4574e4fa2c in the self-contained [workcell-studio](workcell-studio/) directory. Launch it with `python workcell-studio/webapp/server.py 8743 --open`. Its local Level 4 simulations and benchmarks are documented separately from the canonical platform workflow. [Pitch PDF](workcell-studio/docs/pitch/Workcell-Studio-Pitch.pdf) and [PowerPoint with speaker notes](workcell-studio/docs/pitch/Workcell-Studio-Pitch.pptx).
 
 The scientist console starts with `uv run --env-file .env --project w01-hello-world python weekend/ui.py --level 1 --model gpt-4.1-mini`. For a timed run use `python3 weekend/fresh.py /absolute/path/to/new-clone`. Run the agent, review the plan, then run `uv run --env-file .env weekend/run.py N start` in that clone. A pause is resumed using the operator's actual form response.

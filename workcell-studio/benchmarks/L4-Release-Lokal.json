@@ -1,0 +1,1701 @@
+{
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "harness_sha256": "b6b221f39ec4ede5e39dcf97cdf0e08588e98f0b332754a8436ac29f5807e98a",
+  "sources": {
+    "reference": {
+      "commit": "5022f9e776ebe02fd1fa01e268d560b86af6bfe1",
+      "branch": "",
+      "dirty": false,
+      "externally_supplied_revision": null
+    },
+    "candidate": {
+      "commit": "2b299f8932952256f3a402b4e537772b07113024",
+      "branch": "",
+      "dirty": false,
+      "externally_supplied_revision": null
+    },
+    "previous": {
+      "commit": "59ac3d2317c7a0730c656d3026102b15f9359fd1",
+      "branch": "",
+      "dirty": false,
+      "externally_supplied_revision": null
+    }
+  },
+  "method": "Sequential blocks cycle through every permutation of the checkouts on one interpreter installation. One isolated warmed worker per version/workflow. Batch mean time per awaited workflow call, median and nearest-rank P95 across blocks. Fixture reset, validation, process setup and operator/device wait excluded. Every measured call checked. SDK and physical I/O replaced with the same in-process fixture. No HTTP, SQLite or live timing.",
+  "device_set_source": "environment",
+  "level1_replay": {
+    "file": "result.json",
+    "sha256": "50c9d009504abee861ebff9d5218acc1f4848ae9336b5786add33f7026b8fd6d"
+  },
+  "workflows": [
+    {
+      "name": "Hello World",
+      "sources": {
+        "reference": {
+          "entry": "w01-hello-world/src/w01_hello_world/workflow.py:hello_world",
+          "workflow_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "workflow_text_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "source_tree_sha256": "39fedc66d1bdcf7249cd11818fb6b4e7f82489a3eaf22c909a3b74de80bacaf7"
+        },
+        "candidate": {
+          "entry": "w01-hello-world/src/w01_hello_world/workflow.py:hello_world",
+          "workflow_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "workflow_text_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "source_tree_sha256": "e1b8b097b89a1cef9397c0b72f787c62f79a816423656d706c8b14abea31659c"
+        },
+        "previous": {
+          "entry": "w01-hello-world/src/w01_hello_world/workflow.py:hello_world",
+          "workflow_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "workflow_text_sha256": "008fd517717d7dc2dd60e2d8c712c721394e840af8b6bb1317b3e9e935504dd1",
+          "source_tree_sha256": "9d05f42a463c23db305ef28e7f37c008099a24ffaf6596e33371089372fe3c35"
+        }
+      },
+      "repetitions": 72,
+      "batch": 2000,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [
+        {
+          "reference": 0.36335,
+          "candidate": 0.48305000000000003,
+          "previous": 0.46545
+        },
+        {
+          "reference": 0.42569999999999997,
+          "previous": 0.35805000000000003,
+          "candidate": 0.4605
+        },
+        {
+          "candidate": 0.3487,
+          "reference": 0.4725,
+          "previous": 0.37060000000000004
+        },
+        {
+          "candidate": 0.4708,
+          "previous": 0.37239999999999995,
+          "reference": 0.35035000000000005
+        },
+        {
+          "previous": 0.43589999999999995,
+          "reference": 0.3457,
+          "candidate": 0.56325
+        },
+        {
+          "previous": 0.41725,
+          "candidate": 0.38615,
+          "reference": 0.4798
+        },
+        {
+          "reference": 0.37075,
+          "candidate": 0.34914999999999996,
+          "previous": 0.3544
+        },
+        {
+          "reference": 0.429,
+          "previous": 0.37089999999999995,
+          "candidate": 0.3478
+        },
+        {
+          "candidate": 0.465,
+          "reference": 0.5342,
+          "previous": 0.38495
+        },
+        {
+          "candidate": 0.3451,
+          "previous": 0.4043,
+          "reference": 0.36075
+        },
+        {
+          "previous": 0.42835,
+          "reference": 0.37410000000000004,
+          "candidate": 0.5670499999999999
+        },
+        {
+          "previous": 0.35864999999999997,
+          "candidate": 0.34635000000000005,
+          "reference": 0.3584
+        },
+        {
+          "reference": 0.47635,
+          "candidate": 0.5932999999999999,
+          "previous": 0.36835
+        },
+        {
+          "reference": 0.40725,
+          "previous": 0.60135,
+          "candidate": 0.38730000000000003
+        },
+        {
+          "candidate": 0.36175,
+          "reference": 0.35775,
+          "previous": 0.3534
+        },
+        {
+          "candidate": 0.36725,
+          "previous": 0.3439,
+          "reference": 0.3505
+        },
+        {
+          "previous": 0.43625,
+          "reference": 0.3466,
+          "candidate": 0.41045
+        },
+        {
+          "previous": 0.37045,
+          "candidate": 0.34105,
+          "reference": 0.35745
+        },
+        {
+          "reference": 0.3417,
+          "candidate": 0.35414999999999996,
+          "previous": 0.42295
+        },
+        {
+          "reference": 0.36525,
+          "previous": 0.3401,
+          "candidate": 0.4692
+        },
+        {
+          "candidate": 0.542,
+          "reference": 0.3509,
+          "previous": 0.48575
+        },
+        {
+          "candidate": 0.5106,
+          "previous": 0.34525,
+          "reference": 0.3625
+        },
+        {
+          "previous": 0.5350499999999999,
+          "reference": 0.44845,
+          "candidate": 0.4032
+        },
+        {
+          "previous": 0.41285000000000005,
+          "candidate": 0.41960000000000003,
+          "reference": 0.42869999999999997
+        },
+        {
+          "reference": 0.4496,
+          "candidate": 0.39675,
+          "previous": 0.42555
+        },
+        {
+          "reference": 0.4772,
+          "previous": 0.36415,
+          "candidate": 0.35014999999999996
+        },
+        {
+          "candidate": 0.3718,
+          "reference": 0.4214,
+          "previous": 0.366
+        },
+        {
+          "candidate": 0.4749,
+          "previous": 0.34445,
+          "reference": 0.3449
+        },
+        {
+          "previous": 0.55835,
+          "reference": 0.35025,
+          "candidate": 0.50625
+        },
+        {
+          "previous": 0.4239,
+          "candidate": 0.42625,
+          "reference": 0.3471
+        },
+        {
+          "reference": 0.39325,
+          "candidate": 0.3446,
+          "previous": 0.5119
+        },
+        {
+          "reference": 0.34835000000000005,
+          "previous": 0.4967,
+          "candidate": 0.34995
+        },
+        {
+          "candidate": 0.3876,
+          "reference": 0.50815,
+          "previous": 0.35314999999999996
+        },
+        {
+          "candidate": 0.48685,
+          "previous": 0.47014999999999996,
+          "reference": 0.355
+        },
+        {
+          "previous": 0.34855,
+          "reference": 0.41664999999999996,
+          "candidate": 0.3525
+        },
+        {
+          "previous": 0.3448,
+          "candidate": 0.5008,
+          "reference": 0.34705
+        },
+        {
+          "reference": 0.3433,
+          "candidate": 0.46785000000000004,
+          "previous": 0.3453
+        },
+        {
+          "reference": 0.3585,
+          "previous": 0.41214999999999996,
+          "candidate": 0.42805
+        },
+        {
+          "candidate": 0.40255,
+          "reference": 0.414,
+          "previous": 0.49119999999999997
+        },
+        {
+          "candidate": 0.39385000000000003,
+          "previous": 0.38235,
+          "reference": 0.3557
+        },
+        {
+          "previous": 0.46085000000000004,
+          "reference": 0.5757000000000001,
+          "candidate": 0.46805
+        },
+        {
+          "previous": 0.51315,
+          "candidate": 0.34385000000000004,
+          "reference": 0.59685
+        },
+        {
+          "reference": 0.4737,
+          "candidate": 0.42725,
+          "previous": 0.574
+        },
+        {
+          "reference": 0.5968,
+          "previous": 0.67955,
+          "candidate": 0.48575
+        },
+        {
+          "candidate": 0.65455,
+          "reference": 0.3546,
+          "previous": 0.37460000000000004
+        },
+        {
+          "candidate": 0.48410000000000003,
+          "previous": 0.39280000000000004,
+          "reference": 0.49825
+        },
+        {
+          "previous": 0.3445,
+          "reference": 0.3449,
+          "candidate": 0.34875
+        },
+        {
+          "previous": 0.44830000000000003,
+          "candidate": 0.34275,
+          "reference": 0.42310000000000003
+        },
+        {
+          "reference": 0.5174500000000001,
+          "candidate": 0.3469,
+          "previous": 0.44994999999999996
+        },
+        {
+          "reference": 0.4622,
+          "previous": 0.34785000000000005,
+          "candidate": 0.43
+        },
+        {
+          "candidate": 0.34475,
+          "reference": 0.40225,
+          "previous": 0.4875
+        },
+        {
+          "candidate": 0.45344999999999996,
+          "previous": 0.34155,
+          "reference": 0.4168
+        },
+        {
+          "previous": 0.4215,
+          "reference": 0.4304,
+          "candidate": 0.46445
+        },
+        {
+          "previous": 0.38015,
+          "candidate": 0.41564999999999996,
+          "reference": 0.35745
+        },
+        {
+          "reference": 0.3492,
+          "candidate": 0.3738,
+          "previous": 0.3474
+        },
+        {
+          "reference": 0.35075,
+          "previous": 0.4884,
+          "candidate": 0.46275
+        },
+        {
+          "candidate": 0.34385000000000004,
+          "reference": 0.4794,
+          "previous": 0.34555
+        },
+        {
+          "candidate": 0.3579,
+          "previous": 0.34014999999999995,
+          "reference": 0.44155
+        },
+        {
+          "previous": 0.35285,
+          "reference": 0.4945,
+          "candidate": 0.42310000000000003
+        },
+        {
+          "previous": 0.4781,
+          "candidate": 0.4052,
+          "reference": 0.3551
+        },
+        {
+          "reference": 0.34255,
+          "candidate": 0.34764999999999996,
+          "previous": 0.4029
+        },
+        {
+          "reference": 0.3536,
+          "previous": 0.34605,
+          "candidate": 0.47405
+        },
+        {
+          "candidate": 0.35635,
+          "reference": 0.35695,
+          "previous": 0.34545
+        },
+        {
+          "candidate": 0.34505,
+          "previous": 0.37315,
+          "reference": 0.35145
+        },
+        {
+          "previous": 0.3545,
+          "reference": 0.40025,
+          "candidate": 0.34285000000000004
+        },
+        {
+          "previous": 0.36135,
+          "candidate": 0.43435,
+          "reference": 0.39615
+        },
+        {
+          "reference": 0.3387,
+          "candidate": 0.3426,
+          "previous": 0.4703
+        },
+        {
+          "reference": 0.43895,
+          "previous": 0.34525,
+          "candidate": 0.35955000000000004
+        },
+        {
+          "candidate": 0.34814999999999996,
+          "reference": 0.3553,
+          "previous": 0.48495
+        },
+        {
+          "candidate": 0.34255,
+          "previous": 0.46545,
+          "reference": 0.442
+        },
+        {
+          "previous": 0.6057,
+          "reference": 0.34485000000000005,
+          "candidate": 0.3479
+        },
+        {
+          "previous": 0.43585,
+          "candidate": 0.564,
+          "reference": 0.34364999999999996
+        }
+      ],
+      "workflow_text_identical": true,
+      "correctness": {
+        "reference": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          }
+        },
+        "candidate": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          }
+        },
+        "previous": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          }
+        }
+      },
+      "status": "passed",
+      "summary": {
+        "reference": {
+          "median_us": 0.368,
+          "p95_us": 0.5342,
+          "verified_calls": 144000
+        },
+        "candidate": {
+          "median_us": 0.39965,
+          "p95_us": 0.564,
+          "verified_calls": 144000
+        },
+        "previous": {
+          "median_us": 0.388875,
+          "p95_us": 0.574,
+          "verified_calls": 144000
+        }
+      },
+      "candidate_vs": {
+        "reference": {
+          "candidate_faster_blocks": 36,
+          "median_paired_difference_us": 0.0004999999999999727,
+          "median_paired_reduction_percent": -0.14560869902903084
+        },
+        "previous": {
+          "candidate_faster_blocks": 33,
+          "median_paired_difference_us": 0.0050250000000000294,
+          "median_paired_reduction_percent": -1.39800123234139
+        }
+      }
+    },
+    {
+      "name": "Level 1",
+      "sources": {
+        "reference": {
+          "entry": "w02-photometry/src/w02_photometry/workflow.py:photometry_flow",
+          "workflow_sha256": "fa73eaaad690328aad522ebee1b69f5741ef93551ac44f5d68ec740646c1df46",
+          "workflow_text_sha256": "fa73eaaad690328aad522ebee1b69f5741ef93551ac44f5d68ec740646c1df46",
+          "source_tree_sha256": "ef95f36f98c8673ed01756e7169da3970d1b6921861e6dafafb69f29c50b1f01"
+        },
+        "candidate": {
+          "entry": "w02-wash-check/src/w02_wash_check/workflow.py:wash_check_flow",
+          "workflow_sha256": "4096ce52f3afaacc9dc248705083fc500a94825cd1e87e54ac657d01e2b82839",
+          "workflow_text_sha256": "4096ce52f3afaacc9dc248705083fc500a94825cd1e87e54ac657d01e2b82839",
+          "source_tree_sha256": "a89d18948caf6c36538aa0bb73c599483f06c683fd4b806e908030a74544c7c2"
+        },
+        "previous": {
+          "entry": "w02-wash-check/src/w02_wash_check/workflow.py:wash_check_flow",
+          "workflow_sha256": "4096ce52f3afaacc9dc248705083fc500a94825cd1e87e54ac657d01e2b82839",
+          "workflow_text_sha256": "4096ce52f3afaacc9dc248705083fc500a94825cd1e87e54ac657d01e2b82839",
+          "source_tree_sha256": "78b353b102818ab9220a3a741828466407ad6e3af5f226085e65070f89267113"
+        }
+      },
+      "repetitions": 72,
+      "batch": 10,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [
+        {
+          "reference": 2507.57,
+          "candidate": 2580.72,
+          "previous": 3137.1
+        },
+        {
+          "reference": 2363.96,
+          "previous": 2259.51,
+          "candidate": 1912.25
+        },
+        {
+          "candidate": 1983.78,
+          "reference": 2210.3,
+          "previous": 2207.88
+        },
+        {
+          "candidate": 2717.09,
+          "previous": 2613.17,
+          "reference": 2635.57
+        },
+        {
+          "previous": 2519.09,
+          "reference": 2465.4,
+          "candidate": 2165.79
+        },
+        {
+          "previous": 2173.95,
+          "candidate": 2421.01,
+          "reference": 3261.87
+        },
+        {
+          "reference": 3469.37,
+          "candidate": 2386.12,
+          "previous": 2029.24
+        },
+        {
+          "reference": 2219.39,
+          "previous": 2452.0,
+          "candidate": 2581.29
+        },
+        {
+          "candidate": 2094.84,
+          "reference": 2617.46,
+          "previous": 2377.42
+        },
+        {
+          "candidate": 2346.5,
+          "previous": 2513.11,
+          "reference": 3088.27
+        },
+        {
+          "previous": 2786.61,
+          "reference": 2281.35,
+          "candidate": 1977.21
+        },
+        {
+          "previous": 2733.53,
+          "candidate": 2760.53,
+          "reference": 2497.81
+        },
+        {
+          "reference": 2318.82,
+          "candidate": 2119.17,
+          "previous": 2428.32
+        },
+        {
+          "reference": 2086.69,
+          "previous": 1891.79,
+          "candidate": 2033.51
+        },
+        {
+          "candidate": 2570.52,
+          "reference": 2472.01,
+          "previous": 2085.32
+        },
+        {
+          "candidate": 2660.29,
+          "previous": 2659.38,
+          "reference": 2293.97
+        },
+        {
+          "previous": 2708.56,
+          "reference": 2887.21,
+          "candidate": 2327.54
+        },
+        {
+          "previous": 2387.47,
+          "candidate": 2337.85,
+          "reference": 2567.4
+        },
+        {
+          "reference": 3771.25,
+          "candidate": 2315.32,
+          "previous": 2945.73
+        },
+        {
+          "reference": 3366.61,
+          "previous": 2990.85,
+          "candidate": 3425.45
+        },
+        {
+          "candidate": 3528.79,
+          "reference": 3306.54,
+          "previous": 3110.11
+        },
+        {
+          "candidate": 2671.83,
+          "previous": 2461.01,
+          "reference": 2692.41
+        },
+        {
+          "previous": 3091.55,
+          "reference": 3135.33,
+          "candidate": 2882.43
+        },
+        {
+          "previous": 2941.92,
+          "candidate": 2881.56,
+          "reference": 3236.0
+        },
+        {
+          "reference": 3559.74,
+          "candidate": 2819.22,
+          "previous": 2796.12
+        },
+        {
+          "reference": 4580.38,
+          "previous": 2551.91,
+          "candidate": 3712.64
+        },
+        {
+          "candidate": 3865.7,
+          "reference": 5224.97,
+          "previous": 3393.37
+        },
+        {
+          "candidate": 4247.98,
+          "previous": 3120.24,
+          "reference": 4707.61
+        },
+        {
+          "previous": 3941.22,
+          "reference": 4531.45,
+          "candidate": 4712.63
+        },
+        {
+          "previous": 3499.26,
+          "candidate": 4614.13,
+          "reference": 4875.65
+        },
+        {
+          "reference": 4856.06,
+          "candidate": 5134.37,
+          "previous": 4393.72
+        },
+        {
+          "reference": 4382.62,
+          "previous": 4809.64,
+          "candidate": 4557.43
+        },
+        {
+          "candidate": 4532.28,
+          "reference": 4965.86,
+          "previous": 4913.66
+        },
+        {
+          "candidate": 4527.79,
+          "previous": 4168.92,
+          "reference": 4844.27
+        },
+        {
+          "previous": 4542.23,
+          "reference": 4275.39,
+          "candidate": 4907.55
+        },
+        {
+          "previous": 4361.35,
+          "candidate": 4340.46,
+          "reference": 4536.75
+        },
+        {
+          "reference": 4541.84,
+          "candidate": 4172.36,
+          "previous": 4746.63
+        },
+        {
+          "reference": 4766.32,
+          "previous": 3958.15,
+          "candidate": 3991.66
+        },
+        {
+          "candidate": 4018.15,
+          "reference": 4736.74,
+          "previous": 4389.85
+        },
+        {
+          "candidate": 4423.63,
+          "previous": 4544.85,
+          "reference": 4195.42
+        },
+        {
+          "previous": 4457.95,
+          "reference": 4885.55,
+          "candidate": 4739.98
+        },
+        {
+          "previous": 4527.24,
+          "candidate": 4202.32,
+          "reference": 5046.05
+        },
+        {
+          "reference": 4834.93,
+          "candidate": 3960.22,
+          "previous": 3756.92
+        },
+        {
+          "reference": 4914.0,
+          "previous": 3342.21,
+          "candidate": 3339.41
+        },
+        {
+          "candidate": 3329.07,
+          "reference": 3875.02,
+          "previous": 3469.82
+        },
+        {
+          "candidate": 3146.64,
+          "previous": 3001.56,
+          "reference": 3579.82
+        },
+        {
+          "previous": 3727.22,
+          "reference": 4084.24,
+          "candidate": 4317.17
+        },
+        {
+          "previous": 3731.16,
+          "candidate": 4618.83,
+          "reference": 4311.07
+        },
+        {
+          "reference": 4299.8,
+          "candidate": 4194.43,
+          "previous": 4197.8
+        },
+        {
+          "reference": 4671.54,
+          "previous": 4020.33,
+          "candidate": 4234.7
+        },
+        {
+          "candidate": 4451.52,
+          "reference": 4458.99,
+          "previous": 4466.96
+        },
+        {
+          "candidate": 4449.9,
+          "previous": 4017.35,
+          "reference": 5627.41
+        },
+        {
+          "previous": 4504.78,
+          "reference": 5074.12,
+          "candidate": 4930.88
+        },
+        {
+          "previous": 4561.23,
+          "candidate": 3878.63,
+          "reference": 4575.01
+        },
+        {
+          "reference": 4398.8,
+          "candidate": 4118.43,
+          "previous": 4519.31
+        },
+        {
+          "reference": 4309.69,
+          "previous": 4040.87,
+          "candidate": 4568.15
+        },
+        {
+          "candidate": 4185.15,
+          "reference": 3383.9,
+          "previous": 3395.39
+        },
+        {
+          "candidate": 3403.14,
+          "previous": 2978.89,
+          "reference": 3592.64
+        },
+        {
+          "previous": 5332.98,
+          "reference": 4403.6,
+          "candidate": 4458.21
+        },
+        {
+          "previous": 4659.76,
+          "candidate": 4614.25,
+          "reference": 4365.95
+        },
+        {
+          "reference": 3973.99,
+          "candidate": 4835.5,
+          "previous": 4437.13
+        },
+        {
+          "reference": 4820.55,
+          "previous": 4299.58,
+          "candidate": 4291.49
+        },
+        {
+          "candidate": 4991.14,
+          "reference": 4599.1,
+          "previous": 3863.28
+        },
+        {
+          "candidate": 4080.94,
+          "previous": 3701.43,
+          "reference": 4199.84
+        },
+        {
+          "previous": 3714.63,
+          "reference": 3825.82,
+          "candidate": 3484.81
+        },
+        {
+          "previous": 3955.43,
+          "candidate": 9576.23,
+          "reference": 8745.26
+        },
+        {
+          "reference": 6460.39,
+          "candidate": 6020.25,
+          "previous": 6421.83
+        },
+        {
+          "reference": 4329.12,
+          "previous": 3704.39,
+          "candidate": 4653.13
+        },
+        {
+          "candidate": 5415.43,
+          "reference": 5923.44,
+          "previous": 7674.55
+        },
+        {
+          "candidate": 10600.71,
+          "previous": 11509.56,
+          "reference": 8254.57
+        },
+        {
+          "previous": 8493.0,
+          "reference": 7552.54,
+          "candidate": 5407.63
+        },
+        {
+          "previous": 4601.81,
+          "candidate": 4702.98,
+          "reference": 3438.41
+        }
+      ],
+      "workflow_text_identical": false,
+      "correctness": {
+        "reference": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          },
+          "level1": {
+            "complete_result_matches": true,
+            "all_at_threshold_passes": true,
+            "barcode": "SIM7-169A88A7FB70",
+            "wells": 96,
+            "above_threshold": 40,
+            "mean": 0.0040750706375378394,
+            "passed": false
+          }
+        },
+        "candidate": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          },
+          "level1": {
+            "complete_result_matches": true,
+            "all_at_threshold_passes": true,
+            "barcode": "SIM7-169A88A7FB70",
+            "wells": 96,
+            "above_threshold": 40,
+            "mean": 0.0040750706375378394,
+            "passed": false
+          }
+        },
+        "previous": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 0,
+            "sdk.list_teach_points": 0,
+            "arm.joint_movement_controller.move_to_with_rail": 0,
+            "progress_messages": 0
+          },
+          "level1": {
+            "complete_result_matches": true,
+            "all_at_threshold_passes": true,
+            "barcode": "SIM7-169A88A7FB70",
+            "wells": 96,
+            "above_threshold": 40,
+            "mean": 0.0040750706375378394,
+            "passed": false
+          }
+        }
+      },
+      "status": "passed",
+      "summary": {
+        "reference": {
+          "median_us": 4287.595,
+          "p95_us": 6460.39,
+          "verified_calls": 720
+        },
+        "candidate": {
+          "median_us": 4049.545,
+          "p95_us": 5415.43,
+          "verified_calls": 720
+        },
+        "previous": {
+          "median_us": 3709.51,
+          "p95_us": 6421.83,
+          "verified_calls": 720
+        }
+      },
+      "candidate_vs": {
+        "reference": {
+          "candidate_faster_blocks": 47,
+          "median_paired_difference_us": -228.0350000000002,
+          "median_paired_reduction_percent": 6.453431523347584
+        },
+        "previous": {
+          "candidate_faster_blocks": 34,
+          "median_paired_difference_us": 25.049999999999955,
+          "median_paired_reduction_percent": -0.8363762165029109
+        }
+      }
+    },
+    {
+      "name": "Level 2",
+      "sources": {
+        "reference": {
+          "entry": "w03-photometry/src/w03_photometry/workflow.py:photometry_flow",
+          "workflow_sha256": "d80885cad1416a8e3193f6c136c2f147bd2ceff5283655a34fa38ec638ccafa7",
+          "workflow_text_sha256": "d80885cad1416a8e3193f6c136c2f147bd2ceff5283655a34fa38ec638ccafa7",
+          "source_tree_sha256": "7971244d1fde69ca887e8a825268519ea242783e6f8a4e2d13ee4e24cc43ee25"
+        }
+      },
+      "repetitions": 72,
+      "batch": null,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [],
+      "status": "absent",
+      "missing_from": [
+        "candidate",
+        "previous"
+      ]
+    },
+    {
+      "name": "Level 3",
+      "sources": {
+        "reference": {
+          "entry": "w04-photometry/src/w04_photometry/workflow.py:photometry_flow",
+          "workflow_sha256": "1d3a224b96da7093c523114624b8d6746bfd4a96cbc73f83a6d3c38dcbf47526",
+          "workflow_text_sha256": "1d3a224b96da7093c523114624b8d6746bfd4a96cbc73f83a6d3c38dcbf47526",
+          "source_tree_sha256": "424a5da05f127817828e5b111dd34d16693101e3925dc40746a8bce214ecfa48"
+        }
+      },
+      "repetitions": 72,
+      "batch": null,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [],
+      "status": "absent",
+      "missing_from": [
+        "candidate",
+        "previous"
+      ]
+    },
+    {
+      "name": "Level 4",
+      "sources": {
+        "reference": {
+          "entry": "w05-photometry/src/w05_photometry/workflow.py:photometry_flow",
+          "workflow_sha256": "0c2a423eb9bc1776a593641dd7b56777e58bb64a6fe473cf097bbd4821624a25",
+          "workflow_text_sha256": "0c2a423eb9bc1776a593641dd7b56777e58bb64a6fe473cf097bbd4821624a25",
+          "source_tree_sha256": "8846a98b0efe913e59e8fc9bcb2dee3cee29a7aa069071cc048abcd406351bfa"
+        },
+        "candidate": {
+          "entry": "w04-lights-out/src/w04_lights_out/workflow.py:lights_out_flow",
+          "workflow_sha256": "8b53981df857cbc914d882f85164db0e83764060ccf4427bc19b8138296b368b",
+          "workflow_text_sha256": "8b53981df857cbc914d882f85164db0e83764060ccf4427bc19b8138296b368b",
+          "source_tree_sha256": "3d5b9c2eb4013940ee0587120727eba3205ad4367b18f3549f5edf04a95d4130"
+        },
+        "previous": {
+          "entry": "w04-lights-out/src/w04_lights_out/workflow.py:lights_out_flow",
+          "workflow_sha256": "d65ccdc1ca14265cc6334958bc98ad0fa1f162389ab107af19f64a5eeec36c38",
+          "workflow_text_sha256": "d65ccdc1ca14265cc6334958bc98ad0fa1f162389ab107af19f64a5eeec36c38",
+          "source_tree_sha256": "95ef6c8c619b4810a182c0c06c48d1f781c0328cbc2f74362325d989a5aaa4c9"
+        }
+      },
+      "repetitions": 72,
+      "batch": 3,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [
+        {
+          "reference": 22647.166666666668,
+          "candidate": 12362.366666666667,
+          "previous": 32782.4
+        },
+        {
+          "reference": 21731.56666666667,
+          "previous": 29776.466666666667,
+          "candidate": 14967.8
+        },
+        {
+          "candidate": 14804.933333333334,
+          "reference": 26391.833333333332,
+          "previous": 28586.766666666666
+        },
+        {
+          "candidate": 9929.666666666666,
+          "previous": 24434.333333333332,
+          "reference": 20632.166666666668
+        },
+        {
+          "previous": 21774.833333333332,
+          "reference": 19490.4,
+          "candidate": 12212.233333333334
+        },
+        {
+          "previous": 27404.4,
+          "candidate": 11627.833333333334,
+          "reference": 21955.033333333333
+        },
+        {
+          "reference": 16714.533333333333,
+          "candidate": 11560.0,
+          "previous": 25331.1
+        },
+        {
+          "reference": 23349.4,
+          "previous": 12563.966666666665,
+          "candidate": 5737.066666666667
+        },
+        {
+          "candidate": 5293.433333333333,
+          "reference": 10973.4,
+          "previous": 14536.433333333334
+        },
+        {
+          "candidate": 4422.4,
+          "previous": 10553.933333333334,
+          "reference": 11834.266666666666
+        },
+        {
+          "previous": 13511.5,
+          "reference": 16202.766666666666,
+          "candidate": 6215.0
+        },
+        {
+          "previous": 11257.8,
+          "candidate": 6463.333333333333,
+          "reference": 17681.333333333332
+        },
+        {
+          "reference": 17079.9,
+          "candidate": 7948.833333333333,
+          "previous": 12845.466666666665
+        },
+        {
+          "reference": 15267.766666666666,
+          "previous": 13727.133333333333,
+          "candidate": 8421.233333333334
+        },
+        {
+          "candidate": 9564.6,
+          "reference": 14996.2,
+          "previous": 12076.5
+        },
+        {
+          "candidate": 9618.466666666665,
+          "previous": 15967.966666666665,
+          "reference": 17948.4
+        },
+        {
+          "previous": 17639.166666666668,
+          "reference": 14605.833333333334,
+          "candidate": 10361.133333333333
+        },
+        {
+          "previous": 19606.033333333333,
+          "candidate": 8692.966666666665,
+          "reference": 16408.9
+        },
+        {
+          "reference": 16659.133333333335,
+          "candidate": 9368.4,
+          "previous": 19782.8
+        },
+        {
+          "reference": 15462.3,
+          "previous": 19479.36666666667,
+          "candidate": 8863.833333333334
+        },
+        {
+          "candidate": 7824.633333333333,
+          "reference": 17197.3,
+          "previous": 18562.43333333333
+        },
+        {
+          "candidate": 8930.766666666666,
+          "previous": 17569.166666666668,
+          "reference": 16190.566666666666
+        },
+        {
+          "previous": 18129.533333333333,
+          "reference": 15890.266666666666,
+          "candidate": 8262.766666666666
+        },
+        {
+          "previous": 16455.4,
+          "candidate": 8904.266666666666,
+          "reference": 14720.333333333334
+        },
+        {
+          "reference": 15429.266666666666,
+          "candidate": 8649.566666666666,
+          "previous": 15249.6
+        },
+        {
+          "reference": 17085.333333333332,
+          "previous": 17625.666666666668,
+          "candidate": 9386.133333333333
+        },
+        {
+          "candidate": 8306.9,
+          "reference": 19043.7,
+          "previous": 20560.833333333332
+        },
+        {
+          "candidate": 9521.166666666666,
+          "previous": 17965.8,
+          "reference": 16438.033333333333
+        },
+        {
+          "previous": 22322.0,
+          "reference": 16066.4,
+          "candidate": 7783.933333333333
+        },
+        {
+          "previous": 21783.766666666666,
+          "candidate": 8805.033333333335,
+          "reference": 16717.766666666666
+        },
+        {
+          "reference": 15804.933333333334,
+          "candidate": 7797.366666666667,
+          "previous": 15184.133333333333
+        },
+        {
+          "reference": 14658.133333333333,
+          "previous": 14562.266666666666,
+          "candidate": 9396.7
+        },
+        {
+          "candidate": 6866.9,
+          "reference": 17609.666666666668,
+          "previous": 19408.56666666667
+        },
+        {
+          "candidate": 7350.5,
+          "previous": 13925.633333333333,
+          "reference": 14785.9
+        },
+        {
+          "previous": 17921.466666666667,
+          "reference": 15488.533333333335,
+          "candidate": 7264.1
+        },
+        {
+          "previous": 16140.066666666666,
+          "candidate": 10955.733333333334,
+          "reference": 17197.6
+        },
+        {
+          "reference": 20285.533333333333,
+          "candidate": 10730.433333333334,
+          "previous": 24728.13333333333
+        },
+        {
+          "reference": 17267.333333333332,
+          "previous": 17986.56666666667,
+          "candidate": 8448.033333333335
+        },
+        {
+          "candidate": 8803.866666666667,
+          "reference": 18164.43333333333,
+          "previous": 20243.36666666667
+        },
+        {
+          "candidate": 8769.333333333334,
+          "previous": 21359.13333333333,
+          "reference": 17720.033333333333
+        },
+        {
+          "previous": 20097.666666666668,
+          "reference": 17608.4,
+          "candidate": 10265.666666666666
+        },
+        {
+          "previous": 20472.43333333333,
+          "candidate": 10902.666666666666,
+          "reference": 22669.666666666668
+        },
+        {
+          "reference": 18743.5,
+          "candidate": 9544.7,
+          "previous": 22544.766666666666
+        },
+        {
+          "reference": 21932.733333333334,
+          "previous": 21693.43333333333,
+          "candidate": 11335.733333333334
+        },
+        {
+          "candidate": 12026.266666666666,
+          "reference": 23664.5,
+          "previous": 22250.966666666667
+        },
+        {
+          "candidate": 9627.333333333334,
+          "previous": 18171.1,
+          "reference": 14535.966666666665
+        },
+        {
+          "previous": 16713.733333333334,
+          "reference": 15394.6,
+          "candidate": 7727.533333333333
+        },
+        {
+          "previous": 18116.06666666667,
+          "candidate": 8093.466666666667,
+          "reference": 15436.4
+        },
+        {
+          "reference": 14938.466666666665,
+          "candidate": 7189.666666666667,
+          "previous": 17951.233333333334
+        },
+        {
+          "reference": 14082.366666666667,
+          "previous": 14750.633333333333,
+          "candidate": 5705.433333333333
+        },
+        {
+          "candidate": 5857.733333333333,
+          "reference": 9859.633333333333,
+          "previous": 13395.1
+        },
+        {
+          "candidate": 6738.0,
+          "previous": 12484.7,
+          "reference": 11284.1
+        },
+        {
+          "previous": 14186.5,
+          "reference": 14773.433333333334,
+          "candidate": 8351.433333333332
+        },
+        {
+          "previous": 14851.733333333334,
+          "candidate": 7009.966666666667,
+          "reference": 11388.566666666666
+        },
+        {
+          "reference": 14874.1,
+          "candidate": 7704.166666666667,
+          "previous": 17742.466666666667
+        },
+        {
+          "reference": 15981.233333333334,
+          "previous": 17091.033333333333,
+          "candidate": 7180.2
+        },
+        {
+          "candidate": 9747.633333333333,
+          "reference": 15413.966666666665,
+          "previous": 16080.7
+        },
+        {
+          "candidate": 9021.9,
+          "previous": 22258.533333333333,
+          "reference": 17434.43333333333
+        },
+        {
+          "previous": 17620.36666666667,
+          "reference": 15566.0,
+          "candidate": 9200.8
+        },
+        {
+          "previous": 26562.6,
+          "candidate": 13277.2,
+          "reference": 27220.8
+        },
+        {
+          "reference": 28275.43333333333,
+          "candidate": 16678.033333333333,
+          "previous": 40280.4
+        },
+        {
+          "reference": 34365.2,
+          "previous": 32969.933333333334,
+          "candidate": 16198.166666666666
+        },
+        {
+          "candidate": 15057.166666666666,
+          "reference": 27568.4,
+          "previous": 36126.066666666666
+        },
+        {
+          "candidate": 15773.7,
+          "previous": 26564.7,
+          "reference": 24326.7
+        },
+        {
+          "previous": 33669.63333333334,
+          "reference": 26968.06666666667,
+          "candidate": 7807.666666666667
+        },
+        {
+          "previous": 12860.7,
+          "candidate": 7525.833333333333,
+          "reference": 15816.366666666667
+        },
+        {
+          "reference": 15994.166666666666,
+          "candidate": 8578.466666666665,
+          "previous": 18821.06666666667
+        },
+        {
+          "reference": 16466.166666666664,
+          "previous": 14367.833333333334,
+          "candidate": 10806.366666666667
+        },
+        {
+          "candidate": 8579.733333333334,
+          "reference": 11854.1,
+          "previous": 15183.8
+        },
+        {
+          "candidate": 7011.833333333333,
+          "previous": 12164.433333333334,
+          "reference": 14938.766666666666
+        },
+        {
+          "previous": 17917.5,
+          "reference": 11762.133333333333,
+          "candidate": 8222.633333333333
+        },
+        {
+          "previous": 13789.133333333333,
+          "candidate": 10653.6,
+          "reference": 14759.0
+        }
+      ],
+      "workflow_text_identical": false,
+      "correctness": {
+        "reference": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 7,
+            "sdk.list_teach_points": 1,
+            "arm.joint_movement_controller.move_to_with_rail": 84,
+            "progress_messages": 0
+          }
+        },
+        "candidate": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 1,
+            "sdk.list_teach_points": 1,
+            "arm.joint_movement_controller.move_to_with_rail": 84,
+            "progress_messages": 36
+          }
+        },
+        "previous": {
+          "ready": true,
+          "warm_call_counts": {
+            "sdk.list_devices": 1,
+            "sdk.list_teach_points": 1,
+            "arm.joint_movement_controller.move_to_with_rail": 84,
+            "progress_messages": 36
+          }
+        }
+      },
+      "status": "passed",
+      "summary": {
+        "reference": {
+          "median_us": 16423.466666666667,
+          "p95_us": 27220.8,
+          "verified_calls": 216
+        },
+        "candidate": {
+          "median_us": 8804.45,
+          "p95_us": 15057.166666666666,
+          "verified_calls": 216
+        },
+        "previous": {
+          "median_us": 17958.516666666666,
+          "p95_us": 32969.933333333334,
+          "verified_calls": 216
+        }
+      },
+      "candidate_vs": {
+        "reference": {
+          "candidate_faster_blocks": 72,
+          "median_paired_difference_us": -7732.366666666667,
+          "median_paired_reduction_percent": 47.070493362399105
+        },
+        "previous": {
+          "candidate_faster_blocks": 72,
+          "median_paired_difference_us": -9632.316666666666,
+          "median_paired_reduction_percent": 52.722028617306734
+        }
+      }
+    },
+    {
+      "name": "Level 5",
+      "sources": {
+        "reference": {
+          "entry": "w06-photometry/src/w06_photometry/workflow.py:photometry_flow",
+          "workflow_sha256": "205f98cf2e419dc8c828a13bcca2e7670e6c2b3dca77dc5157af888104d9cd3a",
+          "workflow_text_sha256": "205f98cf2e419dc8c828a13bcca2e7670e6c2b3dca77dc5157af888104d9cd3a",
+          "source_tree_sha256": "8338c51d4d8d0f2ae1adfe4360d2bc9784a9f1c966673d7152544f356922f076"
+        }
+      },
+      "repetitions": 72,
+      "batch": null,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [],
+      "status": "absent",
+      "missing_from": [
+        "candidate",
+        "previous"
+      ]
+    },
+    {
+      "name": "Wash Check Demo",
+      "sources": {
+        "reference": {
+          "entry": "w09-wash-check/src/w09_wash_check/workflow.py:photometry_flow",
+          "workflow_sha256": "69f585ee922a9206f568d779294eb8891e0cf40607b7225d2f0f12dc2a43809a",
+          "workflow_text_sha256": "69f585ee922a9206f568d779294eb8891e0cf40607b7225d2f0f12dc2a43809a",
+          "source_tree_sha256": "bdbfd61b178c1b76494e9e29d7c4ce5b57ae30386129df673cd7d97a2a2e1aa5"
+        }
+      },
+      "repetitions": 72,
+      "batch": null,
+      "order": [
+        [
+          "reference",
+          "candidate",
+          "previous"
+        ],
+        [
+          "reference",
+          "previous",
+          "candidate"
+        ],
+        [
+          "candidate",
+          "reference",
+          "previous"
+        ],
+        [
+          "candidate",
+          "previous",
+          "reference"
+        ],
+        [
+          "previous",
+          "reference",
+          "candidate"
+        ],
+        [
+          "previous",
+          "candidate",
+          "reference"
+        ]
+      ],
+      "samples": [],
+      "status": "absent",
+      "missing_from": [
+        "candidate",
+        "previous"
+      ]
+    }
+  ]
+}
