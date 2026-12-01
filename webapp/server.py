@@ -5,9 +5,11 @@ import secrets
 import socket
 import subprocess
 import sys
+import webbrowser
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from threading import Event, Thread
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
@@ -48,7 +50,11 @@ class App(BaseHTTPRequestHandler):
         static = {"/":("index.html","text/html; charset=utf-8"),"/app.js":("app.js","text/javascript; charset=utf-8"),"/style.css":("style.css","text/css; charset=utf-8")}
         if path in static:
             if path=="/":
-                return self.send(200,(HERE/"cell.html").read_bytes(),"text/html; charset=utf-8")
+                self.send(200,(HERE/"cell.html").read_bytes(),"text/html; charset=utf-8")
+                page_loaded = getattr(self.server, "page_loaded", None)
+                if page_loaded is not None:
+                    page_loaded.set()
+                return
             file,mime=static[path]
             return self.send(200,(HERE/file).read_bytes(),mime)
         if path in ("/wash","/cell.css","/cell.js"):
@@ -116,9 +122,52 @@ class App(BaseHTTPRequestHandler):
             self.send(500,{"error":"Lokale Verarbeitung fehlgeschlagen."})
 
 
+def request_windows_browser(url):
+    browsers = (
+        ("Microsoft/Edge/Application/msedge.exe", "--new-window"),
+        ("Google/Chrome/Application/chrome.exe", "--new-window"),
+        ("Mozilla Firefox/firefox.exe", "-new-window"),
+    )
+    for folder in ("ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"):
+        base = os.environ.get(folder)
+        if not base:
+            continue
+        for relative_path, window_flag in browsers:
+            executable = Path(base) / relative_path
+            if executable.is_file():
+                try:
+                    subprocess.Popen([str(executable), window_flag, url])
+                    return True
+                except OSError:
+                    continue
+    return False
+
+
+def open_studio_window(url, page_loaded=None):
+    def check_request():
+        print("Browserstart angefordert.", flush=True)
+        if page_loaded is None:
+            return True
+        if page_loaded.wait(5):
+            print("Die Studio-Startseite wurde abgerufen.", flush=True)
+            return True
+        return False
+
+    try:
+        requested = webbrowser.open_new(url)
+    except (OSError, webbrowser.Error):
+        requested = False
+    if requested and check_request():
+        return True
+    if sys.platform == "win32" and request_windows_browser(url) and check_request():
+        return True
+
+    print(f"Bitte diese Adresse im Browser öffnen: {url}", flush=True)
+    return False
+
+
 if __name__=="__main__":
     import argparse
-    import webbrowser
     parser = argparse.ArgumentParser()
     parser.add_argument("port", nargs="?", type=int, default=8743)
     parser.add_argument("--open", action="store_true")
@@ -142,8 +191,8 @@ if __name__=="__main__":
             running = {}
         if running.get("api_version") == API_VERSION:
             print(f"Workcell Studio läuft bereits: {address}", flush=True)
-            if args.open:
-                webbrowser.open(address)
+            if args.open and not open_studio_window(address) and sys.stdin.isatty():
+                input("Nach dem Kopieren der Adresse die Eingabetaste drücken. ")
             sys.exit(0)
         print(f"Port {port} ist belegt oder nicht verfügbar. Studio startet auf einem freien Port.",flush=True)
         listener = StudioServer(("127.0.0.1",0),App)
@@ -151,5 +200,6 @@ if __name__=="__main__":
         url = f"http://127.0.0.1:{server.server_port}"
         print(f"Workcell Studio: {url}", flush=True)
         if args.open:
-            webbrowser.open(url)
+            server.page_loaded = Event()
+            Thread(target=open_studio_window, args=(url, server.page_loaded), daemon=True).start()
         server.serve_forever()
