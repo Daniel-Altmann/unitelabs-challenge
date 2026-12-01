@@ -8,6 +8,8 @@ Your code and your agent work against an API. The UniteLabs SDK (Python) connect
 and deploys and runs your workflows there. The devices are simulated connectors on that platform. Nothing
 runs on a device on your laptop. The same address in a browser shows the platform's web app with your runs.
 
+- The event page (setup, client secret, team sign-up, schedule):
+  [unitelabs.notion.site](https://unitelabs.notion.site/Next-Experiment-Hackathon-UniteLabs-Challenge-42703b686b5f80939f7fed4f16bb6c06)
 - The challenge, the story, and the 8 levels: [CHALLENGE.md](CHALLENGE.md)
 - The protocols: [challenges/](challenges/)
 - How you are judged, and what you hand over: [JUDGING.md](JUDGING.md)
@@ -22,7 +24,7 @@ runs on a device on your laptop. The same address in a browser shows the platfor
 - [uv](https://docs.astral.sh/uv/). uv installs Python 3.12 or later if you do not have it. The UniteLabs
   packages come from a public package index: you need no token.
 - Your coding tools and your agent
-- After team matching: your device set (`sim-1` to `sim-10`). The client secret is on the event page. OpenAI
+- After team matching: your device set, from the team sign-up sheet. The client secret is on the event page. OpenAI
   hands out a key to each participant at team matching. Ask an organizer if you have no key.
 
 ## Set up
