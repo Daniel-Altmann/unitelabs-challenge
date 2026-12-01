@@ -1,0 +1,1 @@
+Offline rehearsal passed: 96 wells, operator handback, empty carrier retracted.

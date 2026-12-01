@@ -1,0 +1,19 @@
+{
+  "questions": [],
+  "mix": {
+    "rpm": 500,
+    "seconds": 60
+  },
+  "nm": 492,
+  "threshold": null,
+  "wells": "full",
+  "transport": "arm",
+  "robot": {
+    "sample_in": "IN_1",
+    "counter_in": "IN_2",
+    "sample_out": "OUT_1",
+    "counter_out": "OUT_2",
+    "rpm": 1500,
+    "seconds": 60
+  }
+}

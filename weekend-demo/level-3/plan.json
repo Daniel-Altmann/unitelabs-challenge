@@ -1,0 +1,18 @@
+{
+  "questions": [],
+  "mix": {
+    "rpm": 600,
+    "seconds": 60
+  },
+  "nm": 492,
+  "threshold": null,
+  "wells": "full",
+  "transport": "operator",
+  "calibration": {
+    "delay_s": 120,
+    "agreement_pct": 5,
+    "standard_increment": 10,
+    "cv_limit": 20,
+    "layout": "paired_8_standards_30_samples"
+  }
+}

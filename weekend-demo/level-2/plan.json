@@ -1,0 +1,22 @@
+{
+  "questions": [],
+  "mix": {
+    "rpm": 800,
+    "seconds": 120
+  },
+  "nm": 492,
+  "threshold": null,
+  "wells": "full",
+  "transport": "operator",
+  "spin": {
+    "rcf": 1000,
+    "rpm": 2930,
+    "seconds": 120,
+    "ramp": 9,
+    "brake": 9,
+    "cutoff": 50,
+    "attempts": 3,
+    "tolerance_g": 2,
+    "time_at_speed": true
+  }
+}

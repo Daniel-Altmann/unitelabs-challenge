@@ -1,0 +1,11 @@
+{
+  "questions": [],
+  "mix": {
+    "rpm": 650,
+    "seconds": 35
+  },
+  "nm": 492,
+  "threshold": 0.012,
+  "wells": "full",
+  "transport": "operator"
+}

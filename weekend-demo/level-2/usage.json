@@ -1,0 +1,16 @@
+{
+  "level": 2,
+  "model": "gpt-4.1-mini",
+  "openai_key_owner": "Maximilian Kalk",
+  "started": "2026-12-01T10:41:02Z",
+  "timed_run_id": null,
+  "requests": [
+    {
+      "at": "2026-12-01T10:41:02Z",
+      "input_tokens": 1724,
+      "cached_input_tokens": 0,
+      "output_tokens": 80,
+      "reasoning_tokens": 0
+    }
+  ]
+}
