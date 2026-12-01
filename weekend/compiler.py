@@ -1,0 +1,92 @@
+"""Generate SDK phases only from validated plan values."""
+import json
+import math
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def validate(plan):
+    fields = {"questions", "mix", "nm", "threshold", "wells", "transport"}
+    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}):
+        raise ValueError("Invalid plan fields")
+    if plan["questions"] != []:
+        raise ValueError(f"Scientist clarification required: {plan['questions']}")
+    if (plan["nm"], plan["wells"], plan["transport"]) != (492, "full", "operator"):
+        raise ValueError("Only manual full-plate 492 nm reads are supported")
+    mix = plan["mix"]
+    if mix is not None:
+        if not isinstance(mix, dict) or set(mix) != {"rpm", "seconds"}:
+            raise ValueError("Mix needs rpm and seconds")
+        for key, low, high in (("rpm", 100, 2500), ("seconds", 1, 999999)):
+            if type(mix[key]) != int or not low <= mix[key] <= high:
+                raise ValueError(f"Invalid mix {key}")
+    if "spin" in plan:
+        spin = plan["spin"]
+        limits = dict(rcf=(1, 4615), rpm=(50, 6300), seconds=(1, 59999), ramp=(9, 9),
+                      brake=(9, 9), cutoff=(50, 50), attempts=(1, 3))
+        if not isinstance(spin, dict) or set(spin) != set(limits) | {"time_at_speed", "tolerance_g"}:
+            raise ValueError("Incomplete spin settings")
+        if spin["time_at_speed"] is not True:
+            raise ValueError("Runtime must be counted at speed")
+        for key, (low, high) in limits.items():
+            if type(spin[key]) is not int or not low <= spin[key] <= high:
+                raise ValueError(f"Invalid spin {key}")
+        tolerance = spin["tolerance_g"]
+        if type(tolerance) not in (int, float) or not 0 < tolerance <= 2:
+            raise ValueError("Invalid balance tolerance")
+        if abs(1.118e-6 * 104 * spin["rpm"] ** 2 / spin["rcf"] - 1) > 0.02:
+            raise ValueError("Rotor speed and force disagree")
+    limit = plan["threshold"]
+    if limit is not None and (type(limit) not in (int, float) or not math.isfinite(limit)):
+        raise ValueError("Invalid OD threshold")
+
+
+def generate(plan, level, root=ROOT):
+    validate(plan)
+    if type(level) != int or not 1 <= level <= 8:
+        raise ValueError("Invalid event level")
+    slug = f"w{level + 1:02}-photometry"
+    pkg = slug.replace("-", "_")
+    destination = root / slug
+    with TemporaryDirectory(dir=root) as temp:
+        stage = Path(temp) / slug
+        src = stage / "src" / pkg
+        src.mkdir(parents=True)
+        project = (ROOT / "w01-hello-world/pyproject.toml").read_text()
+        project = project.replace("w01-hello-world", slug).replace("w01_hello_world", pkg)
+        project = project.replace('display_name = "Hello World"', f'display_name = "Level {level}"')
+        project = project.replace("workflow.py:hello_world", "workflow.py:photometry_flow")
+        (stage / "pyproject.toml").write_text(project)
+        (stage / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
+        (src / "__init__.py").write_text('"""Generated photometry workflow."""\n')
+        (src / "__main__.py").write_text("import asyncio\nfrom .workflow import photometry_flow\n\ndef main():\n    asyncio.run(photometry_flow())\n")
+        phase = (ROOT / "weekend/phase.py.in").read_text()
+        (src / "phase_01_measure.py").write_text(phase)
+        mix = plan["mix"]
+        mixing = f"    await phase_mix({mix['rpm']}, {mix['seconds']})\n" if mix else ""
+        spin_import = ""
+        stages = mixing
+        if "spin" in plan:
+            (src / "phase_02_spin.py").write_text((ROOT / "weekend/spin.py.in").read_text())
+            spin_import = "from .phase_02_spin import phase_spin"
+            stages += f'    balance = await phase_spin("L{level}", {plan["spin"]!r})\n'
+            stages += "    if balance is None:\n        return\n"
+            stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, False, balance)'
+        else:
+            stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, {bool(mix)})'
+        code = f'''from unitelabs.sdk import workflow
+from .phase_01_measure import phase_mix, phase_measure
+
+{spin_import}
+
+@workflow(name="Level {level}")
+async def photometry_flow() -> None:
+{stages}
+'''
+        (src / "workflow.py").write_text(code)
+        if destination.exists():
+            raise FileExistsError(f"Existing workflow at {destination}")
+        stage.rename(destination)
+    return destination

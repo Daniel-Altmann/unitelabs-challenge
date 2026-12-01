@@ -1,0 +1,13 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lab 4 · Weekend runs</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122d33;background:#f3f6f5;font:1rem/1.5 "Inter",system-ui,sans-serif}header{background:#12373c;color:white;padding:1rem max(5vw,1rem);letter-spacing:.03em}main{max-width:980px;margin:3rem auto;padding:0 1rem}h1{font-size:clamp(2rem,5vw,3.8rem);line-height:1.04;letter-spacing:-.05em}section{background:white;border:1px solid #c9d6d3;border-radius:12px;padding:1.4rem;margin:1.3rem 0}textarea{width:100%;padding:.9rem;font:inherit;border:1px solid #78918d;border-radius:6px;margin:.6rem 0}button{background:#17625b;color:white;border:0;border-radius:6px;padding:.7rem 1rem;font:inherit;cursor:pointer}button:disabled{opacity:.5}#reject{background:#526668}pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:.95rem}output{display:block;color:#175d55}label{font-weight:600}li{margin:.5rem 0}
+</style><header>Lab 4 &nbsp; / &nbsp; Weekend workcell</header><main><h1>Review a plate protocol</h1><section><label for="protocol">Scientist’s protocol</label><textarea id="protocol" rows="8" placeholder="Describe the plate, treatment, measurement and result you need."></textarea><button id="submit">Generate plan</button></section>
+<section id="review" hidden><h2>Workflow preview</h2><ol id="steps"></ol><pre id="settings"></pre><button id="approve">Approve and generate SDK workflow</button> <button id="reject">Reject plan</button></section><output id="message" aria-live="polite"></output></main>
+<script>
+const el=id=>document.getElementById(id);let token=null;
+async function send(action,body){let r=await fetch('/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});let j=await r.json();if(!r.ok)throw Error(j.error);return j}
+async function act(button,fn){button.disabled=true;try{await fn()}catch(e){el('message').textContent=e.message}finally{button.disabled=false}}
+el('submit').onclick=()=>act(el('submit'),async()=>{el('review').hidden=true;token=null;el('message').textContent='Reading protocol…';let r=await send('plan',{protocol:el('protocol').value});token=r.token;el('steps').replaceChildren(...r.steps.map(s=>{let li=document.createElement('li');li.textContent=s;return li}));el('settings').textContent=JSON.stringify(r.plan,null,2);el('review').hidden=false;el('message').textContent='Review the settings before approval.'});
+el('protocol').oninput=()=>{token=null;el('review').hidden=true};
+for(let action of ['approve','reject'])el(action).onclick=()=>act(el(action),async()=>{let r=await send(action,{token});el('review').hidden=true;el('message').textContent=r.message});
+</script></html>

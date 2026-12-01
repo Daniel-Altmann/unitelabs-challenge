@@ -228,3 +228,6 @@ shared/src/shared/_event.py
 # Written by @workflow at run time
 */context.json
 context.json
+
+# Local product drafts and pending timing records.
+.weekend-runs/

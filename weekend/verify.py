@@ -1,0 +1,185 @@
+"""Execute the generated workflow and SDK steps against strict offline devices."""
+import asyncio
+import importlib
+import json
+import os
+import sys
+from contextlib import ExitStack
+from pathlib import Path
+from unittest.mock import patch
+from types import SimpleNamespace
+
+from compiler import validate
+
+
+class Bench:
+    def __init__(self):
+        self.extended = self.clamped = False
+        self.location = "bench"
+        self.results = []
+        self.moves = []
+        self.rotor = {}
+        self.door = self.acknowledged = False
+        self.settings = {}
+        self.weighings = 0
+
+    async def secure(self):
+        assert self.location == "shaker" and not self.clamped
+        self.clamped = True
+
+    async def release(self):
+        assert self.clamped
+        self.clamped = False
+
+    async def start_for_time(self, **settings):
+        assert self.clamped and settings["acceleration"] == 5
+        self.moves.append((settings["speed"], settings["duration"]))
+
+    async def extend(self):
+        assert not self.extended
+        self.extended = True
+
+    async def retract(self):
+        assert self.extended
+        self.extended = False
+
+    async def read_absorbance(self, **settings):
+        assert self.location == "reader" and not self.extended
+        assert settings["wavelength"] == 492
+        return {"WellIds": settings["wells"], "Absorbances": [index / 1000 for index in range(96)]}
+
+    async def open(self):
+        assert not self.door
+        self.door = True
+
+    async def close(self):
+        assert self.door
+        self.door = False
+
+    async def move_to(self, position, fast):
+        assert not self.door
+        self.position = position
+
+    async def get_config(self):
+        return {"Radius": 104}
+
+    async def update(self, **settings):
+        assert settings["time_at_speed"] and settings["rcf_mode"] and not self.door
+        self.settings = settings
+
+    async def start(self):
+        assert not self.door and self.rotor == {1: "sample", 2: "counterweight"} and self.settings
+        if not self.acknowledged:
+            raise RuntimeError("MaxCyclesPassedError")
+
+    async def acknowledge_max_cycles(self):
+        assert not self.acknowledged
+        self.acknowledged = True
+
+    def warning(self, message):
+        pass
+
+    async def confirm(self, message):
+        if "BioShake" in message:
+            assert self.location == "bench"
+            self.location = "shaker"
+        elif "rotor position" in message:
+            assert self.door and self.position not in self.rotor
+            self.rotor[self.position] = "sample" if self.position == 1 else "counterweight"
+        elif "from position" in message:
+            assert self.door
+            del self.rotor[self.position]
+            self.location = "bench"
+        elif "spun sample" in message:
+            assert self.extended and not self.rotor
+            self.location = "reader"
+        else:
+            assert self.extended and self.location == "reader"
+            self.location = "operator"
+
+    async def form(self, message, form, **kwargs):
+        if "counterweight_g" in form.model_fields:
+            self.weighings += 1
+            kwargs = {"barcode": "offline-plate"} if "barcode" in form.model_fields else {}
+            return form(sample_plate_g=98, counterweight_g=90 if self.weighings == 1 or self.never_balanced else 98, **kwargs)
+        assert self.extended and not self.clamped and self.location in {"bench", "shaker"}
+        self.location = "reader"
+        return form(barcode="offline-plate")
+
+    def info(self, message):
+        assert message.startswith("RESULT ")
+        self.results.append(json.loads(message[7:]))
+
+
+async def verify(workflow, never_balanced=False):
+    from shared.steps.photometry import _helpers, _steps
+    import shared.devices as devices
+
+    plan = json.loads((workflow / "plan.json").read_text())
+    validate(plan)
+    sys.path.insert(0, str(workflow / "src"))
+    package = workflow.name.replace("-", "_")
+    phases = importlib.import_module(package + ".phase_01_measure")
+    flow = importlib.import_module(package + ".workflow")
+    bench = Bench()
+    bench.never_balanced = never_balanced
+    inventory = [(model + " - Sim 10", [model]) for model in ("Infinite 200 Pro", "BioShake 3000-T elm", "SBS 300 Robotic")]
+
+    class Client:
+        async def get_service(self, name):
+            assert name in {row[1][0] for row in inventory}
+            if name == "Infinite 200 Pro":
+                return SimpleNamespace(carrier_controller=bench, measurement_controller=bench)
+            if name == "SBS 300 Robotic":
+                return SimpleNamespace(door_controller=bench, rotor_movement_controller=bench,
+                                       centrifuge_controller=bench, error_controller=bench)
+            return SimpleNamespace(shaker_controller=bench, clamp_controller=bench)
+
+        async def close(self):
+            pass
+
+    with ExitStack() as stack:
+        stack.enter_context(patch.dict(os.environ, DEVICE_SET="sim-10"))
+        stack.enter_context(patch.object(devices, "platform_devices", return_value=inventory))
+        stack.enter_context(patch.object(_helpers, "Client", Client))
+        for name in ("extend_carrier", "retract_carrier", "mix_plate", "read_plate"):
+            stack.enter_context(patch.object(phases, name, getattr(_steps, name).fn))
+        for name in ("phase_mix", "phase_measure"):
+            stack.enter_context(patch.object(flow, name, getattr(phases, name).fn))
+        for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
+            stack.enter_context(patch.object(phases, name, value))
+        if "spin" in plan:
+            from shared.steps.hettich import _steps as rotor_steps
+            spin = importlib.import_module(package + ".phase_02_spin")
+            for name in ("close_door", "present_position", "spin_pair"):
+                stack.enter_context(patch.object(spin, name, getattr(rotor_steps, name).fn))
+            stack.enter_context(patch.object(flow, "phase_spin", spin.phase_spin.fn))
+            for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
+                stack.enter_context(patch.object(spin, name, value))
+            stack.enter_context(patch.object(rotor_steps, "get_logger", lambda: bench))
+        await flow.photometry_flow.fn()
+    if "spin" in plan:
+        result = bench.results[0]
+        if never_balanced or plan["spin"]["attempts"] == 1:
+            assert result["spin"] is None and not result["readings"] and not bench.settings and not bench.rotor
+            assert bench.weighings == plan["spin"]["attempts"] and not bench.door
+            print("Offline rehearsal passed: unbalanced pair stopped before spinning.")
+            return
+        assert result["spin"]["max_cycles_acknowledged"] and bench.weighings == 2 and not bench.door and not bench.rotor
+    assert bench.location == "operator" and not bench.extended and not bench.clamped
+    assert len(bench.results) == 1
+    result = bench.results[0]
+    assert result["plate"] == "offline-plate" and result["mean"] == 0.0475
+    assert len(result["readings"]) == 96
+    if plan["threshold"] is not None:
+        above = [k for k, v in result["readings"].items() if v > plan["threshold"]]
+        assert result["above_threshold"] == above and result["passed"] == (not above)
+    assert bench.moves == ([(plan["mix"]["rpm"], plan["mix"]["seconds"])] if plan["mix"] else [])
+    print("Offline rehearsal passed: 96 wells, operator handback, empty carrier retracted.")
+
+
+if __name__ == "__main__":
+    workflow = Path(sys.argv[1]).resolve()
+    asyncio.run(verify(workflow))
+    if "spin" in json.loads((workflow / "plan.json").read_text()):
+        asyncio.run(verify(workflow, never_balanced=True))
