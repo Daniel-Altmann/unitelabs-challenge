@@ -41,7 +41,8 @@ runs on a device on your laptop. The same address in a browser shows the platfor
    The others clone the team's repository. To get a later fix from the organizers: `git pull event main`.
 
 2. Create `.env`: `cp .env.example .env`. It already has the address of the event platform's API
-   (`BASE_URL`), the login (`AUTH_URL`), and `CLIENT_ID`. Add `CLIENT_SECRET` from the event page,
+   (`BASE_URL`), the login (`AUTH_URL`, the address of the login's discovery document; the realm's
+   `.../protocol/openid-connect` address also works), and `CLIENT_ID`. Add `CLIENT_SECRET` from the event page,
    your `TEAM_NAME`, your `DEVICE_SET` from the organizers (`sim-1` to `sim-10`), and your `OPENAI_API_KEY`.
    Do not commit it (`.gitignore` excludes it).
 3. Install the example workflow and run it locally:
@@ -99,7 +100,7 @@ your agent, how to add a workflow, a phase, and a step.
 | Run a workflow locally | `uv run --env-file "$PWD/.env" --directory <workflow> workflow` |
 | Deploy a workflow | `uv run scripts/deploy.py <slug>` |
 | Start a run on the platform and follow it | `uv run scripts/run.py start <slug> --follow` |
-| Resume a run that waits for an operator | `uv run scripts/run.py resume <run-id> [--data '{"field": value}']` |
+| Resume a run that waits for an operator, and follow it again | `uv run scripts/run.py resume <run-id> [--data '{"field": value}'] --follow` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
 | Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |
 | Make `usage.json` from a Codex CLI session log | `uv run scripts/codex_usage.py <log> --level N --owner <name> --timed-run-id <id> --out timed-runs/level-N/usage.json` |

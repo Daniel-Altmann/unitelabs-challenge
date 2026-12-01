@@ -137,7 +137,7 @@ next-experiment-hackathon-2026/
 ├── w01-hello-world/                   # workflow application
 │   ├── pyproject.toml
 │   └── src/w01_hello_world/
-│       ├── __init__.py                # docstring stub (package marker)
+│       ├── __init__.py                # package marker (w01 also reads its version)
 │       ├── __main__.py                # `main()` for `uv run workflow`
 │       └── workflow.py                # the @workflow lives here
 └── w02-<your-workflow>/               # a workflow with phases (you add it)
@@ -269,11 +269,13 @@ shared/src/shared/steps/{component}/
    - Set `[project.scripts] workflow = "<pkg>.__main__:main"` (snake-case package name).
    - Set `[tool.unitelabs.workflow]` with `display_name`, `entrypoint`
      (`workflow.py:<flow_function>`), and `tags`.
-   - Set `[[tool.uv.index]]` for the UniteLabs GitLab packages registry,
+   - Set `[[tool.uv.index]]` for the UniteLabs package index (public, no token needed; copy it from w01),
      and `[tool.uv.sources]` mapping `shared = { path = "../shared", editable = true }`
      plus each `unitelabs-* = { index = "unitelabs" }`.
 3. Inside, create `src/<pkg>/`:
-   - `__init__.py` — docstring stub (package marker).
+   - `__init__.py` — a docstring (package marker). Copy w01's if you like.
+   - `tests/` — optional: copy `w01-hello-world/tests/`, and run them with
+     `uv run --directory <wf> --extra test pytest -c ../pytest.ini tests`.
    - `__main__.py` — `main()` that does `asyncio.run(<flow>())`.
    - `workflow.py` — the `@workflow` function.
    - `phase_{NN}_{name}.py` — one per phase.

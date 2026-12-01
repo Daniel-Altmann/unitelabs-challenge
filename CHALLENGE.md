@@ -97,7 +97,9 @@ that a prompt asks for counts as done. It fills the fields that the protocol nam
 
 The judge reads your prompts and scores them (see [JUDGING.md](JUDGING.md)).
 
-When you test, you are the operator: `uv run scripts/run.py resume <run-id> [--data '{...}']`.
+When you test, you are the operator: `uv run scripts/run.py resume <run-id> [--data '{...}'] --follow`. A plain
+confirmation (`operator_confirm`) needs no `--data`: `resume` sends its yes/no field `confirmed` as true. `follow`
+stops with exit code 3 when the run waits for an operator. That is normal, not an error.
 
 ### The result
 
@@ -125,7 +127,7 @@ Each protocol gives the fields. Compute every value from the data that the devic
 |---|---|
 | Deploy a workflow | `uv run scripts/deploy.py <slug>` |
 | Start a run and follow it | `uv run scripts/run.py start <slug> --follow` |
-| Act as the operator: resume a paused run | `uv run scripts/run.py resume <run-id> [--data '{"field": value}']` |
+| Act as the operator: resume a paused run and follow it | `uv run scripts/run.py resume <run-id> [--data '{"field": value}'] --follow` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
 | See the state of a run | `uv run scripts/run.py status <run-id>` |
 | Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |

@@ -53,7 +53,7 @@ Connector `tecan-infinite-200` 0.2.0. Features: `measurement_controller`, `carri
 | Command | Parameters | Returns |
 |---|---|---|
 | `carrier_controller.extend()`, `retract()` | none | nothing |
-| `measurement_controller.read_absorbance(...)` | `wavelength` (nm), `reference_wavelength` (0 for none), `bandwidth` (nm), `flashes`, `settle_time` (ms), `plate_layout` (`"96"`), `wells` (list such as `["A1", "A2"]`) | dict with `Wavelength`, `Bandwidth`, `WellIds`, `Absorbances` (a list in the order of `WellIds`) |
+| `measurement_controller.read_absorbance(...)` | `wavelength` (nm), `reference_wavelength` (0 for none), `bandwidth` (nm), `flashes`, `settle_time` (ms), `plate_layout` (`"96"`), `wells` (the list of wells to read, such as `["A1", "A2"]`; give all 96 names for a full plate) | dict with `Wavelength`, `Bandwidth`, `WellIds`, `Absorbances` (a list in the order of `WellIds`) |
 
 Rules and simulation:
 

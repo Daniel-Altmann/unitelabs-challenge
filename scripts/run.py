@@ -13,7 +13,7 @@ as with scripts/deploy.py.
 
     uv run scripts/run.py start <slug> [--param key=value ...] [--follow]
     uv run scripts/run.py follow <run-id>
-    uv run scripts/run.py resume <run-id> [--data '{"field": value}']
+    uv run scripts/run.py resume <run-id> [--data '{"field": value}'] [--follow]
     uv run scripts/run.py status <run-id>
     uv run scripts/run.py logs <run-id>
 
@@ -21,7 +21,9 @@ as with scripts/deploy.py.
 for an operator, `follow` prints the operator instruction and the input fields, then stops
 with exit code 3. Do what the instruction says (in the simulation: nothing), then run
 `resume`. `--data` gives the values of the input fields as a JSON object. `resume` sends
-them to the phase that waits.
+them to the phase that waits. Yes/no fields that `--data` leaves out are sent as true
+(except `completed`), so a plain confirmation (`operator_confirm`) needs no `--data`.
+`resume --follow` follows the run again until it ends or waits for the next answer.
 
 Exit codes: 0 the run completed, 1 the run failed or was cancelled, 2 usage error,
 3 the run waits for an operator.
@@ -214,6 +216,7 @@ def main() -> int:
     r = sub.add_parser("resume", help="resume a run that waits for an operator")
     r.add_argument("run_id")
     r.add_argument("--data", help="the operator input as a JSON object, for a run that waits for input")
+    r.add_argument("--follow", action="store_true", help="follow the run after the resume")
     a = p.parse_args()
 
     api = Api()
@@ -249,7 +252,12 @@ def main() -> int:
         if run["status"] not in WAITING:
             sys.exit(f"Run {a.run_id} is {run['status']}, not waiting for an operator.")
         node_id, schema = pending_input(api, a.run_id)
-        data = json.loads(a.data) if a.data else {}
+        try:
+            data = json.loads(a.data) if a.data else {}
+        except json.JSONDecodeError as error:
+            sys.exit(f'--data is not valid JSON ({error}). Example: --data \'{{"barcode": "P-0042"}}\'')
+        if not isinstance(data, dict):
+            sys.exit('--data must be a JSON object, for example \'{"barcode": "P-0042"}\'')
         props = schema.get("properties", {})
         for name, spec in props.items():
             # Confirm-only forms. Never claim `completed` (the SDK asks it after a device command with an
@@ -272,7 +280,7 @@ def main() -> int:
                 break
             time.sleep(1)
         print(f"run {a.run_id} resumed.")
-        return 0
+        return follow(api, a.run_id) if a.follow else 0
     return 2
 
 
