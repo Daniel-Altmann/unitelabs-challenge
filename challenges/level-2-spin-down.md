@@ -13,7 +13,7 @@ Remove droplets from the well walls by a short spin, then read the developed pla
 
 | Role | Device type |
 |---|---|
-| Shaker | BioShake 3000 elm |
+| Shaker | BioShake 3000-T elm |
 | Centrifuge | Hettich SBS 300 Robotic (swing-out rotor, 2 positions) |
 | Reader | Tecan Infinite 200 Pro |
 

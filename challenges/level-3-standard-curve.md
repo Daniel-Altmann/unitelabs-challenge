@@ -12,7 +12,7 @@ Quantify the antibody in 30 samples against a standard series, from 2 reads of t
 
 | Role | Device type |
 |---|---|
-| Shaker | BioShake 3000 elm |
+| Shaker | BioShake 3000-T elm |
 | Reader | Tecan Infinite 200 Pro |
 
 An operator moves the plate. There is no robot arm.

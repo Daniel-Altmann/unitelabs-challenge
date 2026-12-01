@@ -15,7 +15,7 @@ loads the workcell at the start and unloads it at the end, plus any step that no
 | Role | Device type |
 |---|---|
 | Robot arm | Brooks PreciseFlex 400 on a linear rail |
-| Shaker | BioShake 3000 elm |
+| Shaker | BioShake 3000-T elm |
 | Centrifuge | Agilent VSpin with Access2 loader |
 | Reader | Tecan Infinite 200 Pro |
 

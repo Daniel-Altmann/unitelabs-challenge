@@ -15,7 +15,7 @@ from unitelabs.sdk import Client
 from shared.devices import check_device, current_device_set
 
 n = current_device_set().split("-")[1]  # "sim-3" -> "3": local runs read .env, deployed runs read the bundle
-shaker = await Client().get_service(check_device(f"BioShake 3000 elm - Sim {n}"))
+shaker = await Client().get_service(check_device(f"BioShake 3000-T elm - Sim {n}"))
 await shaker.clamp_controller.secure()
 await shaker.shaker_controller.start_for_time(speed=500, acceleration=5, duration=60)
 ```
@@ -36,7 +36,7 @@ literal name of another set, such as `"... - Sim 1"` in a `sim-2` team.
 | Device type | Display name |
 |---|---|
 | Brooks PreciseFlex 400 on a rail | `PF400 750 mm, extended reach, on rail - Sim <N>` |
-| QInstruments BioShake 3000 elm | `BioShake 3000 elm - Sim <N>` |
+| QInstruments BioShake 3000-T elm | `BioShake 3000-T elm - Sim <N>` |
 | Tecan Infinite 200 Pro | `Infinite 200 Pro - Sim <N>` |
 | Hettich SBS 300 Robotic | `SBS 300 Robotic - Sim <N>` |
 | Agilent VSpin with Access2 loader | `Microplate Centrifuge - Sim <N>` |
@@ -64,7 +64,7 @@ Rules and simulation:
 - The simulation returns the same value in every row of a column, from 0.0 in column 1 to about 0.0082 in
   column 12, on every read. It does not sense a plate. A read takes a few seconds (2 wells: about 3.5 s).
 
-## QInstruments BioShake 3000 elm (shaker)
+## QInstruments BioShake 3000-T elm (shaker)
 
 Connector 0.4.0. Features: `shaker_controller`, `clamp_controller`, `device_state_provider`, `configuration_service`.
 
@@ -86,7 +86,9 @@ Rules:
 Simulation: speed 100 to 2,500 rpm, acceleration 1 to 10 s. The shake takes `duration` in real time. The
 acceleration is not simulated. The clamp does not sense a plate, and the simulation reports no device errors.
 
-The speed limits above come from the simulation code. A real BioShake 3000 elm can have other limits.
+The speed limits above come from the simulation code. A real BioShake 3000-T elm can have other limits.
+
+The 3000-T also heats the plate. No level uses the temperature: leave it off.
 
 ## Hettich SBS 300 (centrifuge)
 
@@ -271,7 +273,7 @@ The devices of a set stand in one row on one side of the rail. The arm reaches o
 stops at ±93°. The Liconic STX110 stands at the −Y end of the rail and the Hettich SBS 300 at the +Y end.
 
 Each station has 4 teach points on the PF400 of your set. The names follow the UniteLabs lab: the kind, then the
-device and position in capitals, for example `NEST_BIOSHAKE 3000 ELM - SIM <N>`. The table gives each nest name.
+device and position in capitals, for example `NEST_BIOSHAKE 3000-T ELM - SIM <N>`. The table gives each nest name.
 Build the names from your set number, as for the display names.
 
 - `NEST_…`: the plate position, gripper closed on the plate (124.0 mm). It has a grasp: open 133.0 mm,
@@ -292,7 +294,7 @@ more.
 | `IN_2` | Plate stand IN_2 | -565 | -500 | `NEST_PLATE STAND - SIM <N> - IN_2` |
 | `OUT_1` | Plate stand OUT_1 | -430 | -430 | `NEST_PLATE STAND - SIM <N> - OUT_1` |
 | `OUT_2` | Plate stand OUT_2 | -295 | -295 | `NEST_PLATE STAND - SIM <N> - OUT_2` |
-| `BIOSHAKE` | BioShake 3000 elm | -110 | -110 | `NEST_BIOSHAKE 3000 ELM - SIM <N>` |
+| `BIOSHAKE` | BioShake 3000-T elm | -110 | -110 | `NEST_BIOSHAKE 3000-T ELM - SIM <N>` |
 | `READER` | Infinite 200 Pro, carrier extended | 150 | 150 | `NEST_INFINITE 200 PRO - SIM <N> - CARRIER` |
 | `VSPIN_LOADER` | VSpin, Access2 loader stage | 550 | 500 | `NEST_MICROPLATE CENTRIFUGE - SIM <N> - ACCESS2 STAGE` |
 | `HETTICH` | Hettich SBS 300 Robotic, rotor position at the door | 950 | 500 | `NEST_SBS 300 ROBOTIC - SIM <N> - ROTOR DOOR` |

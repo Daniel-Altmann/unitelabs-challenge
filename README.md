@@ -64,7 +64,7 @@ runs on a device on your laptop. The same address in a browser shows the platfor
    `[<your team>] Hello World`.
 
 5. Find your devices: the devices of set `sim-N` are the devices whose display name ends with `Sim N`, for
-   example `BioShake 3000 elm - Sim 3` for `sim-3`. Build the names from `DEVICE_SET` in your code: the deploy
+   example `BioShake 3000-T elm - Sim 3` for `sim-3`. Build the names from `DEVICE_SET` in your code: the deploy
    script refuses a string that names a device of another set. `check_device()` in `shared/src/shared/devices.py` turns a
    display name into a service ID and refuses a device of another set. [DEVICES.md](DEVICES.md) tells you what
    each device type can do.

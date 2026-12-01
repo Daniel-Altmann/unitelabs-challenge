@@ -16,7 +16,7 @@ stays in the incubator. Two devices work at the same time at the start.
 | Role | Device type |
 |---|---|
 | Robot arm | Brooks PreciseFlex 400 on a linear rail |
-| Shaker | BioShake 3000 elm |
+| Shaker | BioShake 3000-T elm |
 | Centrifuge (temperature control) | Hettich SBS 300 Robotic |
 | Centrifuge (quick spin) | Agilent VSpin with Access2 loader |
 | Incubator | Liconic STX110 |

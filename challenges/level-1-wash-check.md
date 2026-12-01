@@ -12,7 +12,7 @@ Check that a coated and washed 96-well plate reads as blank at 492 nm after a sh
 
 | Role | Device type |
 |---|---|
-| Shaker | BioShake 3000 elm |
+| Shaker | BioShake 3000-T elm |
 | Reader | Tecan Infinite 200 Pro |
 
 Use the devices of these types in your device set. An operator moves the plate between the devices. There is
