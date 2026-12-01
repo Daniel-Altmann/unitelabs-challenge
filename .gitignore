@@ -233,3 +233,4 @@ context.json
 
 # Local product drafts and pending timing records.
 .weekend-runs/
+/w90-studio-*/

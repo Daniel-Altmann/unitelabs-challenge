@@ -83,10 +83,11 @@ def workflow_slug(level: int, slug: str | None = None) -> str:
     return slug
 
 
-def generate(plan, level, root=ROOT, *, slug=None):
+def generate(plan, level, root=ROOT, *, slug=None, display_name=None):
     validate(plan)
     slug = workflow_slug(level, slug)
     pkg = slug.replace("-", "_")
+    name = json.dumps(display_name or f"Level {level}", ensure_ascii=False)
     destination = root / slug
     with TemporaryDirectory(dir=root) as temp:
         stage = Path(temp) / slug
@@ -94,9 +95,9 @@ def generate(plan, level, root=ROOT, *, slug=None):
         src.mkdir(parents=True)
         project = (ROOT / "w01-hello-world/pyproject.toml").read_text()
         project = project.replace("w01-hello-world", slug).replace("w01_hello_world", pkg)
-        project = project.replace('display_name = "Hello World"', f'display_name = "Level {level}"')
+        project = project.replace('display_name = "Hello World"', f"display_name = {name}")
         project = project.replace("workflow.py:hello_world", "workflow.py:photometry_flow")
-        (stage / "pyproject.toml").write_text(project)
+        (stage / "pyproject.toml").write_text(project, encoding="utf-8")
         (stage / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
         (src / "__init__.py").write_text('"""Generated photometry workflow."""\n')
         (src / "__main__.py").write_text("import asyncio\nfrom .workflow import photometry_flow\n\ndef main():\n    asyncio.run(photometry_flow())\n")
@@ -131,11 +132,11 @@ from .phase_01_measure import phase_mix, phase_measure
 
 {spin_import}
 
-@workflow(name="Level {level}")
+@workflow(name={name})
 async def photometry_flow() -> None:
 {stages}
 '''
-        (src / "workflow.py").write_text(code)
+        (src / "workflow.py").write_text(code, encoding="utf-8")
         if destination.exists():
             raise FileExistsError(f"Existing workflow at {destination}")
         stage.rename(destination)

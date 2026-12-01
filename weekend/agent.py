@@ -35,7 +35,7 @@ async def available_devices() -> tuple[str, list[str]]:
     })
 
 
-def propose(protocol, level, owner, model, audit):
+def propose(protocol, level, owner, model, audit, *, review=None):
     if not os.environ.get("OPENAI_API_KEY"):
         raise ValueError("Configure the event API key in .env")
     if not protocol.strip():
@@ -46,14 +46,28 @@ def propose(protocol, level, owner, model, audit):
     cards = (ROOT / "weekend/CARDS.md").read_text(encoding="utf-8")
     messages = [
         {"role": "system", "content": cards},
-        {"role": "user", "content": json.dumps({"available_devices": devices, "protocol": protocol}, ensure_ascii=False)},
     ]
+    context = {"available_devices": devices, "protocol": protocol}
+    schema = PLAN
+    if review is not None:
+        from schema import record
+
+        context["experiment"] = review
+        messages.append({"role": "system", "content": (
+            "Return a German summary and rationale alongside a compilable plan. For a follow-up, explain "
+            "what the previous measurement shows, what to change or hold constant, and what the operator "
+            "should prepare if needed. Treat feedback as proposed changes for human review. Keep the original "
+            "success criterion and OD threshold fixed. Do not infer a cause from one run, invent measurements, "
+            "or silently include steps the workflow cannot execute. Only plan for washed or inert plates."
+        )})
+        schema = record({"summary": {"type": "string"}, "rationale": {"type": "string"}, "plan": PLAN})
+    messages.append({"role": "user", "content": json.dumps(context, ensure_ascii=False)})
     secrets = [os.environ[k] for k in ("OPENAI_API_KEY", "CLIENT_SECRET") if os.environ.get(k)]
     if any(secret in json.dumps(messages, ensure_ascii=False) or secret in protocol for secret in secrets):
         raise ValueError("Input contains a configured credential")
     audit.mkdir(parents=True, exist_ok=True)
     log = UsageLog(audit / "usage.json", level, model, owner)
-    payload = {"model": model, "messages": messages, "response_format": {"type": "json_schema", "json_schema": {"name": "photometry", "strict": True, "schema": PLAN}}}
+    payload = {"model": model, "messages": messages, "response_format": {"type": "json_schema", "json_schema": {"name": "photometry", "strict": True, "schema": schema}}}
     request = urllib.request.Request("https://api.openai.com/v1/chat/completions",
         data=json.dumps(payload).encode(), headers={"Authorization": "Bearer " + os.environ["OPENAI_API_KEY"],
         "Content-Type": "application/json"})
@@ -66,15 +80,21 @@ def propose(protocol, level, owner, model, audit):
     with (audit / "transcript.jsonl").open("a") as out:
         for message in [*messages, {"role": "assistant", "content": content}]:
             out.write(json.dumps(message) + "\n")
-    plan = json.loads(content)
+    output = json.loads(content)
+    plan = output["plan"] if review is not None else output
     for key in ("spin", "calibration", "guided", "robot"):
         if plan.get(key) is None:
             plan.pop(key, None)
     validate(plan)
+    if review is not None and "previous_plan" in review:
+        if plan["threshold"] != review["previous_plan"].get("threshold"):
+            raise ValueError("Der Folgeversuch muss denselben OD-Grenzwert verwenden.")
     missing = set(required_device_names(plan, device_set)).difference(devices)
     if missing:
         raise ValueError(f"Required devices unavailable: {', '.join(sorted(missing))}")
     (audit / "plan.json").write_text(json.dumps(plan, indent=2))
+    if review is not None:
+        (audit / "proposal.json").write_text(json.dumps(output), encoding="utf-8")
     return plan
 
 

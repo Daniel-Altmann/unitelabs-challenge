@@ -39,6 +39,7 @@ CREATE TABLE IF NOT EXISTS runs (
     proposal_id TEXT NOT NULL REFERENCES proposals(id),
     workflow_ref TEXT NOT NULL,
     platform_run_id TEXT UNIQUE,
+    managed INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'scheduled',
     result TEXT,
     goal_met INTEGER,
@@ -62,6 +63,23 @@ CREATE TABLE IF NOT EXISTS operator_requests (
     answer_source TEXT CHECK (answer_source IN ('human', 'demo'))
 );
 CREATE INDEX IF NOT EXISTS requests_by_run ON operator_requests(run_id, created_at);
+CREATE TABLE IF NOT EXISTS agent_jobs (
+    id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL REFERENCES experiments(id),
+    proposal_id TEXT UNIQUE REFERENCES proposals(id),
+    based_on_run_id TEXT REFERENCES runs(id),
+    feedback TEXT,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    workflow_slug TEXT,
+    workflow_name TEXT,
+    failed_stage TEXT,
+    error TEXT
+);
+CREATE INDEX IF NOT EXISTS jobs_by_experiment ON agent_jobs(experiment_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_agent_job ON agent_jobs(experiment_id)
+    WHERE status IN ('planning', 'review', 'building', 'checking', 'deploying');
 """
 
 
@@ -126,6 +144,14 @@ class ExperimentStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.executescript(SCHEMA)
+        with self.connect(write=True) as db:
+            for table, column, definition in (
+                ("runs", "managed", "INTEGER NOT NULL DEFAULT 0"),
+                ("agent_jobs", "based_on_run_id", "TEXT REFERENCES runs(id)"),
+                ("agent_jobs", "feedback", "TEXT"),
+            ):
+                if column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     @contextmanager
     def connect(self, *, write: bool = False):
@@ -160,6 +186,9 @@ class ExperimentStore:
             )]
             experiment["runs"] = [record(row) for row in db.execute(
                 "SELECT * FROM runs WHERE experiment_id = ? ORDER BY created_at, id", (experiment_id,),
+            )]
+            experiment["agent_jobs"] = [record(row) for row in db.execute(
+                "SELECT * FROM agent_jobs WHERE experiment_id = ? ORDER BY created_at, id", (experiment_id,),
             )]
             runs_by_id = {run["id"]: run for run in experiment["runs"]}
             for run in runs_by_id.values():
@@ -214,7 +243,7 @@ class ExperimentStore:
             """, (experiment_id, *values, timestamp, timestamp))
         return self.detail(experiment_id)
 
-    def add_proposal(self, experiment_id: str, data: dict) -> dict:
+    def add_proposal(self, experiment_id: str, data: dict, *, agent_job_id: str | None = None) -> dict:
         summary, rationale = (text_field(data, key) for key in ("summary", "rationale"))
         plan = object_field(data, "plan")
         source = text_field(data, "source")
@@ -231,6 +260,13 @@ class ExperimentStore:
                 INSERT INTO proposals (id, experiment_id, based_on_run_id, summary, rationale, plan, source, created_at)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (proposal_id, experiment_id, parent, summary, rationale, json.dumps(plan), source, timestamp))
+            if agent_job_id:
+                updated = db.execute("""
+                    UPDATE agent_jobs SET status = 'review', proposal_id = ?, updated_at = ?
+                    WHERE id = ? AND experiment_id = ? AND status = 'planning'
+                """, (proposal_id, timestamp, agent_job_id, experiment_id))
+                if updated.rowcount != 1:
+                    raise Conflict("Agent job is no longer planning")
             self.touch(db, experiment_id, timestamp)
             return self.proposal(db, experiment_id, proposal_id)
 
@@ -247,10 +283,13 @@ class ExperimentStore:
             db.execute("""
                 UPDATE proposals SET status = ?, decided_at = ?, decided_by = ?, decision_note = ? WHERE id = ?
             """, (decision, timestamp, actor, note, proposal_id))
+            db.execute("""
+                UPDATE agent_jobs SET status = ?, updated_at = ? WHERE proposal_id = ? AND status = 'review'
+            """, ("building" if decision == "approved" else "rejected", timestamp, proposal_id))
             self.touch(db, experiment_id, timestamp)
             return self.proposal(db, experiment_id, proposal_id)
 
-    def create_run(self, experiment_id: str, data: dict) -> dict:
+    def create_run(self, experiment_id: str, data: dict, *, managed: bool = False) -> dict:
         proposal_id, workflow_ref = (text_field(data, key) for key in ("proposal_id", "workflow_ref"))
         platform_id = text_field(data, "platform_run_id") if "platform_run_id" in data else None
         run_id = uuid4().hex
@@ -261,9 +300,9 @@ class ExperimentStore:
                 raise Conflict("A run requires an approved proposal")
             try:
                 db.execute("""
-                    INSERT INTO runs (id, experiment_id, proposal_id, workflow_ref, platform_run_id, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (run_id, experiment_id, proposal_id, workflow_ref, platform_id, timestamp))
+                    INSERT INTO runs (id, experiment_id, proposal_id, workflow_ref, platform_run_id, managed, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (run_id, experiment_id, proposal_id, workflow_ref, platform_id, managed, timestamp))
             except sqlite3.IntegrityError as error:
                 raise Conflict("This experiment already has an active run or this platform run is registered") from error
             self.touch(db, experiment_id, timestamp)
@@ -361,6 +400,10 @@ class ExperimentStore:
                 SELECT 1 FROM runs WHERE experiment_id = ? AND status IN ('scheduled', 'running', 'awaiting_input')
             """, (experiment_id,)).fetchone():
                 raise Conflict("Finish the active run before closing this experiment")
+            if db.execute("""
+                SELECT 1 FROM agent_jobs WHERE experiment_id = ? AND status IN ('planning', 'building', 'checking', 'deploying')
+            """, (experiment_id,)).fetchone():
+                raise Conflict("Wait for the agent before closing this experiment")
             db.execute("UPDATE experiments SET closed_at = ?, updated_at = ? WHERE id = ?",
                        (timestamp, timestamp, experiment_id))
             return self.experiment(db, experiment_id)

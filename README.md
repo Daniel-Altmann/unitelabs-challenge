@@ -103,7 +103,7 @@ your agent, how to add a workflow, a phase, and a step.
 | Run a workflow locally | `uv run --env-file "$PWD/.env" --directory <workflow> workflow` |
 | Deploy a workflow | `uv run scripts/deploy.py <slug>` |
 | Start a run on the platform and follow it | `uv run scripts/run.py start <slug> --follow` |
-| Run the Level 1 demo with scripted operator input on the event simulator | `uv run scripts/demo_operator.py --barcode DEMO-001` |
+| Run a deployed challenge with scripted operator input on the event simulator | `uv run scripts/demo_operator.py <slug> --barcode DEMO-001` |
 | Resume a run that waits for an operator, and follow it again | `uv run scripts/run.py resume <run-id> [--data '{"field": value}'] --follow` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
 | Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |
@@ -113,10 +113,41 @@ your agent, how to add a workflow, a phase, and a step.
 
 `<slug>` is `[project].name` in the workflow's `pyproject.toml`.
 
-## Experiment backend
+### Demo operator
 
-Start the local API from the repository root with `uv run --python 3.12 weekend/experiment_api.py`.
-It provides the experiment overview and each experiment's proposals, approvals, runs and operator inputs.
+The demo operator starts one workflow already deployed for your team and device set on the event simulator.
+It selects the demo answers from the workflow display name (`Level 1` through `Level 8`).
+Omitting the slug selects `w02-photometry` (Level 1).
+
+| Level | Example slug or input |
+|---|---|
+| 1 | `w02-photometry` |
+| 2 | `w03-photometry`. The first weighing exceeds the tolerance and the second balances the plates. |
+| 3 | `w04-photometry`. If the reads disagree, the operator selects read A. |
+| 4 | `w05-photometry` |
+| 5 | `w06-photometry`. The operator requests columns 1–6, removes the lid at the second prompt, and reports a spill to demonstrate cleaning. |
+| 6 | Use the slug of your deployed `Level 6` workflow. |
+| 7 | Use the slug of your deployed `Level 7` workflow. The barcodes are `DEMO-001-1` through `DEMO-001-5` by default. |
+| 8 | Pass the slug of your deployed `Level 8` workflow and `--answers answers.json`. |
+
+For Level 8, put one JSON object per operator form in an array, in the order the forms appear. For example,
+`[{"barcode":"DEMO-008"},{"confirmed":true}]` answers a barcode form followed by a confirmation. Use
+`[]` for a workflow with no operator pauses.
+
+## Experiment Studio
+
+Run `uv run --python 3.12 weekend/experiment_api.py` from the repository root and open
+`http://127.0.0.1:8792` for the experiment overview and threads. Add `--demo` to open a separate
+workspace with synthetic experiments, including a proposal and an operator pause you can answer.
+Enter a protocol in a new experiment and select **Agent starten**. After approval, Studio generates,
+rehearses and deploys a separate workflow through `scripts/deploy.py`. Select **Lauf starten** and
+answer operator prompts in the thread. If the wash check returns `passed: false`, Studio drafts a
+follow-up from the measurements. Use **Feedback geben** to request a revision, then approve the
+proposal and start the next run.
+
+Live mode uses the repository's `.env` and the configured model (`--model` overrides the default).
+For an offline walkthrough, add `--demo` and create a new experiment. **Demo-Lauf starten** uses
+synthetic readings that miss the threshold in the first run and pass in the follow-up.
 See [the experiment API contract](weekend/EXPERIMENT_API.md) for routes and the integration with the agent and runner.
 
 ## Submit
