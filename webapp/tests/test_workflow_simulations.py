@@ -30,6 +30,7 @@ class WorkflowSimulationTests(unittest.TestCase):
         self.enterContext(patch.dict(os.environ, {"DEVICE_SET": "sim-7"}))
         self.enterContext(patch.dict(devices._cache, {"devices": inventory}))
         client = AsyncMock()
+        self.client = client
         client.get_service.side_effect = services.__getitem__
         client.list_devices.return_value = [SimpleNamespace(id="robot", server_uuids=["arm"])]
 
@@ -67,6 +68,8 @@ class WorkflowSimulationTests(unittest.TestCase):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         self.flow = module.lights_out_flow
+        self.initialize = module.initialize
+        self.transfer = module.transfer
 
     def records(self, prefix):
         return [json.loads(msg[len(prefix):]) for msg in self.logs if msg.startswith(prefix)]
@@ -75,6 +78,7 @@ class WorkflowSimulationTests(unittest.TestCase):
         asyncio.run(self.flow("P1", mix_seconds, mix_rpm, spin_seconds, spin_rpm))
         self.operator.assert_awaited_once()
         self.arm.movement_controller.home.assert_awaited_once()
+        self.client.list_teach_points.assert_awaited_once_with("robot", auto=True)
         self.shaker.shaker_controller.start_for_time.assert_awaited_once_with(
             speed=mix_rpm, duration=mix_seconds, acceleration=5)
         self.spin.centrifuge_controller.start.assert_awaited_once_with(
@@ -114,6 +118,26 @@ class WorkflowSimulationTests(unittest.TestCase):
 
     def test_alternate_recipe(self):
         self.check_run(90, 600, 45, 1200)
+
+    def test_following_workflow_reads_new_calibration(self):
+        asyncio.run(self.flow("P1"))
+        for point in self.client.list_teach_points.return_value:
+            point.joints["wrist"] = 11
+        asyncio.run(self.flow("P1"))
+        self.assertEqual(self.client.list_teach_points.await_count, 2)
+        moves = self.arm.joint_movement_controller.move_to_with_rail.await_args_list
+        self.assertEqual([m.kwargs["wrist"] for m in moves], [0.0] * 84 + [11.0] * 84)
+
+    def test_serialized_route_is_bound_to_the_checked_workcell_and_arm(self):
+        route = json.loads(json.dumps(asyncio.run(self.initialize()), allow_nan=False))
+        for key in ("service_id", "device_set"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "different workcell or arm"):
+                asyncio.run(self.transfer("IN_1", "BIOSHAKE", {**route, key: "another"}))
+        move = self.arm.joint_movement_controller.move_to_with_rail
+        move.assert_not_awaited()
+        asyncio.run(self.transfer("IN_1", "BIOSHAKE", route))
+        self.assertEqual(move.await_count, 14)
+        self.client.list_teach_points.assert_awaited_once()
 
     def test_interrupted_transfer_stops_before_bucket_load(self):
         self.arm.gripper_controller.grab.side_effect = [None, RuntimeError("PF400 pickup interrupted")]

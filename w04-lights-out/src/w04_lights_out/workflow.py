@@ -30,6 +30,7 @@ async def phase_process(parameters:dict):
     cell=Workcell()
     history=[]
     readings={}
+    arm_route = None
     actions = experiment(**parameters)
     logger = get_logger()
     for index, action in enumerate(actions, 1):
@@ -38,7 +39,7 @@ async def phase_process(parameters:dict):
         cell.apply(action)
         if action.kind=="move":
             if action.device=="PF400":
-                await transfer(action.source, action.target)
+                await transfer(action.source, action.target, arm_route)
             elif action.target in BUCKETS:
                 await load_bucket(BUCKETS.index(action.target)+1)
             else:
@@ -46,7 +47,7 @@ async def phase_process(parameters:dict):
             history.append({"plate":action.plate,"from":action.source,"to":action.target,
                             "at":datetime.now(timezone.utc).isoformat()})
         elif action.kind=="init":
-            await initialize()
+            arm_route = await initialize()
         elif action.kind=="mix":
             await mix_plate(parameters["mix_rpm"],parameters["mix_s"])
         elif action.kind=="spin":

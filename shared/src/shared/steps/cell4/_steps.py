@@ -1,4 +1,5 @@
 from prefect.cache_policies import NONE
+from shared.devices import current_device_set
 from unitelabs.sdk import step
 from ._helpers import ARM, SPINNER, connector, teach_points, visit
 
@@ -6,18 +7,25 @@ from ._helpers import ARM, SPINNER, connector, teach_points, visit
 @step(name="Initialize robot and loader",cache_policy=NONE)
 async def initialize():
     async with connector(ARM) as (client, sid, arm):
-        await teach_points(client,sid)
+        route = await teach_points(client, sid)
         await arm.movement_controller.home()
         await arm.gripper_controller.release(width=133.0,speed=50.0)
     async with connector(SPINNER) as (_,__,device):
         await device.device_service.initialize(skip_autoloader=False)
         await device.centrifuge_controller.home()
+    return route
 
 
 @step(name="Transfer plate with PF400",cache_policy=NONE)
-async def transfer(source:str,target:str):
+async def transfer(source: str, target: str, route: dict | None = None):
     async with connector(ARM) as (client,sid,arm):
-        points=await teach_points(client,sid)
+        if route is None:
+            route = await teach_points(client, sid)
+        if route["device_set"] != current_device_set() or route["service_id"] != sid:
+            raise ValueError("The prepared teach points belong to a different workcell or arm.")
+        points = route["stations"]
+        if source == target or source not in points or target not in points:
+            raise ValueError("Both transfer endpoints must be distinct prepared stations.")
         await visit(arm,points,source,True)
         await visit(arm,points,target,False)
 

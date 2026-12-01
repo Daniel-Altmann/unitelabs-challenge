@@ -1,4 +1,5 @@
 from contextlib import asynccontextmanager
+from math import isfinite
 from unitelabs.sdk import Client
 from shared.devices import DEVICE_SETS, current_device_set, check_device
 from shared.utils.lights_out import STAND, ARM_STATIONS
@@ -27,23 +28,29 @@ async def teach_points(client, service_id):
            "READER":f"INFINITE 200 PRO - {suffix} - CARRIER",
            "VSPIN_LOADER":f"MICROPLATE CENTRIFUGE - {suffix} - ACCESS2 STAGE"}
     names.update({s:f"PLATE STAND - {suffix} - {s}" for s in STAND})
-    points={}
-    for s in ARM_STATIONS:
+    points = {}
+    for station in ARM_STATIONS:
+        points[station] = {}
         for kind in ("SAFE","TRANSITION","APPROACH","NEST"):
-            joints=saved[f"{kind}_{names[s]}"].joints
+            point = saved[f"{kind}_{names[station]}"]
+            joints = point.joints
             if hasattr(joints,"model_dump"):
                 joints=joints.model_dump()
-            points[s,kind]={axis:float(joints[axis]) for axis in ("column","shoulder","elbow","wrist","rail")}
-    return points
+            axes = {axis: float(joints[axis]) for axis in ("column", "shoulder", "elbow", "wrist", "rail")}
+            if not all(isfinite(value) for value in axes.values()):
+                raise ValueError(f"Invalid joint coordinates for {point.name}")
+            points[station][kind] = axes
+    # String keys are preserved across the SDK's step-result serialization.
+    return {"device_set": current_device_set(), "service_id": service_id, "stations": points}
 
 
 async def visit(arm, points, station, pick):
     path=("SAFE","TRANSITION","APPROACH","NEST")
     for kind in path:
-        await arm.joint_movement_controller.move_to_with_rail(**points[station,kind],profile=1)
+        await arm.joint_movement_controller.move_to_with_rail(**points[station][kind],profile=1)
     if pick:
         await arm.gripper_controller.grab(width=124.0,speed=50.0,force=10.0)
     else:
         await arm.gripper_controller.release(width=133.0,speed=50.0)
     for kind in reversed(path[:-1]):
-        await arm.joint_movement_controller.move_to_with_rail(**points[station,kind],profile=1)
+        await arm.joint_movement_controller.move_to_with_rail(**points[station][kind],profile=1)
