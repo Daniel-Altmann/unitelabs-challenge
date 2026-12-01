@@ -4,6 +4,7 @@ import asyncio
 import contextlib
 import hashlib
 import importlib
+import itertools
 import json
 import math
 import os
@@ -65,7 +66,7 @@ def git_info(root):
         pass
     return dict(commit=None, branch=None, dirty=None)
 
-def worker(root, name, replay_from_stdin=False):
+def worker(root, name, replay_from_stdin=False, bundled=False):
     def offline(event, args):
         if event in {"socket.connect", "socket.bind"} and args[1][0] not in {"127.0.0.1", "::1"}:
             raise RuntimeError(f"offline fixture rejects {event}")
@@ -94,6 +95,16 @@ def worker(root, name, replay_from_stdin=False):
             measured_plate = (validate_level1_replay(json.loads(sys.stdin.readline()))
                               if replay_from_stdin else fixture.level1_result)
             fixture.install()
+            if bundled:
+                # The event deployer puts this module in shared/ and omits the local .env.
+                package = importlib.import_module("shared")
+                overlay = Path(metadata_dir.name) / "bundle-shared"
+                overlay.mkdir()
+                (overlay / "_event.py").write_text("DEVICE_SET = 'sim-7'\n", encoding="utf-8")
+                package.__path__.insert(0, str(overlay))
+                os.environ.pop("DEVICE_SET", None)
+                if importlib.import_module("shared.devices").current_device_set() != "sim-7":
+                    raise ValueError("Bundle fixture failed to resolve sim-7")
             function = getattr(importlib.import_module(entry["module"]), entry["entry"])
             kwargs = {"recipient_name": HELLO_NAME} if name == "Hello World" else {}
             async def batch(count):
@@ -141,13 +152,14 @@ def response(proc):
         raise RuntimeError(f"worker exited unexpectedly: {proc.poll()}")
     return json.loads(line)
 
-def compare_workflow(name, roots, entries, repetitions, level1_replay=None):
+def compare_workflow(name, roots, entries, repetitions, level1_replay=None, bundled=False):
     metadata = {k: {"entry": v["path"].relative_to(roots[k]).as_posix()+":"+v["entry"],
                     "workflow_sha256":hashlib.sha256(v["path"].read_bytes()).hexdigest(),
                     "workflow_text_sha256":hashlib.sha256(v["path"].read_text(encoding="utf-8-sig").encode()).hexdigest(),
                     "source_tree_sha256":fingerprint(roots[k],v)} for k,v in entries.items()}
-    row = dict(name=name, sources=metadata, repetitions=repetitions, batch=BATCHES.get(name), order="alternating reference/candidate, then candidate/reference", samples=[])
-    if len(entries) != 2:
+    orders = list(itertools.permutations(roots))
+    row = dict(name=name, sources=metadata, repetitions=repetitions, batch=BATCHES.get(name), order=orders, samples=[])
+    if set(entries) != set(roots):
         return {**row, "status":"absent", "missing_from":sorted(set(roots) - set(entries))}
     if name not in BATCHES:
         return {**row, "status":"no correctness oracle"}
@@ -157,6 +169,8 @@ def compare_workflow(name, roots, entries, repetitions, level1_replay=None):
         check = {}
         for role, root in roots.items():
             worker_args = [sys.executable, "-I", "-B", str(HERE/"compare.py"), "--worker", str(root), name]
+            if bundled:
+                worker_args.append("--bundle-metadata")
             replay = level1_replay if name == "Level 1" else None
             if replay is not None:
                 worker_args.append("--replay-stdin")
@@ -172,7 +186,7 @@ def compare_workflow(name, roots, entries, repetitions, level1_replay=None):
             return {**row, "status":"validation failed"}
         for n in range(repetitions):
             pair = {}
-            for role in (("reference","candidate") if n%2==0 else ("candidate","reference")):
+            for role in orders[n % len(orders)]:
                 proc = workers[role]
                 proc.stdin.write(str(BATCHES[name])+"\n")
                 proc.stdin.flush()
@@ -186,7 +200,19 @@ def compare_workflow(name, roots, entries, repetitions, level1_replay=None):
             values = sorted(p[role] for p in row["samples"])
             stats[role] = dict(median_us=statistics.median(values),p95_us=values[math.ceil(0.95*len(values))-1],
                                verified_calls=BATCHES[name]*repetitions)
-        return {**row, "status":"passed", "summary":stats}
+        comparisons = {}
+        for baseline in roots:
+            if baseline == "candidate":
+                continue
+            differences = [sample["candidate"] - sample[baseline] for sample in row["samples"]]
+            comparisons[baseline] = {
+                "candidate_faster_blocks": sum(delta < 0 for delta in differences),
+                "median_paired_difference_us": statistics.median(differences),
+                "median_paired_reduction_percent": statistics.median(
+                    100 * (sample[baseline] - sample["candidate"]) / sample[baseline]
+                    for sample in row["samples"]),
+            }
+        return {**row, "status":"passed", "summary":stats, "candidate_vs":comparisons}
     finally:
         for proc in workers.values():
             if proc.poll() is None:
@@ -201,19 +227,27 @@ def compare_workflow(name, roots, entries, repetitions, level1_replay=None):
 
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "--worker":
-        return worker(Path(sys.argv[2]), sys.argv[3], "--replay-stdin" in sys.argv[4:])
+        return worker(Path(sys.argv[2]), sys.argv[3], "--replay-stdin" in sys.argv[4:],
+                      "--bundle-metadata" in sys.argv[4:])
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--reference", type=Path, required=True)
     parser.add_argument("--candidate", type=Path, required=True)
+    parser.add_argument("--previous", type=Path, help="Also compare the previous candidate in each timed block")
+    parser.add_argument("--bundle-metadata", action="store_true",
+                        help="Resolve the workcell from deployment-style shared/_event.py instead of the local environment")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--pairs", type=int, default=32)
+    parser.add_argument("--pairs", type=int, help="Number of measurement blocks (32 for two checkouts, 72 for three)")
     parser.add_argument("--level1-replay", type=Path, metavar="RESULT.json",
                         help="Measure the official wash check using this archived Level 1 result's barcode and 96 absorbances")
     parser.add_argument("--reference-revision", help="Externally verified SHA when using a GitHub export")
     parser.add_argument("--candidate-revision", help="Externally verified SHA when using a GitHub export")
     args = parser.parse_args()
+    if args.pairs is None:
+        args.pairs = 72 if args.previous else 32
     if args.pairs < 2:
         parser.error("Use two or more pairs for both run orders")
+    if args.previous and args.pairs % 6:
+        parser.error("Use a multiple of six blocks to balance every order across the three checkouts")
     replay = None
     replay_source = None
     if args.level1_replay:
@@ -224,22 +258,25 @@ def main():
             parser.error(f"Invalid Level 1 replay: {error}")
         replay_source = {"file": args.level1_replay.name, "sha256": hashlib.sha256(data).hexdigest()}
     roots = {"reference":args.reference.resolve(),"candidate":args.candidate.resolve()}
+    if args.previous:
+        roots["previous"] = args.previous.resolve()
     all_entries = {k:discover(v) for k,v in roots.items()}
     revisions = dict(reference=args.reference_revision, candidate=args.candidate_revision)
     info = {}
     for k,root in roots.items():
         info[k] = git_info(root)
-        supplied = revisions[k]
+        supplied = revisions.get(k)
         if supplied and info[k]["commit"] and info[k]["commit"] != supplied:
             parser.error(f"{k} supplied SHA differs from checkout")
         info[k]["externally_supplied_revision"] = supplied
     names = sorted(set.union(*(set(v) for v in all_entries.values())))
     report = {"python":sys.version, "platform":platform.platform(), "harness_sha256":fingerprint(HERE),
-              "sources":info,"method":"Sequential paired AB/BA measurements on one interpreter installation. One isolated warmed worker per version/workflow. Batch mean time per awaited workflow call, median and nearest-rank P95 across pairs. Fixture reset, validation, process setup and operator/device wait excluded. Every measured call checked. SDK and physical I/O replaced with the same in-process fixture. No HTTP, SQLite or live timing.",
+              "sources":info,"method":"Sequential blocks cycle through every permutation of the checkouts on one interpreter installation. One isolated warmed worker per version/workflow. Batch mean time per awaited workflow call, median and nearest-rank P95 across blocks. Fixture reset, validation, process setup and operator/device wait excluded. Every measured call checked. SDK and physical I/O replaced with the same in-process fixture. No HTTP, SQLite or live timing.",
+              "device_set_source":"bundle" if args.bundle_metadata else "environment",
               "level1_replay":replay_source, "workflows":[]}
     for name in names:
         entries = {k:v[name] for k,v in all_entries.items() if name in v}
-        report["workflows"].append(compare_workflow(name,roots,entries,args.pairs,replay))
+        report["workflows"].append(compare_workflow(name,roots,entries,args.pairs,replay,args.bundle_metadata))
     args.output.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n", encoding="utf-8")
     print([(w["name"],w["status"]) for w in report["workflows"]])
     if not any(w["status"] == "passed" for w in report["workflows"]):

@@ -6,6 +6,7 @@ import os
 import sys
 import unittest
 from datetime import datetime
+from enum import Enum
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, Mock, call, patch
@@ -41,7 +42,7 @@ class WorkflowSimulationTests(unittest.TestCase):
                         READER="INFINITE 200 PRO - SIM 7 - CARRIER")
         self.station_names = list(stations)
         client.list_teach_points.return_value = [
-            SimpleNamespace(name=f"{pose}_{station}", joints={
+            SimpleNamespace(name=f"{pose}_{station}", kind=pose, joints={
                 "column": i, "shoulder": j, "elbow": 0, "wrist": 0, "rail": 0})
             for i, station in enumerate(stations.values())
             for j, pose in enumerate(("SAFE", "TRANSITION", "APPROACH", "NEST"))
@@ -128,6 +129,41 @@ class WorkflowSimulationTests(unittest.TestCase):
         self.assertEqual(self.client.list_teach_points.await_count, 2)
         moves = self.arm.joint_movement_controller.move_to_with_rail.await_args_list
         self.assertEqual([m.kwargs["wrist"] for m in moves], [0.0] * 84 + [11.0] * 84)
+
+    def test_bad_required_teach_point_stops_before_homing(self):
+        first, *rest = self.client.list_teach_points.return_value
+        data = vars(first)
+        for records, error in [
+            ([first, first], "Duplicate teach point"),
+            ([{**data, "kind": "NEST"}], "Unexpected teach-point kind"),
+            ([{"name": first.name, "joints": first.joints}], "Unexpected teach-point kind"),
+            ([{**data, "joints": {**first.joints, "rail": 500.1}}], "Invalid joint coordinates"),
+            ([{**data, "joints": {**first.joints, "rail": -500.1}}], "Invalid joint coordinates"),
+            ([], "Missing teach point"),
+        ]:
+            with self.subTest(error=error, points=records), self.assertRaisesRegex(ValueError, error):
+                self.client.list_teach_points.return_value = rest + records
+                asyncio.run(self.flow("P1"))
+        self.arm.movement_controller.home.assert_not_awaited()
+        self.arm.joint_movement_controller.move_to_with_rail.assert_not_awaited()
+        self.spin.device_service.initialize.assert_not_awaited()
+        self.assertEqual(self.records("RESULT "), [])
+
+    def test_valid_sdk_and_exported_points_including_rail_limits(self):
+        class Kind(Enum):
+            SAFE = "SAFE"
+
+        first, second, *rest = self.client.list_teach_points.return_value
+        first.kind = Kind.SAFE
+        coordinates = {**first.joints, "rail": -500}
+        first.joints = SimpleNamespace(model_dump=lambda: coordinates)
+        exported = {**vars(second), "joints": {**second.joints, "rail": 500}}
+        unused = {"name": first.name.replace("SIM 7", "SIM 8")}
+        self.client.list_teach_points.return_value = [first, exported, *rest, unused, unused]
+        route = asyncio.run(self.initialize())
+        self.assertEqual(route["stations"]["IN_1"]["SAFE"]["rail"], -500)
+        self.assertEqual(route["stations"]["IN_1"]["TRANSITION"]["rail"], 500)
+        self.arm.movement_controller.home.assert_awaited_once()
 
     def test_serialized_route_is_bound_to_the_checked_workcell_and_arm(self):
         route = json.loads(json.dumps(asyncio.run(self.initialize()), allow_nan=False))
