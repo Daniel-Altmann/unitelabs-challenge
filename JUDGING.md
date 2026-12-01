@@ -11,6 +11,7 @@ checks stay hidden until the awards.
 | 10:15 | Team matching. Each team chooses its `TEAM_NAME` and gets its device set (`sim-1` to `sim-10`). |
 | 10:30 | Hacking starts. Develop your agent on any level. |
 | Any time | When your agent completes a level, do the timed run for that level (see below). |
+| 15:15 | Level 8: the organizers post the unseen request on the event page. Your agent has until 16:00 (see [level 8](challenges/level-8-unseen.md)). |
 | 16:15 | Deadline: upload your zip (see "Handovers"). The organizers take a snapshot of your deployed workflows and start the scored runs. |
 | 16:30 | Pitches to the jury: 2 minutes of demo and 1 minute of questions per team. Show recordings, transcripts, and the runs you did during the day. Your devices are busy with the scored runs. |
 | 17:30 | Awards. Each team gets its score report. |
@@ -81,7 +82,7 @@ your team tag) with no parameters, on your devices.
   - The plates are where the protocol says.
 
   The organizers do not delete your robot's teach points.
-- Each scored run has a time limit. Levels 1 to 5: 10 min each. Level 6: 40 min. Level 7: 60 min. The organizers stop a run that is still running at its limit. A stopped run logs no RESULT line, so
+- Each scored run has a time limit. Levels 1 to 5: 10 min each. Level 6: 40 min. Level 7: 60 min. Level 8: 20 min. The organizers stop a run that is still running at its limit. A stopped run logs no RESULT line, so
   its gate fails.
 - A scripted operator answers every pause. It fills the fields that the protocol names, with its own values.
   A barcode is different in every scored run. It turns on every other yes/no field, except `completed`. See
@@ -115,6 +116,8 @@ Teach points of your robot that exist before the timed run may be used.
 
 Each level counts one timed run. You can repeat it and choose which one counts: give its run ID in
 `SUBMISSION.md`.
+Level 8 is different: its timed run is the session between 15:15 and 16:00, from the unseen request to a
+completed run.
 
 Efficiency points per level are compared among the teams that pass the gate:
 
@@ -157,11 +160,12 @@ Do not use it for a timed run.
 | Level 5 | 1 |
 | Level 6 | 2.5 |
 | Level 7 | 3 |
+| Level 8 | 3 |
 
-Level score = the sum of (level points × weight), out of 1,250. The jury scores the pitch on 5 criteria (see
+Level score = the sum of (level points × weight), out of 1,550. The jury scores the pitch on 5 criteria (see
 "Pitch"), out of 100.
 
-Total = level score / 1,250 × 70 + jury score / 100 × 30, out of 100.
+Total = level score / 1,550 × 70 + jury score / 100 × 30, out of 100.
 
 If 2 teams have the same total, the higher level 7 points rank higher. If these are also the same, the higher
 level 6 points rank higher.

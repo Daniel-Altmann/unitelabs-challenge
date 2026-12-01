@@ -17,9 +17,9 @@ needs one.
 
 After the event, UniteLabs runs the workflows that pass the gate on real devices.
 
-## The 7 levels
+## The 8 levels
 
-The levels build on each other. Start at level 1. Level 5 needs only the reader, so a team can also do it early. Each level is a protocol in [challenges/](challenges/).
+The levels build on each other. Start at level 1. Level 8 has no protocol in advance: the request comes at 15:15. Level 5 needs only the reader, so a team can also do it early. Each level is a protocol in [challenges/](challenges/).
 
 | Level | Protocol | Devices | What it tests |
 |---|---|---|---|
@@ -30,10 +30,11 @@ The levels build on each other. Start at level 1. Level 5 needs only the reader,
 | 5 | [Manual read](challenges/level-5-manual-read.md) | Infinite 200 Pro reader | Human in the loop: typed operator forms, answers that change the next step, tear down and clean up. |
 | 6 | [Kinetic read](challenges/level-6-kinetic-read.md) | The arm, the plate stand, and all 5 instruments: BioShake, Hettich, VSpin, Liconic STX110, Infinite | 1 plate, 5 timed reads with incubation, and 2 devices that work in parallel phases. |
 | 7 | [Five plates](challenges/level-7-five-plates.md) | The arm, the plate stand, and all instruments except the BioShake | 5 plates with the same protocol: scheduling, balanced centrifuges, interleaving, total time. |
+| 8 | [Unseen](challenges/level-8-unseen.md) | Any devices of the workcell | A plain-text request that nobody has seen, given at 15:15. Your system, not your level workflows: is it general? |
 
 ## Or go wild: your own challenge
 
-The 7 levels are a benchmark. They give the level score, and they show where your system stands against
+The 8 levels are a benchmark. They give the level score, and they show where your system stands against
 the others. They can also be your side quest.
 
 The workcell, the API, and the SDK are yours for the day. If your team has a better idea, build it:

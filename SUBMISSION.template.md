@@ -16,6 +16,7 @@ Device set: <DEVICE_SET>
 | 5 | | |
 | 6 | | |
 | 7 | | |
+| 8 | | |
 
 ## Timed runs
 
@@ -28,6 +29,7 @@ Device set: <DEVICE_SET>
 | 5 | | | |
 | 6 | | | |
 | 7 | | | |
+| 8 | | | |
 
 Leave a row empty for a level that you do not attempt.
 

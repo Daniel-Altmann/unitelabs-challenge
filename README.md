@@ -8,7 +8,7 @@ Your code and your agent work against an API. The UniteLabs SDK (Python) connect
 and deploys and runs your workflows there. The devices are simulated connectors on that platform. Nothing
 runs on a device on your laptop. The same address in a browser shows the platform's web app with your runs.
 
-- The challenge, the story, and the 7 levels: [CHALLENGE.md](CHALLENGE.md)
+- The challenge, the story, and the 8 levels: [CHALLENGE.md](CHALLENGE.md)
 - The protocols: [challenges/](challenges/)
 - How you are judged, and what you hand over: [JUDGING.md](JUDGING.md)
 - The devices: [DEVICES.md](DEVICES.md)

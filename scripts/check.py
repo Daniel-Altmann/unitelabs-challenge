@@ -152,10 +152,10 @@ def check_workflows() -> None:
     levels: dict[str, list[Path]] = {}
     for pp in sorted(ROOT.glob("*/pyproject.toml")):
         wf = tomllib.loads(pp.read_text()).get("tool", {}).get("unitelabs", {}).get("workflow")
-        if wf and re.fullmatch(r"Level [1-7]", str(wf.get("display_name", ""))):
+        if wf and re.fullmatch(r"Level [1-8]", str(wf.get("display_name", ""))):
             levels.setdefault(wf["display_name"], []).append(pp.parent)
     if not levels:
-        bad("no workflow with display name 'Level 1' to 'Level 7'")
+        bad("no workflow with display name 'Level 1' to 'Level 8'")
     for name, dirs in sorted(levels.items()):
         if len(dirs) > 1:
             bad(f"{name}: {len(dirs)} workflows have this display name: {[d.name for d in dirs]}")
