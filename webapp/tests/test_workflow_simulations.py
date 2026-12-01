@@ -118,6 +118,15 @@ class WorkflowSimulationTests(unittest.TestCase):
     def test_reference_recipe(self):
         self.check_run(60, 500, 60, 1500)
 
+    def test_progress_uses_this_plans_length_and_escapes_instrument_names(self):
+        labels = ('move', 'PF400 "A"\\Schiene')
+        for index, total in ((1, 2), (1, 18), (3, 18)):
+            started, done = self.workflow.progress_messages(index, total, *labels)
+            for record, state in ((started, "started"), (done, "done")):
+                self.assertEqual(json.loads(record.removeprefix("STUDIO_STEP ")), {
+                    "index": index, "total": total, "kind": labels[0], "device": labels[1], "state": state,
+                })
+
     def test_alternate_recipe(self):
         self.check_run(90, 600, 45, 1200)
 

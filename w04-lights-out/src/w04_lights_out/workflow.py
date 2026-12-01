@@ -1,5 +1,6 @@
 import json
 from datetime import datetime, timezone
+from functools import lru_cache
 from statistics import fmean
 
 from unitelabs.sdk import workflow, phase, get_logger
@@ -9,6 +10,14 @@ from shared.steps.reader import extend_carrier, retract_carrier, read_plate
 from shared.utils.wash_phases import PlateLabel
 from shared.utils.operator_input import ask_operator
 from shared.utils.lights_out import BUCKETS, Workcell, experiment, settings
+
+
+@lru_cache
+def progress_messages(index: int, total: int, kind: str, device: str) -> tuple[str, str]:
+    # Only plan metadata is shared. Each message is emitted at the actual step boundary.
+    prefix = (f'STUDIO_STEP {{"index": {index}, "total": {total}, '
+              f'"kind": {json.dumps(kind)}, "device": {json.dumps(device)}, "state": ')
+    return prefix + '"started"}', prefix + '"done"}'
 
 
 @phase(name="01: Confirm plates and barcode")
@@ -35,8 +44,8 @@ async def phase_process(parameters:dict):
     actions = experiment(**parameters)
     logger = get_logger()
     for index, action in enumerate(actions, 1):
-        progress = {"index": index, "total": len(actions), "kind": action.kind, "device": action.device}
-        logger.info("STUDIO_STEP " + json.dumps({**progress, "state": "started"}))
+        started, done = progress_messages(index, len(actions), action.kind, action.device)
+        logger.info(started)
         cell.apply(action)
         if action.kind=="move":
             if action.device=="PF400":
@@ -60,7 +69,7 @@ async def phase_process(parameters:dict):
             await retract_carrier(device_set)
         elif action.kind=="read":
             readings=await read_plate(device_set)
-        logger.info("STUDIO_STEP " + json.dumps({**progress, "state": "done"}))
+        logger.info(done)
     return history,readings
 
 
