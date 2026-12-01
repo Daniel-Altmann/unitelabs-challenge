@@ -1,0 +1,119 @@
+{
+  "root": {
+    "id": "38aa7143-e0e9-4c5c-93eb-ab8e739e48f2",
+    "startTime": "2026-12-01T11:21:11.818Z",
+    "endTime": "2026-12-01T11:24:23.166Z",
+    "status": "COMPLETED"
+  },
+  "children": {
+    "0787eace-a1ab-4ba4-80f8-557984967321": {
+      "id": "0787eace-a1ab-4ba4-80f8-557984967321",
+      "name": "Phase: 01: Mix-0",
+      "parent": "38aa7143-e0e9-4c5c-93eb-ab8e739e48f2",
+      "startTime": "2026-12-01T11:21:12.464Z",
+      "endTime": "2026-12-01T11:23:28.339Z",
+      "status": "COMPLETED",
+      "type": "phase"
+    },
+    "01a23157-6ca7-7e4a-b56b-4ed83055362d": {
+      "id": "01a23157-6ca7-7e4a-b56b-4ed83055362d",
+      "name": "Step: Mix clamped plate-69a",
+      "parent": "0787eace-a1ab-4ba4-80f8-557984967321",
+      "startTime": "2026-12-01T11:22:22.760Z",
+      "endTime": "2026-12-01T11:23:28.302Z",
+      "status": "COMPLETED",
+      "type": "step"
+    },
+    "be02b350-bd81-4f55-b743-6c923a75d1ad": {
+      "id": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "name": "Phase: 02: Read and return-0",
+      "parent": "38aa7143-e0e9-4c5c-93eb-ab8e739e48f2",
+      "startTime": "2026-12-01T11:23:28.519Z",
+      "endTime": "2026-12-01T11:24:23.121Z",
+      "status": "COMPLETED",
+      "type": "phase"
+    },
+    "01a23158-6dac-7727-af83-55495a1f2a6a": {
+      "id": "01a23158-6dac-7727-af83-55495a1f2a6a",
+      "name": "Step: Extend reader carrier-50d",
+      "parent": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "startTime": "2026-12-01T11:23:28.557Z",
+      "endTime": "2026-12-01T11:23:28.801Z",
+      "status": "COMPLETED",
+      "type": "step"
+    },
+    "01a23158-e475-7c71-9b80-dd4f33b2c052": {
+      "id": "01a23158-e475-7c71-9b80-dd4f33b2c052",
+      "name": "Step: Retract reader carrier-f19",
+      "parent": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "startTime": "2026-12-01T11:23:58.966Z",
+      "endTime": "2026-12-01T11:23:59.190Z",
+      "status": "COMPLETED",
+      "type": "step"
+    },
+    "01a23158-e557-7925-83da-b51acbcdf9a5": {
+      "id": "01a23158-e557-7925-83da-b51acbcdf9a5",
+      "name": "Step: Read absorbance at 492 nm-200",
+      "parent": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "startTime": "2026-12-01T11:23:59.192Z",
+      "endTime": "2026-12-01T11:24:02.508Z",
+      "status": "COMPLETED",
+      "type": "step"
+    },
+    "01a23158-f250-7fa5-99de-8e866e36e983": {
+      "id": "01a23158-f250-7fa5-99de-8e866e36e983",
+      "name": "Step: Extend reader carrier-23f",
+      "parent": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "startTime": "2026-12-01T11:24:02.512Z",
+      "endTime": "2026-12-01T11:24:02.722Z",
+      "status": "COMPLETED",
+      "type": "step"
+    },
+    "01a23159-41d5-72c1-af91-f787005dd45e": {
+      "id": "01a23159-41d5-72c1-af91-f787005dd45e",
+      "name": "Step: Retract reader carrier-17e",
+      "parent": "be02b350-bd81-4f55-b743-6c923a75d1ad",
+      "startTime": "2026-12-01T11:24:22.870Z",
+      "endTime": "2026-12-01T11:24:23.087Z",
+      "status": "COMPLETED",
+      "type": "step"
+    }
+  },
+  "logs": [
+    {
+      "id": "01a23156-617e-7161-971f-a4afd08df591",
+      "loggedAt": "2026-12-01T11:21:12.497Z",
+      "message": "OPERATOR ACTION REQUIRED: Place the sample plate on the idle BioShake, seat it flat and withdraw your hands."
+    },
+    {
+      "id": "01a23157-731a-7090-918c-6768e1536098",
+      "loggedAt": "2026-12-01T11:22:22.722Z",
+      "message": "Operator answered: Place the sample plate on the idle BioShake, seat it flat and withdraw your hand"
+    },
+    {
+      "id": "01a23158-7535-7234-8ba6-8c7f4c7f663c",
+      "loggedAt": "2026-12-01T11:23:28.804Z",
+      "message": "OPERATOR ACTION REQUIRED: Move the sample from the released shaker clamp to the extended reader, A1 back left. Enter its barcode and stand clear."
+    },
+    {
+      "id": "01a23158-ea85-726f-81f6-dc1e0f68502b",
+      "loggedAt": "2026-12-01T11:23:58.964Z",
+      "message": "Operator answered: Move the sample from the released shaker clamp to the extended reader, A1 back l"
+    },
+    {
+      "id": "01a23158-fa6d-78ee-b4ac-583b0d928ed2",
+      "loggedAt": "2026-12-01T11:24:02.723Z",
+      "message": "OPERATOR ACTION REQUIRED: Remove the sample from the extended reader carrier. Confirm the empty carrier is clear."
+    },
+    {
+      "id": "01a23159-432a-7c9b-9707-b30067b210ef",
+      "loggedAt": "2026-12-01T11:24:22.867Z",
+      "message": "Operator answered: Remove the sample from the extended reader carrier. Confirm the empty carrier is"
+    },
+    {
+      "id": "01a23159-432a-7160-a564-7800cbf9dd2e",
+      "loggedAt": "2026-12-01T11:24:23.089Z",
+      "message": "RESULT {}"
+    }
+  ]
+}

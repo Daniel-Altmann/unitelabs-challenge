@@ -1,0 +1,12 @@
+#!/bin/sh
+set -eu
+ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+cd "$ROOT"
+if [ ! -x app/node_modules/.bin/vite ]; then
+    npm --prefix app ci --no-audit --no-fund
+fi
+npm --prefix app run build
+if [ -n "${WORKCELL_PYTHON:-}" ]; then
+    exec "$WORKCELL_PYTHON" -m uvicorn app.entrypoint:app --host 127.0.0.1 --port "${WORKCELL_PORT:-8793}"
+fi
+exec uv run --locked --project app python -m uvicorn app.entrypoint:app --host 127.0.0.1 --port "${WORKCELL_PORT:-8793}"

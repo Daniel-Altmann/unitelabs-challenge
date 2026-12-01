@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Workcell timeline",
+  "description": "A finite list of events with IDs unique within a run and source. Times are seconds relative to the run start. The adapter checks t_end >= t_start.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/event" },
+  "$defs": {
+    "event": {
+      "type": "object",
+      "required": [
+        "id", "t_start", "t_end", "device", "action", "label", "params",
+        "plate_id", "from_station", "to_station", "teachpoints", "kind", "source", "protocol_line"
+      ],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "t_start": { "type": "number", "minimum": 0 },
+        "t_end": { "type": "number", "minimum": 0 },
+        "device": {
+          "type": "string",
+          "minLength": 1,
+          "description": "Known lanes: arm, incubator, shaker, reader, hettich, vspin, plate_stand, operator. Other devices are valid."
+        },
+        "action": { "type": "string", "minLength": 1 },
+        "label": { "type": "string", "minLength": 1 },
+        "params": {
+          "type": "object",
+          "description": "Action-specific facts. resources may list additional exclusively used lanes."
+        },
+        "plate_id": { "type": ["string", "null"] },
+        "from_station": { "type": ["string", "null"] },
+        "to_station": { "type": ["string", "null"] },
+        "teachpoints": { "type": "array", "items": { "type": "string" } },
+        "kind": { "enum": ["protocol", "added_by_agent", "operator", "wait", "error"] },
+        "source": { "enum": ["predicted", "actual"] },
+        "protocol_line": {
+          "description": "A one-based line number or verbatim source line. Null when the workflow or platform supplies no link.",
+          "oneOf": [
+            { "type": "integer", "minimum": 1 },
+            { "type": "string", "minLength": 1 },
+            { "type": "null" }
+          ]
+        },
+        "estimated": { "type": "boolean" },
+        "reason": { "type": "string", "minLength": 1 },
+        "protocol_step_id": { "type": "string", "minLength": 1 }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "kind": { "const": "added_by_agent" } } },
+          "then": { "required": ["reason"] }
+        }
+      ],
+      "additionalProperties": false
+    }
+  }
+}

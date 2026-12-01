@@ -1,0 +1,24 @@
+[project]
+name = "unitelabs-workcell-review"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "jsonschema>=4.23,<5",
+    "python-dotenv>=1,<2",
+    "requests>=2.32,<3",
+    "shared",
+    "unitelabs-sdk[automate]~=0.23.0",
+    "uvicorn>=0.34,<1",
+]
+
+[tool.uv]
+package = false
+
+[[tool.uv.index]]
+name = "unitelabs"
+url = "https://gitlab.com/api/v4/groups/1009252/-/packages/pypi/simple"
+
+[tool.uv.sources]
+shared = { path = "../shared", editable = true }
+unitelabs-sdk = { index = "unitelabs" }

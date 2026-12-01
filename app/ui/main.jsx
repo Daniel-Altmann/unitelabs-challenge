@@ -1,0 +1,176 @@
+import { useEffect, useRef, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { api } from './api.js';
+import Shell from './shared/Shell.jsx';
+import Scientist from './scientist/Scientist.jsx';
+import Operator from './operator/Operator.jsx';
+import './shared/styles.css';
+
+const TERMINAL = new Set(['completed', 'stopped']);
+const currentSurface = () => window.location.hash === '#operator' ? 'operator' : 'scientist';
+const runPath = (id) => `/runs/${encodeURIComponent(id)}`;
+
+function App() {
+  const [surface, setSurface] = useState(currentSurface);
+  const [bootstrap, setBootstrap] = useState(null);
+  const [review, setReview] = useState(null);
+  const [run, setRun] = useState(null);
+  const [busy, setBusy] = useState('');
+  const [error, setError] = useState('');
+  const [refresh, setRefresh] = useState(0);
+  const mutation = useRef(false);
+
+  function navigate(next) {
+    window.location.hash = next;
+    setSurface(next);
+  }
+
+  useEffect(() => {
+    const update = () => setSurface(currentSurface());
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function initialize() {
+      try {
+        setBootstrap(await api('/bootstrap', undefined, controller.signal));
+        const lastId = sessionStorage.getItem('workcell.run');
+        if (lastId && !mutation.current) {
+          const lastRun = await api(runPath(lastId), undefined, controller.signal).catch(() => null);
+          if (lastRun && !mutation.current) setRun((current) => current ?? lastRun);
+        }
+      } catch (problem) {
+        if (!controller.signal.aborted) setError(problem.message);
+      }
+    }
+    initialize();
+    return () => controller.abort();
+  }, [refresh]);
+
+  const runId = run?.id;
+  const status = run?.status;
+  useEffect(() => {
+    if (surface !== 'operator' || runId || !bootstrap) return;
+    const controller = new AbortController();
+    let timer;
+    async function findRun() {
+      try {
+        const { active_run_id: activeId } = await api('/bootstrap', undefined, controller.signal);
+        if (activeId) {
+          const snapshot = await api(runPath(activeId), undefined, controller.signal);
+          if (!controller.signal.aborted && !mutation.current) setRun((current) => current ?? snapshot);
+          return;
+        }
+      } catch (problem) {
+        if (!controller.signal.aborted) setError(problem.message);
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(findRun, 1800);
+    }
+    findRun();
+    return () => { controller.abort(); window.clearTimeout(timer); };
+  }, [surface, runId, bootstrap]);
+  useEffect(() => {
+    if (!runId || TERMINAL.has(status) || busy) return;
+    let timer;
+    const controller = new AbortController();
+    async function poll() {
+      try {
+        const snapshot = await api(runPath(runId), undefined, controller.signal);
+        if (!controller.signal.aborted && !mutation.current) {
+          setRun((current) => current?.id === runId ? snapshot : current);
+          setError('');
+        }
+      } catch (problem) {
+        if (!controller.signal.aborted && !mutation.current) setError(problem.message);
+      }
+      if (!controller.signal.aborted) timer = window.setTimeout(poll, 800);
+    }
+    timer = window.setTimeout(poll, 800);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+    };
+  }, [runId, status, busy]);
+
+  async function perform(label, operation) {
+    if (mutation.current) return false;
+    mutation.current = true;
+    setError('');
+    setBusy(label);
+    try {
+      await operation();
+      return true;
+    } catch (problem) {
+      setError(problem.message);
+      return false;
+    } finally {
+      mutation.current = false;
+      setBusy('');
+    }
+  }
+
+  function storeRun(snapshot) {
+    setRun(snapshot);
+    sessionStorage.setItem('workcell.run', snapshot.id);
+  }
+
+  const makePlan = (protocol, level) => perform('planning', async () => {
+    setReview(await api('/plan', { protocol, level }));
+    setRun(null);
+    sessionStorage.removeItem('workcell.run');
+  });
+  const importTimeline = (text) => perform('planning', async () => {
+    let payload;
+    try { payload = JSON.parse(text); }
+    catch { throw new Error('Choose a valid JSON timeline file.'); }
+    setReview(await api('/preview', { events: Array.isArray(payload) ? payload : payload?.events }));
+    setRun(null);
+    sessionStorage.removeItem('workcell.run');
+  });
+  const approve = () => perform('approving', async () => {
+    storeRun(await api('/approve', { plan_id: review.id }));
+  });
+  const submitForm = (formId, data) => perform('answering', async () => {
+    storeRun(await api(`${runPath(runId)}/form`, { form_id: formId, data }));
+  });
+  const recover = (action, note) => perform('recovering', async () => {
+    storeRun(await api(`${runPath(runId)}/recover`, { action, ...(note ? { note } : {}) }));
+  });
+  const openArchive = (id) => perform('opening', async () => {
+    const snapshot = await api(runPath(id));
+    setReview(null);
+    storeRun(snapshot);
+    navigate('scientist');
+  });
+  function reset() {
+    setReview(null);
+    setRun(null);
+    setError('');
+    sessionStorage.removeItem('workcell.run');
+  }
+
+  return (
+    <Shell
+      surface={surface} onNavigate={navigate} bootstrap={bootstrap} trust={run?.trust}
+      status={status} busy={busy} error={error} onDismissError={() => setError('')}
+    >
+      {!bootstrap ? (
+        <section className="panel app-loading" aria-live="polite">
+          <h1>{error ? 'Workcell service is unavailable' : 'Connecting to the workcell'}</h1>
+          {error && <button className="button" onClick={() => { setError(''); setRefresh(refresh + 1); }}>Try again</button>}
+        </section>
+      ) : surface === 'operator' ? (
+        <Operator run={run} bootstrap={bootstrap} busy={busy} onSubmit={submitForm}
+          onRecover={recover} onBack={() => navigate('scientist')} />
+      ) : (
+        <Scientist bootstrap={bootstrap} review={review} run={run} busy={busy}
+          onPlan={makePlan} onImportTimeline={importTimeline} onApprove={approve} onReset={reset} onOpenArchive={openArchive}
+          onOperator={() => navigate('operator')} />
+      )}
+    </Shell>
+  );
+}
+
+createRoot(document.getElementById('root')).render(<App />);
