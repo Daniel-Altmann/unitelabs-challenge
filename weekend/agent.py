@@ -37,8 +37,9 @@ def propose(protocol, level, owner, model, audit):
         for message in [*messages, {"role": "assistant", "content": content}]:
             out.write(json.dumps(message) + "\n")
     plan = json.loads(content)
-    if plan.get("spin") is None:
-        plan.pop("spin", None)
+    for key in ("spin", "calibration"):
+        if plan.get(key) is None:
+            plan.pop(key, None)
     (audit / "plan.json").write_text(json.dumps(plan, indent=2))
     validate(plan)
     return plan

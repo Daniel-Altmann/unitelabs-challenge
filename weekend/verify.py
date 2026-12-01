@@ -21,6 +21,7 @@ class Bench:
         self.rotor = {}
         self.door = self.acknowledged = False
         self.settings = {}
+        self.read_count = 0
         self.weighings = 0
 
     async def secure(self):
@@ -46,7 +47,9 @@ class Bench:
     async def read_absorbance(self, **settings):
         assert self.location == "reader" and not self.extended
         assert settings["wavelength"] == 492
-        return {"WellIds": settings["wells"], "Absorbances": [index / 1000 for index in range(96)]}
+        self.read_count += 1
+        factor = 1.5 if self.drift and self.read_count == 2 else 1
+        return {"WellIds": settings["wells"], "Absorbances": [factor * index / 1000 for index in range(96)]}
 
     async def open(self):
         assert not self.door
@@ -98,6 +101,9 @@ class Bench:
             self.location = "operator"
 
     async def form(self, message, form, **kwargs):
+        if "read" in form.model_fields:
+            assert self.drift
+            return form(read="B")
         if "counterweight_g" in form.model_fields:
             self.weighings += 1
             kwargs = {"barcode": "offline-plate"} if "barcode" in form.model_fields else {}
@@ -111,7 +117,7 @@ class Bench:
         self.results.append(json.loads(message[7:]))
 
 
-async def verify(workflow, never_balanced=False):
+async def verify(workflow, never_balanced=False, drift=False):
     from shared.steps.photometry import _helpers, _steps
     import shared.devices as devices
 
@@ -123,6 +129,7 @@ async def verify(workflow, never_balanced=False):
     flow = importlib.import_module(package + ".workflow")
     bench = Bench()
     bench.never_balanced = never_balanced
+    bench.drift = drift
     inventory = [(model + " - Sim 10", [model]) for model in ("Infinite 200 Pro", "BioShake 3000-T elm", "SBS 300 Robotic")]
 
     class Client:
@@ -157,6 +164,16 @@ async def verify(workflow, never_balanced=False):
             for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
                 stack.enter_context(patch.object(spin, name, value))
             stack.enter_context(patch.object(rotor_steps, "get_logger", lambda: bench))
+        if "calibration" in plan:
+            module = importlib.import_module(package + ".phase_02_calibrate")
+            stack.enter_context(patch.object(flow, "phase_calibrate", module.phase_calibrate.fn))
+            for name in ("extend_carrier", "retract_carrier", "read_plate"):
+                stack.enter_context(patch.object(module, name, getattr(_steps, name).fn))
+            async def delay(seconds):
+                assert seconds == plan["calibration"]["delay_s"]
+            for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form),
+                                ("get_logger", lambda: bench), ("asyncio", SimpleNamespace(sleep=delay))):
+                stack.enter_context(patch.object(module, name, value))
         await flow.photometry_flow.fn()
     if "spin" in plan:
         result = bench.results[0]
@@ -169,7 +186,15 @@ async def verify(workflow, never_balanced=False):
     assert bench.location == "operator" and not bench.extended and not bench.clamped
     assert len(bench.results) == 1
     result = bench.results[0]
-    assert result["plate"] == "offline-plate" and result["mean"] == 0.0475
+    assert result["plate"] == "offline-plate"
+    if "calibration" in plan:
+        assert result["used"] == ("B" if drift else "mean")
+        assert abs(result["read_difference_pct"] - (40 if drift else 0)) < 1e-8
+        assert len(result["raw"]["A"]) == len(result["raw"]["B"]) == 96
+        assert len(result["samples"]) == 30 and result["fit"]["slope"] > 0
+        print("Offline rehearsal passed: two reads, operator decision, 30 duplicate sample estimates.")
+        return
+    assert result["mean"] == 0.0475
     assert len(result["readings"]) == 96
     if plan["threshold"] is not None:
         above = [k for k, v in result["readings"].items() if v > plan["threshold"]]
@@ -183,3 +208,5 @@ if __name__ == "__main__":
     asyncio.run(verify(workflow))
     if "spin" in json.loads((workflow / "plan.json").read_text()):
         asyncio.run(verify(workflow, never_balanced=True))
+    if "calibration" in json.loads((workflow / "plan.json").read_text()):
+        asyncio.run(verify(workflow, drift=True))

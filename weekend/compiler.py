@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def validate(plan):
     fields = {"questions", "mix", "nm", "threshold", "wells", "transport"}
-    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}):
+    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}):
         raise ValueError("Invalid plan fields")
     if plan["questions"] != []:
         raise ValueError(f"Scientist clarification required: {plan['questions']}")
@@ -22,6 +22,17 @@ def validate(plan):
         for key, low, high in (("rpm", 100, 2500), ("seconds", 1, 999999)):
             if type(mix[key]) != int or not low <= mix[key] <= high:
                 raise ValueError(f"Invalid mix {key}")
+    if "calibration" in plan:
+        cfg = plan["calibration"]
+        if not isinstance(cfg, dict) or set(cfg) != {"delay_s","agreement_pct","standard_increment","cv_limit","layout"}:
+            raise ValueError("Incomplete calibration settings")
+        if cfg["layout"] != "paired_8_standards_30_samples" or plan["threshold"] is not None:
+            raise ValueError("Unsupported calibration layout or threshold")
+        for key in ("agreement_pct", "standard_increment", "cv_limit"):
+            if type(cfg[key]) not in (float, int) or not math.isfinite(cfg[key]) or cfg[key] <= 0:
+                raise ValueError(f"Invalid calibration {key}")
+        if type(cfg["delay_s"]) != int or not 0 <= cfg["delay_s"] <= 3600:
+            raise ValueError("Invalid delay between reads")
     if "spin" in plan:
         spin = plan["spin"]
         limits = dict(rcf=(1, 4615), rpm=(50, 6300), seconds=(1, 59999), ramp=(9, 9),
@@ -74,6 +85,10 @@ def generate(plan, level, root=ROOT):
             stages += f'    balance = await phase_spin("L{level}", {plan["spin"]!r})\n'
             stages += "    if balance is None:\n        return\n"
             stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, False, balance)'
+        elif "calibration" in plan:
+            (src / "phase_02_calibrate.py").write_text((ROOT / "weekend/calibration.py.in").read_text())
+            spin_import = "from .phase_02_calibrate import phase_calibrate"
+            stages += f'    await phase_calibrate("L{level}", {plan["calibration"]!r})'
         else:
             stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, {bool(mix)})'
         code = f'''from unitelabs.sdk import workflow
