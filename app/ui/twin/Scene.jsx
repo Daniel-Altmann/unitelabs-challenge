@@ -56,10 +56,17 @@ function makeDevice(station) {
     case 'plate_stand':
       group.add(box([0.30, 0.14, 0.30], materials.metal, [0, 0.07, 0]));
       group.add(box([0.24, 0.02, 0.24], materials.dark, [0, 0.15, 0]));
+      for (const x of [-.126,.126]) {
+        group.add(box([.012,.025,.19],'#949d9f',[x,.16,0]));
+      }
+      fascia(group,.22,.077,.152,station.label);
       break;
     case 'shaker':
-      group.add(enclosure([0.40, 0.14, 0.46], [0, 0.07, 0], materials.shell));
+      group.add(enclosure([0.40, 0.14, 0.46], [0, 0.07, 0], '#2e3439'));
       parts.moving = new THREE.Group();
+      for (const x of [-.145,.145]) for (const z of [-.12,.12]) {
+        parts.moving.add(disc(.014,.047,'#acb8bb',[x,.173,z]));
+      }
       parts.moving.add(box([0.29, 0.04, 0.28], materials.trim, [0, 0.15, 0]));
       parts.clamp = box([0.29, 0.025, 0.028], materials.orange, [0, 0.195, -0.13]);
       parts.moving.add(parts.clamp);
@@ -68,6 +75,8 @@ function makeDevice(station) {
     case 'reader':
       group.add(enclosure([0.46, 0.43, 0.44], [0, 0.22, -0.35], materials.shell));
       group.add(box([0.33, 0.12, 0.02], materials.dark, [0, 0.17, -0.12]));
+      group.add(enclosure([.461,.10,.441],[0,.385,-.35],'#43525a'));
+      group.add(box([.305,.063,.017],'#0e171c',[0,.163,-.104]));
       parts.moving = box([0.29, 0.035, 0.37], materials.trim, [0, 0.151, 0]);
       group.add(parts.moving);
       break;
@@ -76,6 +85,8 @@ function makeDevice(station) {
       group.add(box([0.28, 0.15, 0.28], materials.metal, [0, 0.075, 0]));
       parts.door = new THREE.Group();
       parts.door.position.set(-0.25, 0.36, -0.078);
+      parts.door.add(enclosure([.028,.19,.04],[.452,-.046,.043],'#38464d'));
+      for (const y of [-.18,.18]) parts.door.add(disc(.018,.075,'#677882',[.03,y,.021]));
       parts.door.add(box([0.50, 0.58, 0.04], materials.trim, [0.25, 0, 0]));
       group.add(parts.door);
       parts.slots = Array.from({ length: 5 }, (_, index) =>
@@ -95,6 +106,8 @@ function makeDevice(station) {
       parts.door.add(box([0.54, 0.035, 0.49], materials.metal, [0, 0, 0.245], { transparent: true, opacity: 0.86 }));
       group.add(parts.door);
       if (station.device === 'vspin') {
+        group.add(enclosure([.39,.38,.26],[0,.26,-.33],'#d2d6d3'));
+        group.add(box([.29,.19,.016],'#303d43',[0,.289,-.191]));
         group.add(box([0.29, 0.14, 0.24], materials.trim, [0, 0.07, 0.08]));
       }
   }
@@ -112,6 +125,10 @@ function makeDevice(station) {
       fascia(group,.27,.23,.162,'Access2');
       group.children.at(-1).position.x = .29;
     }
+    if (!loader) {
+      parts.door.add(enclosure([.46,.045,.36],[0,.027,.245],'#427b82'));
+      parts.door.add(disc(.093,.011,'#293c40',[0,.054,.245]));
+    }
     fascia(group,.39,.115,.082,loader ? 'Agilent VSpin' : 'Hettich SBS 300');
     for (const x of [-.12,.12]) parts.rotor.add(box([.13,.045,.11],materials.metal,[x,.036,0]));
   }
@@ -127,6 +144,12 @@ function makeArm(scene) {
   const upper = box([1, 0.105, 0.135], materials.arm, [0, 0, 0]);
   const lower = box([1, 0.095, 0.105], materials.arm, [0, 0, 0]);
   const wrist = box([0.064, 1, 0.064], materials.trim, [0, 0, 0]);
+  for (const joint of [elbow,shoulder]) {
+    joint.add(disc(.078,.017,'#526169',[0,.057,0]));
+    joint.add(disc(.053,.020,'#b3bfc1',[0,.065,0]));
+  }
+  upper.add(box([.73,.014,.044],'#6c777c',[0,.054,0]));
+  lower.add(box([.67,.012,.031],'#68767c',[0,.049,0]));
   const tool = new THREE.Group();
   tool.add(box([0.28, 0.04, 0.044], materials.dark, [0, 0.014, 0]));
   const fingers = [-0.12, 0.12].map(x => box([0.023, 0.065, 0.065], materials.orange, [x, -0.013, 0]));
@@ -216,11 +239,11 @@ function create(runtimeHost, onFailure, onHit) {
   const studio = new RoomEnvironment();
   const environment = generator.fromScene(studio, .035);
   scene.environment = environment.texture;
-  scene.environmentIntensity = .55;
+  scene.environmentIntensity = .64;
   studio.dispose();
   generator.dispose();
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.02;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -236,17 +259,35 @@ function create(runtimeHost, onFailure, onHit) {
   controls.update();
 
   scene.add(new THREE.HemisphereLight('#fff8e6', '#75848d', .88));
-  const light = new THREE.DirectionalLight('#fff0dc', 3.15);
-  light.position.set(-3, 6, 2);
+  const light = new THREE.DirectionalLight('#fff2df', 2.45);
+  light.position.set(-3.9, 4.5, -2.0);
   light.castShadow = true;
-  light.shadow.mapSize.set(2048,2048);
+  light.shadow.mapSize.set(1024,1024);
   Object.assign(light.shadow.camera,{left:-5.9,right:5.9,top:4.7,bottom:-4.7,near:.1,far:16});
   light.shadow.camera.updateProjectionMatrix();
   light.shadow.normalBias=.012;
   scene.add(light);
-  const rim = new THREE.DirectionalLight('#c2eaff',1.8);
-  rim.position.set(1,3,-4);scene.add(rim);
-  scene.add(box([7.24, 0.13, 2.35], materials.bench, [0, -0.07, -0.50]));
+  const rim = new THREE.DirectionalLight('#ddeafa',1.05);
+  rim.position.set(1,3,4);scene.add(rim);
+  const worktop = box([7.24, .13, 2.35], '#333b3d', [0,-.07,-.50]);
+  // Fine-grained phenolic work surface. One deterministic tile serves the entire bench.
+  const grain=new Uint8Array(64*64*4);
+  let seed=127;
+  for(let i=0;i<grain.length;i+=4) {
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    grain[i]=grain[i+1]=grain[i+2]=185+(seed>>>26);
+    grain[i+3]=255;
+  }
+  const grainMap=new THREE.DataTexture(grain,64,64);
+  grainMap.wrapS=grainMap.wrapT=THREE.RepeatWrapping;
+  grainMap.repeat.set(28,10);
+  grainMap.magFilter=THREE.LinearFilter;
+  grainMap.minFilter=THREE.LinearMipmapLinearFilter;
+  grainMap.generateMipmaps=true;
+  grainMap.needsUpdate=true;
+  worktop.material.map=grainMap;
+  worktop.material.roughness=.45;
+  scene.add(worktop);
   scene.add(box([1000 * scale, 0.078, 0.15], materials.rail, [0, 0.03, 0.48]));
   scene.add(box([1000 * scale, 0.025, 0.048], materials.dark, [0, 0.074, 0.48]));
   for (const x of [-500, -250, 0, 250, 500]) {
@@ -255,6 +296,28 @@ function create(runtimeHost, onFailure, onHit) {
 
   const instruments = STATIONS.map(makeDevice);
   scene.add(...instruments.map(item => item.group));
+  // A single instanced contact pass grounds all instruments under diffuse daylight.
+  const canvas = document.createElement('canvas');
+  canvas.width=canvas.height=64;
+  const ctx=canvas.getContext('2d');
+  const shade=ctx.createRadialGradient(32,32,5,32,32,32);
+  shade.addColorStop(0,'rgba(22,29,33,.52)');
+  shade.addColorStop(.57,'rgba(22,29,33,.28)');
+  shade.addColorStop(1,'rgba(22,29,33,0)');
+  ctx.fillStyle=shade; ctx.fillRect(0,0,64,64);
+  const contacts=new THREE.InstancedMesh(new THREE.PlaneGeometry(),new THREE.MeshBasicMaterial({
+    map:new THREE.CanvasTexture(canvas),transparent:true,depthWrite:false,
+  }),STATIONS.length);
+  const footprint=new THREE.Object3D();
+  footprint.rotation.x=-Math.PI/2;
+  STATIONS.forEach((station,index)=>{
+    const [x,,z]=nestPosition(station);
+    const small=station.device==='plate_stand';
+    footprint.position.set(x,.002,z-(small?0:.14));
+    footprint.scale.set(small?.52:.85,small?.49:.91,1);
+    footprint.updateMatrix(); contacts.setMatrixAt(index,footprint.matrix);
+  });
+  scene.add(contacts);
   const arm = makeArm(scene);
   const plates = new Map();
   const stationMarker = new THREE.Group();
@@ -274,7 +337,14 @@ function create(runtimeHost, onFailure, onHit) {
       obj.castShadow=true; obj.receiveShadow=true;
     }
   });
-  const draw = () => renderer.render(scene, camera);
+  // Timeline, avatar and orbit input can invalidate the same frame.
+  let pendingDraw=0;
+  function draw() {
+    if (!pendingDraw) pendingDraw=requestAnimationFrame(()=>{
+      pendingDraw=0;
+      renderer.render(scene,camera);
+    });
+  }
   let frame=0;
   let previousFrame=0;
   function animate(stamp) {
@@ -327,6 +397,7 @@ function create(runtimeHost, onFailure, onHit) {
 
   function dispose() {
     cancelAnimationFrame(frame);
+    cancelAnimationFrame(pendingDraw);
     environment.dispose();
     light.shadow.dispose();
     resize.disconnect();
@@ -347,7 +418,10 @@ function create(runtimeHost, onFailure, onHit) {
 
 function setView(runtime, view, station = null) {
   const { controls, camera } = runtime;
-  if (view === 'overview') {
+  if (view === 'guided') {
+    controls.target.set(-1.9,.12,-.2);
+    camera.position.set(-.30,1.18,2.1);
+  } else if (view === 'overview') {
     controls.target.set(0, 0.05, -0.34);
     camera.position.set(2.7, 3.15, 7.2);
   } else if (view === 'top') {
@@ -451,6 +525,10 @@ export default function Scene({ state, selectedEvent, focusStation, view, autoFo
       const pos = platePose(plate, state.arm, pose);
       item.group.visible = Boolean(pos);
       if (pos) {
+        if (!plate.carried && plate.station === 'READER') {
+          const reader = cell.instruments[STATIONS.findIndex(station => station.device === 'reader')];
+          pos[2] += reader.moving.position.z;
+        }
         const key = pos.join(',');
         const offset = positioned.get(key) ?? 0;
         positioned.set(key, offset + 1);
@@ -464,7 +542,7 @@ export default function Scene({ state, selectedEvent, focusStation, view, autoFo
     const operatorStation = stationFor(operatorForm?.station) ?? stationFor(operatorEvent?.params?.station)
       ?? eventStation(operatorEvent) ?? focused;
     const task = operatorForm?.task ?? operatorEvent?.label;
-    const typing = operatorForm ? Object.values(operatorForm.schema?.properties ?? {}).some(field=>field.type !== 'boolean')
+    const typing = operatorEvent?.params?.gesture ? operatorEvent.params.gesture === 'tablet' : operatorForm ? Object.values(operatorForm.schema?.properties ?? {}).some(field=>field.type !== 'boolean')
       : /barcode|scan|enter|record|input/i.test(task ?? '');
     cell.operatorTask(task && operatorStation ? nestPosition(operatorStation)[0] : -2.7,
       task ? (typing ? 'input' : 'handoff') : '');
@@ -474,7 +552,16 @@ export default function Scene({ state, selectedEvent, focusStation, view, autoFo
       cell.stationMarker.position.set(x + 0.18, 0.12, z + 0.22);
     }
 
-    if (view === 'arm' || autoFollow) {
+    if (view === 'guided' && !autoFollow) {
+      const instrument = eventStation(state.active.at(-1));
+      const [x,,z] = task && operatorStation ? nestPosition(operatorStation)
+        : state.arm?.carrying || movingEvent ? pose.tool : instrument ? nestPosition(instrument) : pose.tool;
+      const target = new THREE.Vector3(x,task ? .02 : .23,task ? .08 : z*.55);
+      target.sub(cell.controls.target).multiplyScalar(.14);
+      cell.controls.target.add(target);
+      cell.camera.position.add(target);
+      cell.controls.update();
+    } else if (view === 'arm' || autoFollow) {
       const station = autoFollow && eventStation(state.active.at(-1));
       const [x, y, z] = station ? nestPosition(station) : pose.tool;
       const target = new THREE.Vector3(x, y, z);

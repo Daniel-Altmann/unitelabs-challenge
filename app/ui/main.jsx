@@ -16,8 +16,21 @@ const currentSurface = () => {
 };
 const runPath = (id) => `/runs/${encodeURIComponent(id)}`;
 
+// The single-plate route reuses the same carrier interlocks and arm teachpoints as the multi-plate tour.
+const readerRoute = labTour.filter(step => step.plate_id === 'P1');
+function handoff(id, station, start, label, confirmation, gesture) {
+  return { id, device: 'operator', kind: 'operator', action: 'confirm_handoff', label,
+    source: 'predicted', estimated: true, plate_id: 'P1', t_start: start, t_end: start + 4,
+    params: { station, confirmation, gesture }, teachpoints: [] };
+}
+const guidedTour = [
+  handoff('load', 'IN_1', 0, 'Seat plate P1 in Input 1, barcode facing out. Withdraw your hands.', 'Plate seated', 'load'),
+  ...readerRoute.map(step => ({ ...step, t_start: step.t_start + 4, t_end: step.t_end + 4 })),
+  handoff('collect', 'OUT_1', readerRoute.at(-1).t_end + 4, 'Collect P1 from Output 1 and verify the barcode on the tablet.', 'Collection verified', 'tablet'),
+];
+
 function Laboratory() {
-  const [sequence, setSequence] = useState('handoff');
+  const [sequence, setSequence] = useState('guided');
   const [recording, setRecording] = useState(null);
   const [loadError, setLoadError] = useState('');
   useEffect(() => {
@@ -28,16 +41,17 @@ function Laboratory() {
       .then(setRecording).catch(error => { if (!controller.signal.aborted) setLoadError(error.message); });
     return () => controller.abort();
   }, [sequence, recording]);
-  const events = sequence === 'handoff' ? recording?.events : labTour;
+  const events = sequence === 'handoff' ? recording?.events : sequence === 'guided' ? guidedTour : labTour;
   return <section className="lab-explorer">
     <div className="lab-heading"><h1>Laboratory</h1>
       <label>Scenario <select value={sequence} onChange={event => setSequence(event.target.value)}>
         <option value="handoff">Operator handoff · recorded</option>
         <option value="plates">Five-plate simulation</option>
+        <option value="guided">Robot + operator · guided simulation</option>
       </select></label>
     </div>
     {loadError && sequence === 'handoff' && <p role="alert">{loadError}</p>}
-    {events ? <Suspense fallback={<p>Loading laboratory…</p>}><Twin key={sequence} events={events} tour /></Suspense>
+    {events ? <Suspense fallback={<p>Loading laboratory…</p>}><Twin key={sequence} events={events} tour guided={sequence === 'guided'} /></Suspense>
       : !loadError && <p role="status">Loading recording…</p>}
   </section>;
 }

@@ -102,9 +102,23 @@ export function laboratory() {
     part(tube,'#cadfdf',[x,-.012,z],[.019,.15,.019]);
     part(tube,j%2?'#4b91b0':'#8d7caa',[x,.073,z],[.022,.025,.022]);
   }
+  // Return wall and observation glazing close the sightline behind the loading station.
+  panel([.10,3.65,5],[-4.8,.48,-.7],'#c2cac9');
+  panel([.035,1.35,2.25],[-4.73,.79,-.67],shadow);
+  panel([.036,1.27,2.17],[-4.705,.79,-.67],'#dbeaf2');
+  for(const z of [-1.4,-.67,.06]) panel([.054,1.3,.03],[-4.68,.79,z],steel);
+  panel([.12,.05,2.32],[-4.69,.105,-.67],white);
+  // Clerestory glazing and recessed luminaires shape the reflected highlights on the bench.
+  for (const x of [-3.45, -1.15, 1.15, 3.45]) {
+    panel([2.17,.82,.055],[x,1.79,-3.11],shadow);
+    panel([2.10,.75,.055],[x,1.79,-3.075],'#dbeaf2');
+    panel([.027,.76,.018],[x,1.79,-3.036],steel);
+    panel([2.22,.034,.14],[x,1.39,-3.06],white);
+    for (let j=0;j<5;j++) panel([2.11,.013,.043],[x,1.52+j*.136,-3.025],'#b4c5ca');
+  }
   const room = new THREE.Group();
   for (const {geometry,finish,transforms} of batches.values()) {
-    const mesh = new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:finish,roughness:finish===steel?.29:.56,metalness:finish===steel?.78:.04,side:THREE.DoubleSide}),transforms.length);
+    const mesh = new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:finish,emissive:finish==='#dbeaf2' || finish==='#f4fffe' ? finish : '#000000',emissiveIntensity:.55,roughness:finish===steel?.29:.56,metalness:finish===steel?.78:.04,side:THREE.DoubleSide}),transforms.length);
     transforms.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
     room.add(mesh);
   }
@@ -119,7 +133,10 @@ export function fascia(group, width, height, z, title) {
   ctx.fillStyle='#29bad5'; ctx.fillRect(0,0,10,128);
   ctx.font='bold 34px sans-serif'; ctx.fillStyle='#effaff';
   ctx.fillText(title,24,55,470);
-  for(let i=0;i<9;i++) ctx.fillRect(25+i*29,87,18,4);
+  ctx.fillStyle='#9cb3b7'; ctx.font='15px monospace';
+  ctx.fillText('LAB AUTOMATION',25,97);
+  ctx.fillStyle='#86e5b3'; ctx.beginPath(); ctx.arc(465,92,7,0,Math.PI*2); ctx.fill();
+  for(let i=0;i<21;i++) ctx.fillRect(258+i*4,81,i%3===0?2:1,21);
   const map=new THREE.CanvasTexture(canvas);
   map.colorSpace=THREE.SRGBColorSpace;
   const label=new THREE.Mesh(new THREE.PlaneGeometry(width,width/4),new THREE.MeshBasicMaterial({map}));
@@ -145,19 +162,29 @@ export function instrumentTrim(group, device) {
   const black=new THREE.MeshStandardMaterial({color:'#303c42',roughness:.75});
   const panel=new THREE.MeshStandardMaterial({color:'#a9bac0',roughness:.43,metalness:.28});
   const unit=new THREE.BoxGeometry(), screw=new THREE.CylinderGeometry(.008,.008,.005,10);
+  const matrices=new Map();
+  const transform=new THREE.Object3D();
+  function add(geometry,material,x,y,z,w,h,d,angle=0) {
+    transform.position.set(x,y,z); transform.scale.set(w,h,d); transform.rotation.z=angle;
+    transform.updateMatrix();
+    if (!matrices.has(material)) matrices.set(material,{geometry,instances:[]});
+    matrices.get(material).instances.push(transform.matrix.clone());
+  }
   function block(x,y,pz,w,h,d,material){
-    const part=new THREE.Mesh(unit,material);
-    part.scale.set(w,h,d);part.position.set(x,y,pz);group.add(part);
+    add(unit,material,x,y,pz,w,h,d);
   }
   for(const side of [-1,1]){
     const x=side*width*.5;
     block(x,height*.53,z,.008,height*.69,depth*.79,panel);
     for(let i=0;i<8;i++) block(x+side*.007,height*.52,z+(i-3.5)*depth*.071,.003,height*.27,.009,black);
     for(const end of [-1,1]) for(const row of [.25,.8]){
-      const head=new THREE.Mesh(screw,steel);
-      head.rotation.z=Math.PI/2;head.position.set(x+side*.008,height*row,z+end*depth*.34);
-      group.add(head);
+      add(screw,steel,x+side*.008,height*row,z+end*depth*.34,1,1,1,Math.PI/2);
     }
     for(const end of [-1,1]) block(side*width*.39,.013,z+end*depth*.38,.055,.025,.056,black);
+  }
+  for (const [material,{geometry,instances}] of matrices) {
+    const mesh=new THREE.InstancedMesh(geometry,material,instances.length);
+    instances.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
+    group.add(mesh);
   }
 }

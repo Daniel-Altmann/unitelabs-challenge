@@ -195,15 +195,16 @@ function Details({ event }) {
 
 export default function Twin({
   events = EMPTY, predictedEvents = EMPTY, selectedId, onSelect, time, onTimeChange,
-  live = false, liveTime, compact = false, tour = false, operatorForm, focusStation, initialTime = 0,
+  live = false, liveTime, compact = false, tour = false, guided = false, operatorForm, focusStation, initialTime = 0,
 }) {
   const sequence = useMemo(() => [...events].sort(ordered), [events]);
   const forecast = useMemo(() => [...predictedEvents].sort(ordered), [predictedEvents]);
   const [internalTime, setTime] = useState(initialTime);
   const [internalSelect, setSelect] = useState(null);
-  const [view, setView] = useState('overview');
+  const [view, setView] = useState(guided ? 'guided' : 'overview');
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(() => tour && !window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [collected, setCollected] = useState(false);
   const [following, setFollowing] = useState(live);
   const [autoFollow, setAuto] = useState(false);
   const [compress, setCompress] = useState(false);
@@ -271,6 +272,13 @@ export default function Twin({
       if (previous != null) {
         const target = scale.inverse(Math.min(scale.visibleDuration,
           scale.forward(playback.current) + (stamp - previous) / 1000 * speed));
+        const handoff = guided && sequence.find(step => step.params?.confirmation
+          && playback.current < step.t_end && target >= step.t_start + 1);
+        if (handoff) {
+          publish(Math.max(playback.current, handoff.t_start + 1));
+          setPlaying(false);
+          return;
+        }
         publish(Math.min(duration, target));
         if (target >= duration - 0.0001) {
           setPlaying(false);
@@ -282,12 +290,13 @@ export default function Twin({
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [playing, speed, duration, publish, scale]);
+  }, [playing, speed, duration, publish, scale, guided, sequence]);
 
   function seek(value, clear = true) {
     setPlaying(false);
     setFollowing(false);
     publish(Math.max(0, Math.min(duration, value)));
+    if (guided && value < duration) setCollected(false);
     if (clear) {
       setSelect(null);
       actions.current.onSelect?.(null, null);
@@ -306,7 +315,7 @@ export default function Twin({
     if (playing) {
       setPlaying(false);
     } else {
-      if (lineTime >= duration) publish(0);
+      if (lineTime >= duration) { setCollected(false); publish(0); }
       setSelect(null);
       actions.current.onSelect?.(null, null);
       setPlaying(true);
@@ -352,6 +361,7 @@ export default function Twin({
     <section className={`lab-twin${compact ? ' is-compact' : ''}`} aria-label="Workcell preview and timeline" tabIndex={0} onKeyDown={handleKey}>
       {!compact && <div className="twin-scene-tools">
         <label>Camera <select className="twin-select" aria-label="Camera preset" value={view} onChange={event => setView(event.target.value)} disabled={!webgl}>
+          {guided && <option value="guided">Guided camera</option>}
           <option value="overview">Overview</option>
           <option value="top">Top-down</option>
           <option value="arm">Follow arm</option>
@@ -367,7 +377,7 @@ export default function Twin({
           focusStation={activeLane} autoFollow={autoFollow} onFailure={failWebgl} onHit={hit} selectedEvent={event}
           previousArmStation={previousArmStation} /></Suspense> : map}
         <span className="twin-schematic">{tour && webgl ? 'Drag to rotate · Scroll to zoom' : 'Schematic laboratory model'}</span>
-        {toolEvent && <div className="twin-task-callout"><span aria-hidden="true">Ⅱ</span> {toolEvent.label}</div>}
+        {toolEvent && !guided && <div className="twin-task-callout"><span aria-hidden="true">Ⅱ</span> {toolEvent.label}</div>}
         {!toolEvent && unmappedEvent && <div className="twin-task-callout"><span aria-hidden="true">◇</span> {unmappedEvent.label}</div>}
       </div>
       {!compact && <>
@@ -389,7 +399,18 @@ export default function Twin({
             value={scale.forward(lineTime)} disabled={!duration} aria-valuetext={formatTime(lineTime)}
             onChange={event => seek(scale.inverse(Number(event.target.value)))} />
         </label>
-        <Caption event={event} live={live} following={following} onFollow={() => { setPlaying(false); setFollowing(true); setSelect(null); actions.current.onSelect?.(null, null); publish(now); }} />
+        {guided && toolEvent?.params.confirmation ? <div className="guided-handoff">
+          <div><small>Operator handoff · {stationFor(toolEvent.params.station)?.label}</small>
+            <p>{toolEvent.label}</p></div>
+          <button type="button" className="twin-button" onClick={() => {
+            seek(toolEvent.t_end);
+            setCollected(toolEvent.t_end === duration);
+            setPlaying(toolEvent.t_end < duration);
+          }}>{toolEvent.params.confirmation}</button>
+        </div> : guided && collected && lineTime === duration
+          ? <div className="guided-handoff" role="status"><div><small>Simulation complete</small>
+            <p>Plate P1 collected at Output 1.</p></div><button type="button" className="twin-button" onClick={play}>Replay</button></div>
+          : <Caption event={event} live={live} following={following} onFollow={() => { setPlaying(false); setFollowing(true); setSelect(null); actions.current.onSelect?.(null, null); publish(now); }} />}
         {tour && <button className="lab-inspect" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>Timeline &amp; devices <span aria-hidden="true">{inspect ? '−' : '+'}</span></button>}
         {(!tour || inspect) && <>
         <Lanes events={sequence} overlays={overlaid} value={lineTime} scale={scale}

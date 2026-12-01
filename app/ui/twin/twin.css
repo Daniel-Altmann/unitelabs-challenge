@@ -271,3 +271,7 @@
 .lab-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .lab-heading label { color: #53636b; font-size: .83rem; }
 .lab-heading select { background: white; color: #22343b; border: 1px solid #cad4d8; border-radius: 9px; padding: 8px; margin-left: 5px; }
+.guided-handoff { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.7rem; padding:1rem; background:#edf5f2; color:#18322e; }
+.guided-handoff small { font-weight:650; color:#34625b; }
+.guided-handoff p { margin:.25rem 0 0; }
+.guided-handoff .twin-button { background:#234f47; color:white; padding:.6rem 1rem; }
