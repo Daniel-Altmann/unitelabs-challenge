@@ -27,6 +27,8 @@ Für die Eventwertung den originalen Level-4-Standardlauf verwenden. Die 90-Seku
 
 Die [Swimlane](../docs/Versuchsreihe-Swimlane.png) zeigt die 18 Aktionen je Iteration. Der [3D-Aufbau](../docs/Workcell-Sim7-3D.png) zeigt die beteiligten Stationen. Die [lokalen Messberichte](../benchmarks/) dokumentieren Umgebung, Parameter und Einzelergebnisse.
 
+Der [Vergleich mit dem GitHub-Standardbranch](../benchmarks/Branchvergleich.md) enthält die Ergebnisse für Hello World, Wash Check und Lights Out sowie den Befehl für eine Wiederholung.
+
 ## Automatischer Plattenlauf
 
 Gib eine Arbeitsanweisung und den erwarteten Probenbarcode ein. Du kannst das vorbelegte Beispiel, das veröffentlichte Level-4-Protokoll oder eine unterstützte eigene Formulierung verwenden, etwa:
