@@ -1,0 +1,1820 @@
+{
+  "scope": "Independent local planning calculation; no device commands or platform run.",
+  "contract": "Five plates, one arm, one reader, one transfer station. Time zero after the barcode form.",
+  "required_device_settings": {
+    "hettich": {
+      "target_temperature_c": 37,
+      "minimum_spin_temperature_c": 36.5,
+      "rcf_mode": true,
+      "target_rcf": 300,
+      "target_speed": 1600,
+      "runtime_s": 60,
+      "time_at_speed": true,
+      "ramp": 9,
+      "brake": 9,
+      "brake_cutoff_speed": 50
+    },
+    "vspin": {
+      "duration_at_speed_s": 20,
+      "speed_rpm": 1000
+    },
+    "incubator": {
+      "co2_percent": 5.0,
+      "call_sync_for_before_transfer": true
+    },
+    "reader": {
+      "wells_per_read": 96,
+      "wavelength_nm": 492
+    }
+  },
+  "assumptions": [
+    "Both schedules use the original team's warm-up, spin, transfer and read duration assumptions.",
+    "The interleaved model retains full exclusive rotor occupancy during loading, waiting and unloading.",
+    "Macro operations summarize internal arm/loader/incubator commands. Transfer order within each macro is modeled; only macro times are known.",
+    "95 s rotor warm-up is assumed. The actual temperature, 37 C target, 5% CO2, home/init, sync_for, settings and connector acknowledgements require live evidence.",
+    "The source protocol requires two 96-well reads per plate at 492 nm. OD values, actual barcodes, temperatures, and per-well rates are unavailable offline."
+  ],
+  "input_sha256": {
+    "challenges/level-7-five-plates.md": "40e1fffc6b48c5786225d8d8198dd10d0212f6ef4cc0c0e1b25e453af97f1633",
+    "weekend/scheduler/rehearse.py": "c816a9ca1e0714b2dfeaf3560b26884c582da525c1eb6c265eb6386710a1b6e9",
+    "weekend/scheduler/resources.py": "ddf9569ad49f6c2f95480c779ac7be37b2b2d8bb30c410bdfc8208173b6bb461"
+  },
+  "duration_saved_s": 550,
+  "duration_saved_percent": 20.52,
+  "original": {
+    "model": "team scheduler, unchanged",
+    "makespan_s": 2680,
+    "plates_per_hour": 6.716,
+    "equivalent_makespan_component_of_3": 1.927,
+    "plates": [
+      {
+        "plate": "P1",
+        "partner": "P2",
+        "settle_end_s": 310,
+        "read_1_s": 335,
+        "read_2_s": 885,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P2",
+        "partner": "P1",
+        "settle_end_s": 310,
+        "read_1_s": 388,
+        "read_2_s": 938,
+        "lag_after_settle_s": 78,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P3",
+        "partner": "P4",
+        "settle_end_s": 1181,
+        "read_1_s": 1206,
+        "read_2_s": 1756,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P4",
+        "partner": "P3",
+        "settle_end_s": 1181,
+        "read_1_s": 1259,
+        "read_2_s": 1809,
+        "lag_after_settle_s": 78,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P5",
+        "partner": "CW",
+        "settle_end_s": 2052,
+        "read_1_s": 2077,
+        "read_2_s": 2627,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      }
+    ],
+    "final_positions": {
+      "P1": "STX_C1_L1",
+      "P2": "STX_C1_L2",
+      "P3": "STX_C1_L3",
+      "P4": "STX_C1_L4",
+      "P5": "STX_C1_L5",
+      "CW": "IN_1"
+    },
+    "resource_conflicts": 0,
+    "moves": 65,
+    "operations": [
+      {
+        "name": "Initialize incubator",
+        "start_s": 0,
+        "end_s": 2,
+        "resources": [
+          "STX"
+        ]
+      },
+      {
+        "name": "Initialize loader",
+        "start_s": 0,
+        "end_s": 4,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Warm rotor",
+        "start_s": 0,
+        "end_s": 95,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Load Hettich P1 and P2",
+        "start_s": 95,
+        "end_s": 160,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P1 and P2",
+        "start_s": 160,
+        "end_s": 310,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P1 to reader",
+        "start_s": 310,
+        "end_s": 335,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P1",
+        "start_s": 335,
+        "end_s": 343,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P1 to slot",
+        "start_s": 343,
+        "end_s": 363,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer P2 to reader",
+        "start_s": 363,
+        "end_s": 388,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P2",
+        "start_s": 388,
+        "end_s": 396,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P2 to slot",
+        "start_s": 396,
+        "end_s": 416,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load VSpin P1 and P2",
+        "start_s": 765,
+        "end_s": 820,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P1 and P2",
+        "start_s": 820,
+        "end_s": 860,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P1 to reader",
+        "start_s": 860,
+        "end_s": 885,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P1",
+        "start_s": 885,
+        "end_s": 893,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P1",
+        "start_s": 893,
+        "end_s": 913,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Unload P2 to reader",
+        "start_s": 913,
+        "end_s": 938,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P2",
+        "start_s": 938,
+        "end_s": 946,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P2",
+        "start_s": 946,
+        "end_s": 966,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load Hettich P3 and P4",
+        "start_s": 966,
+        "end_s": 1031,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P3 and P4",
+        "start_s": 1031,
+        "end_s": 1181,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P3 to reader",
+        "start_s": 1181,
+        "end_s": 1206,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P3",
+        "start_s": 1206,
+        "end_s": 1214,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P3 to slot",
+        "start_s": 1214,
+        "end_s": 1234,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer P4 to reader",
+        "start_s": 1234,
+        "end_s": 1259,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P4",
+        "start_s": 1259,
+        "end_s": 1267,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P4 to slot",
+        "start_s": 1267,
+        "end_s": 1287,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load VSpin P3 and P4",
+        "start_s": 1636,
+        "end_s": 1691,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P3 and P4",
+        "start_s": 1691,
+        "end_s": 1731,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P3 to reader",
+        "start_s": 1731,
+        "end_s": 1756,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P3",
+        "start_s": 1756,
+        "end_s": 1764,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P3",
+        "start_s": 1764,
+        "end_s": 1784,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Unload P4 to reader",
+        "start_s": 1784,
+        "end_s": 1809,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P4",
+        "start_s": 1809,
+        "end_s": 1817,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P4",
+        "start_s": 1817,
+        "end_s": 1837,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load Hettich P5",
+        "start_s": 1837,
+        "end_s": 1902,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P5",
+        "start_s": 1902,
+        "end_s": 2052,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P5 to reader",
+        "start_s": 2052,
+        "end_s": 2077,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P5",
+        "start_s": 2077,
+        "end_s": 2085,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P5 to slot",
+        "start_s": 2085,
+        "end_s": 2105,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "start_s": 2105,
+        "end_s": 2140,
+        "resources": [
+          "Hettich",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Load VSpin P5",
+        "start_s": 2507,
+        "end_s": 2562,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P5",
+        "start_s": 2562,
+        "end_s": 2602,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P5 to reader",
+        "start_s": 2602,
+        "end_s": 2627,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P5",
+        "start_s": 2627,
+        "end_s": 2635,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P5",
+        "start_s": 2635,
+        "end_s": 2655,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Return counterweight to IN_1",
+        "start_s": 2655,
+        "end_s": 2680,
+        "resources": [
+          "arm",
+          "VSpin"
+        ]
+      }
+    ],
+    "planned_transfer_order_within_operations": [
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P1",
+        "from": "STX_C1_L1",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P2",
+        "from": "STX_C1_L2",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P1 to reader",
+        "plate": "P1",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P1 to slot",
+        "plate": "P1",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P1 to slot",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L1"
+      },
+      {
+        "operation": "Transfer P2 to reader",
+        "plate": "P2",
+        "from": "HETTICH_POSITION_2",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P2 to slot",
+        "plate": "P2",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P2 to slot",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L2"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "STX_C1_L1",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "STX_C1_L2",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Unload P1 to reader",
+        "plate": "P1",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P1 to reader",
+        "plate": "P1",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P1",
+        "plate": "P1",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P1",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L1"
+      },
+      {
+        "operation": "Unload P2 to reader",
+        "plate": "P2",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P2 to reader",
+        "plate": "P2",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P2",
+        "plate": "P2",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L2"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P3",
+        "from": "STX_C1_L3",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P4",
+        "from": "STX_C1_L4",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P3 to reader",
+        "plate": "P3",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P3 to slot",
+        "plate": "P3",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P3 to slot",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L3"
+      },
+      {
+        "operation": "Transfer P4 to reader",
+        "plate": "P4",
+        "from": "HETTICH_POSITION_2",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P4 to slot",
+        "plate": "P4",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P4 to slot",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L4"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "STX_C1_L3",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "STX_C1_L4",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Unload P3 to reader",
+        "plate": "P3",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P3 to reader",
+        "plate": "P3",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P3",
+        "plate": "P3",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P3",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L3"
+      },
+      {
+        "operation": "Unload P4 to reader",
+        "plate": "P4",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P4 to reader",
+        "plate": "P4",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P4",
+        "plate": "P4",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L4"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "P5",
+        "from": "STX_C1_L5",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "CW",
+        "from": "IN_1",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P5 to reader",
+        "plate": "P5",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P5 to slot",
+        "plate": "P5",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P5 to slot",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L5"
+      },
+      {
+        "operation": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "plate": "CW",
+        "from": "HETTICH_POSITION_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "plate": "CW",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "STX_C1_L5",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Unload P5 to reader",
+        "plate": "P5",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P5 to reader",
+        "plate": "P5",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P5",
+        "plate": "P5",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L5"
+      },
+      {
+        "operation": "Return counterweight to IN_1",
+        "plate": "CW",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Return counterweight to IN_1",
+        "plate": "CW",
+        "from": "VSPIN_LOADER",
+        "to": "IN_1"
+      }
+    ]
+  },
+  "interleaved": {
+    "model": "interleaved batches using identical job durations",
+    "makespan_s": 2130,
+    "plates_per_hour": 8.451,
+    "equivalent_makespan_component_of_3": 2.427,
+    "plates": [
+      {
+        "plate": "P1",
+        "partner": "P2",
+        "settle_end_s": 310,
+        "read_1_s": 335,
+        "read_2_s": 885,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P2",
+        "partner": "P1",
+        "settle_end_s": 310,
+        "read_1_s": 388,
+        "read_2_s": 938,
+        "lag_after_settle_s": 78,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P3",
+        "partner": "P4",
+        "settle_end_s": 631,
+        "read_1_s": 656,
+        "read_2_s": 1206,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P4",
+        "partner": "P3",
+        "settle_end_s": 631,
+        "read_1_s": 709,
+        "read_2_s": 1259,
+        "lag_after_settle_s": 78,
+        "read_gap_s": 550
+      },
+      {
+        "plate": "P5",
+        "partner": "CW",
+        "settle_end_s": 1502,
+        "read_1_s": 1527,
+        "read_2_s": 2077,
+        "lag_after_settle_s": 25,
+        "read_gap_s": 550
+      }
+    ],
+    "final_positions": {
+      "P1": "STX_C1_L1",
+      "P2": "STX_C1_L2",
+      "P3": "STX_C1_L3",
+      "P4": "STX_C1_L4",
+      "P5": "STX_C1_L5",
+      "CW": "IN_1"
+    },
+    "resource_conflicts": 0,
+    "moves": 65,
+    "operations": [
+      {
+        "name": "Initialize incubator",
+        "start_s": 0,
+        "end_s": 2,
+        "resources": [
+          "STX"
+        ]
+      },
+      {
+        "name": "Initialize loader",
+        "start_s": 0,
+        "end_s": 4,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Warm rotor",
+        "start_s": 0,
+        "end_s": 95,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Load Hettich P1 and P2",
+        "start_s": 95,
+        "end_s": 160,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P1 and P2",
+        "start_s": 160,
+        "end_s": 310,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P1 to reader",
+        "start_s": 310,
+        "end_s": 335,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P1",
+        "start_s": 335,
+        "end_s": 343,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P1 to slot",
+        "start_s": 343,
+        "end_s": 363,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer P2 to reader",
+        "start_s": 363,
+        "end_s": 388,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P2",
+        "start_s": 388,
+        "end_s": 396,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P2 to slot",
+        "start_s": 396,
+        "end_s": 416,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load Hettich P3 and P4",
+        "start_s": 416,
+        "end_s": 481,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P3 and P4",
+        "start_s": 481,
+        "end_s": 631,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P3 to reader",
+        "start_s": 631,
+        "end_s": 656,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P3",
+        "start_s": 656,
+        "end_s": 664,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P3 to slot",
+        "start_s": 664,
+        "end_s": 684,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer P4 to reader",
+        "start_s": 684,
+        "end_s": 709,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P4",
+        "start_s": 709,
+        "end_s": 717,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P4 to slot",
+        "start_s": 717,
+        "end_s": 737,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load VSpin P1 and P2",
+        "start_s": 765,
+        "end_s": 820,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P1 and P2",
+        "start_s": 820,
+        "end_s": 860,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P1 to reader",
+        "start_s": 860,
+        "end_s": 885,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P1",
+        "start_s": 885,
+        "end_s": 893,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P1",
+        "start_s": 893,
+        "end_s": 913,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Unload P2 to reader",
+        "start_s": 913,
+        "end_s": 938,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P2",
+        "start_s": 938,
+        "end_s": 946,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P2",
+        "start_s": 946,
+        "end_s": 966,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load VSpin P3 and P4",
+        "start_s": 1086,
+        "end_s": 1141,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P3 and P4",
+        "start_s": 1141,
+        "end_s": 1181,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P3 to reader",
+        "start_s": 1181,
+        "end_s": 1206,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P3",
+        "start_s": 1206,
+        "end_s": 1214,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P3",
+        "start_s": 1214,
+        "end_s": 1234,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Unload P4 to reader",
+        "start_s": 1234,
+        "end_s": 1259,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P4",
+        "start_s": 1259,
+        "end_s": 1267,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P4",
+        "start_s": 1267,
+        "end_s": 1287,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Load Hettich P5",
+        "start_s": 1287,
+        "end_s": 1352,
+        "resources": [
+          "arm",
+          "STX",
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Settle P5",
+        "start_s": 1352,
+        "end_s": 1502,
+        "resources": [
+          "Hettich"
+        ]
+      },
+      {
+        "name": "Transfer P5 to reader",
+        "start_s": 1502,
+        "end_s": 1527,
+        "resources": [
+          "Hettich",
+          "arm",
+          "reader"
+        ]
+      },
+      {
+        "name": "First read P5",
+        "start_s": 1527,
+        "end_s": 1535,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Return P5 to slot",
+        "start_s": 1535,
+        "end_s": 1555,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "start_s": 1555,
+        "end_s": 1590,
+        "resources": [
+          "Hettich",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Load VSpin P5",
+        "start_s": 1957,
+        "end_s": 2012,
+        "resources": [
+          "STX",
+          "arm",
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Quick spin P5",
+        "start_s": 2012,
+        "end_s": 2052,
+        "resources": [
+          "VSpin"
+        ]
+      },
+      {
+        "name": "Unload P5 to reader",
+        "start_s": 2052,
+        "end_s": 2077,
+        "resources": [
+          "arm",
+          "VSpin",
+          "reader"
+        ]
+      },
+      {
+        "name": "Second read P5",
+        "start_s": 2077,
+        "end_s": 2085,
+        "resources": [
+          "reader"
+        ]
+      },
+      {
+        "name": "Store finished P5",
+        "start_s": 2085,
+        "end_s": 2105,
+        "resources": [
+          "reader",
+          "arm",
+          "STX"
+        ]
+      },
+      {
+        "name": "Return counterweight to IN_1",
+        "start_s": 2105,
+        "end_s": 2130,
+        "resources": [
+          "arm",
+          "VSpin"
+        ]
+      }
+    ],
+    "planned_transfer_order_within_operations": [
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P1",
+        "from": "STX_C1_L1",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P2",
+        "from": "STX_C1_L2",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P1 and P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P1 to reader",
+        "plate": "P1",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P1 to slot",
+        "plate": "P1",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P1 to slot",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L1"
+      },
+      {
+        "operation": "Transfer P2 to reader",
+        "plate": "P2",
+        "from": "HETTICH_POSITION_2",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P2 to slot",
+        "plate": "P2",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P2 to slot",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L2"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P3",
+        "from": "STX_C1_L3",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P4",
+        "from": "STX_C1_L4",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P3 and P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P3 to reader",
+        "plate": "P3",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P3 to slot",
+        "plate": "P3",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P3 to slot",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L3"
+      },
+      {
+        "operation": "Transfer P4 to reader",
+        "plate": "P4",
+        "from": "HETTICH_POSITION_2",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P4 to slot",
+        "plate": "P4",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P4 to slot",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L4"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "STX_C1_L1",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P1",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "STX_C1_L2",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P1 and P2",
+        "plate": "P2",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Unload P1 to reader",
+        "plate": "P1",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P1 to reader",
+        "plate": "P1",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P1",
+        "plate": "P1",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P1",
+        "plate": "P1",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L1"
+      },
+      {
+        "operation": "Unload P2 to reader",
+        "plate": "P2",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P2 to reader",
+        "plate": "P2",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P2",
+        "plate": "P2",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P2",
+        "plate": "P2",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L2"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "STX_C1_L3",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P3",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "STX_C1_L4",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P3 and P4",
+        "plate": "P4",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Unload P3 to reader",
+        "plate": "P3",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P3 to reader",
+        "plate": "P3",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P3",
+        "plate": "P3",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P3",
+        "plate": "P3",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L3"
+      },
+      {
+        "operation": "Unload P4 to reader",
+        "plate": "P4",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P4 to reader",
+        "plate": "P4",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P4",
+        "plate": "P4",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P4",
+        "plate": "P4",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L4"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "P5",
+        "from": "STX_C1_L5",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "HETTICH_POSITION_1"
+      },
+      {
+        "operation": "Load Hettich P5",
+        "plate": "CW",
+        "from": "IN_1",
+        "to": "HETTICH_POSITION_2"
+      },
+      {
+        "operation": "Transfer P5 to reader",
+        "plate": "P5",
+        "from": "HETTICH_POSITION_1",
+        "to": "READER"
+      },
+      {
+        "operation": "Return P5 to slot",
+        "plate": "P5",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Return P5 to slot",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L5"
+      },
+      {
+        "operation": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "plate": "CW",
+        "from": "HETTICH_POSITION_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Transfer counterweight from Hettich to VSpin bucket 2",
+        "plate": "CW",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_2"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "STX_C1_L5",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Load VSpin P5",
+        "plate": "P5",
+        "from": "VSPIN_LOADER",
+        "to": "VSPIN_BUCKET_1"
+      },
+      {
+        "operation": "Unload P5 to reader",
+        "plate": "P5",
+        "from": "VSPIN_BUCKET_1",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Unload P5 to reader",
+        "plate": "P5",
+        "from": "VSPIN_LOADER",
+        "to": "READER"
+      },
+      {
+        "operation": "Store finished P5",
+        "plate": "P5",
+        "from": "READER",
+        "to": "STX_TRANSFER"
+      },
+      {
+        "operation": "Store finished P5",
+        "plate": "P5",
+        "from": "STX_TRANSFER",
+        "to": "STX_C1_L5"
+      },
+      {
+        "operation": "Return counterweight to IN_1",
+        "plate": "CW",
+        "from": "VSPIN_BUCKET_2",
+        "to": "VSPIN_LOADER"
+      },
+      {
+        "operation": "Return counterweight to IN_1",
+        "plate": "CW",
+        "from": "VSPIN_LOADER",
+        "to": "IN_1"
+      }
+    ]
+  }
+}

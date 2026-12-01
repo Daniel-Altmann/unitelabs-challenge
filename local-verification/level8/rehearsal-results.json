@@ -1,0 +1,237 @@
+{
+  "scope": "Archived development rehearsal. Generated coroutine and checked-in device steps, deterministic optical inputs, in-process SDK, Prefect and form boundary. No platform calls, no human confirmations.",
+  "journal": "No official run is generated. A missing test response is modeled by raising a timeout, without waiting in real time. Invalid form input is tested at the real Pydantic schema boundary.",
+  "checkout": "f9d9f2d148803f6cfeeefb8021f9cbfd6be2e486",
+  "brief": "challenges/level-8-unseen.md",
+  "rehearsal_plan_sha256": "8dd3b78761cde6f073e546ff2193db081f68066e8d5a82ed5cb4672523830244",
+  "official_matching_manifests": [],
+  "official_timed_run_directory_exists": false,
+  "official_score_run_id": null,
+  "source": "weekend-demo/unseen-rehearsal",
+  "cases": [
+    {
+      "case": "all_below",
+      "outcome": "complete",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract"
+      ],
+      "synthetic_result_emitted": true,
+      "verified": true,
+      "wells": 96,
+      "above_threshold": 0,
+      "passed": true,
+      "mean": 0.006
+    },
+    {
+      "case": "all_equal",
+      "outcome": "complete",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract"
+      ],
+      "synthetic_result_emitted": true,
+      "verified": true,
+      "wells": 96,
+      "above_threshold": 0,
+      "passed": true,
+      "mean": 0.012
+    },
+    {
+      "case": "two_above",
+      "outcome": "complete",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract"
+      ],
+      "synthetic_result_emitted": true,
+      "verified": true,
+      "wells": 96,
+      "above_threshold": 2,
+      "passed": false,
+      "mean": 0.006166666666666667
+    },
+    {
+      "case": "all_above",
+      "outcome": "complete",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract"
+      ],
+      "synthetic_result_emitted": true,
+      "verified": true,
+      "wells": 96,
+      "above_threshold": 96,
+      "passed": false,
+      "mean": 0.013
+    },
+    {
+      "case": "load_declined",
+      "outcome": "declined",
+      "form_sequence": [
+        "confirmation"
+      ],
+      "device_commands": [],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "load_unanswered",
+      "outcome": "unanswered",
+      "form_sequence": [
+        "confirmation"
+      ],
+      "device_commands": [],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "barcode_empty",
+      "outcome": "invalid",
+      "form_sequence": [
+        "confirmation",
+        "barcode"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "barcode_whitespace",
+      "outcome": "invalid",
+      "form_sequence": [
+        "confirmation",
+        "barcode"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "barcode_missing",
+      "outcome": "invalid",
+      "form_sequence": [
+        "confirmation",
+        "barcode"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "barcode_unanswered",
+      "outcome": "unanswered",
+      "form_sequence": [
+        "confirmation",
+        "barcode"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "return_declined",
+      "outcome": "declined",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    },
+    {
+      "case": "return_unanswered",
+      "outcome": "unanswered",
+      "form_sequence": [
+        "confirmation",
+        "barcode",
+        "confirmation"
+      ],
+      "device_commands": [
+        "shaker.clamp_controller.secure",
+        "shaker.shaker_controller.start_for_time",
+        "shaker.clamp_controller.release",
+        "reader.carrier_controller.extend",
+        "reader.carrier_controller.retract",
+        "reader.measurement_controller.read_absorbance",
+        "reader.carrier_controller.extend"
+      ],
+      "synthetic_result_emitted": false,
+      "verified": true
+    }
+  ]
+}

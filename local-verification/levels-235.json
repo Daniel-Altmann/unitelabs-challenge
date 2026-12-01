@@ -1,0 +1,487 @@
+{
+  "schema": 1,
+  "kind": "offline_workflow_verification",
+  "source_commit": "f9d9f2d148803f6cfeeefb8021f9cbfd6be2e486",
+  "source_trees": {
+    "w03-photometry": "515ecf29c5ca1bd663cc39e0c7cf5877e6f3caaa",
+    "w04-photometry": "9c100116901e5d14c84f526d064dde457eccc0c9",
+    "w06-photometry": "283008e2c73df79d0fa448e2dfe08ee7e35b3d75",
+    "weekend": "ae4bfd8e970fa0a9d83f544c599a116c64de3665",
+    "shared": "d52248396789bbd86edee2c190fd2659c3a66638"
+  },
+  "canonical_paths_clean": true,
+  "fixture": "weekend/verify.py synthetic sim-10 inventory, scripted operators, simulated waits, reader/instruments",
+  "runtime": "Python 3.12.10, Pydantic forms; SDK decorators and Prefect RunInput shimmed; real workflow/phase/step functions executed.",
+  "cases": [
+    {
+      "level": 2,
+      "case": "balance on retry; simulated cycle lock acknowledged",
+      "passed": true,
+      "validator": "Offline rehearsal passed: 96 wells, operator handback, empty carrier retracted.",
+      "verified": [
+        "Balanced pair loaded in separate rotor positions; cycle-limit acknowledged; rotor empty with door closed after spin.",
+        "Full plate 96 wells at 492 nm; result mean 0.0475; clamped 800-rpm mix for 120 simulated seconds."
+      ],
+      "observed": {
+        "protocol": "L2",
+        "barcode": "offline-plate",
+        "read_commands": 1,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 2,
+        "spin": {
+          "rcf": 1000,
+          "runtime_s": 120,
+          "ramp": 9,
+          "brake": 9,
+          "time_at_speed": true,
+          "brake_cutoff_speed": 50,
+          "max_cycles_acknowledged": true
+        },
+        "reader_wells": 96,
+        "mean": 0.0475,
+        "rotor_empty": true,
+        "rotor_door_closed": true
+      }
+    },
+    {
+      "level": 2,
+      "case": "three unbalanced weighings",
+      "passed": true,
+      "validator": "Offline rehearsal passed: unbalanced pair stopped before spinning.",
+      "verified": [
+        "Three weighings exhausted; no spin settings, no rotor loading, no readings, closed door."
+      ],
+      "observed": {
+        "protocol": "L2",
+        "barcode": "offline-plate",
+        "read_commands": 0,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 3,
+        "spin": null,
+        "reader_wells": 0,
+        "mean": null,
+        "rotor_empty": true,
+        "rotor_door_closed": true
+      }
+    },
+    {
+      "level": 3,
+      "case": "matching standard reads",
+      "passed": true,
+      "validator": "Offline rehearsal passed: two reads, operator decision, 30 duplicate sample estimates.",
+      "verified": [
+        "Two 96-well reads with simulated configured delay; mean selected; 0% disagreement; positive fit slope and 30 sample estimates."
+      ],
+      "observed": {
+        "protocol": "L3",
+        "barcode": "offline-plate",
+        "read_commands": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "wells_per_read": [
+          96,
+          96
+        ],
+        "used": "mean",
+        "read_difference_pct": 0.0,
+        "fit": {
+          "slope": 9.999999999999999e-05,
+          "intercept": -0.036,
+          "r2": 0.1272727272727272
+        },
+        "sample_pairs": 30
+      }
+    },
+    {
+      "level": 3,
+      "case": "40% standard disagreement selects B",
+      "passed": true,
+      "validator": "Offline rehearsal passed: two reads, operator decision, 30 duplicate sample estimates.",
+      "verified": [
+        "Operator selected B; disagreement 40%; both raw 96-well reads retained; 30 sample estimates."
+      ],
+      "observed": {
+        "protocol": "L3",
+        "barcode": "offline-plate",
+        "read_commands": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "wells_per_read": [
+          96,
+          96
+        ],
+        "used": "B",
+        "read_difference_pct": 40.0,
+        "fit": {
+          "slope": 0.00014999999999999996,
+          "intercept": -0.054,
+          "r2": 0.1272727272727272
+        },
+        "sample_pairs": 30
+      }
+    },
+    {
+      "level": 5,
+      "case": "half plate, corrected lid and spill cleaned",
+      "passed": true,
+      "validator": "Offline rehearsal passed: guided read with conditional lid and cleanup forms.",
+      "verified": [
+        "48 readings; spill/clean operator actions followed; carrier followed extend/retract twice and ended retracted."
+      ],
+      "observed": {
+        "protocol": "L5",
+        "barcode": "offline-plate",
+        "read_commands": 1,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "reader_wells": 48,
+        "mode": "columns 1-6",
+        "spill": true,
+        "stop": null,
+        "operator_steps": [
+          "read request",
+          "lid",
+          "load plate",
+          "unload plate",
+          "cleaned"
+        ],
+        "carrier": [
+          "extend",
+          "retract",
+          "extend",
+          "retract"
+        ]
+      }
+    },
+    {
+      "level": 5,
+      "case": "lid still on after three checks",
+      "passed": true,
+      "validator": "Offline rehearsal passed: guided read with conditional lid and cleanup forms.",
+      "verified": [
+        "Three negative lid answers; RESULT stopped=lid with zero reads and zero carrier movements."
+      ],
+      "observed": {
+        "protocol": "L5",
+        "barcode": "offline-plate",
+        "read_commands": 0,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "reader_wells": 0,
+        "mode": "columns 1-6",
+        "spill": null,
+        "stop": "lid",
+        "operator_steps": [
+          "read request",
+          "lid",
+          "lid"
+        ],
+        "carrier": []
+      }
+    },
+    {
+      "level": 2,
+      "case": "2 g tolerance boundary and ordinary spin",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "2 g equality accepted on first weighing; completed full plate without cycle acknowledgement."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 1,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 1,
+        "spin_start_calls": 1,
+        "cycle_acknowledged": false,
+        "rotor_door_closed": true,
+        "rotor_occupancy": {},
+        "reader_wells": 96
+      }
+    },
+    {
+      "level": 2,
+      "case": "unrelated centrifuge error propagates once; no acknowledgement",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "No reader action after error; rotor closed with both plates."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "offline unrelated motor error",
+        "result_count": 0,
+        "reads": 0,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 1,
+        "spin_start_calls": 1,
+        "cycle_acknowledged": false,
+        "rotor_door_closed": true,
+        "rotor_occupancy": {
+          "1": "sample",
+          "2": "counterweight"
+        },
+        "reader_wells": 0
+      }
+    },
+    {
+      "level": 2,
+      "case": "persistent cycle lock after single allowed acknowledgement",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "No reader action after error; rotor closed with both plates."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "MaxCyclesPassedError",
+        "result_count": 0,
+        "reads": 0,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 1,
+        "spin_start_calls": 2,
+        "cycle_acknowledged": true,
+        "rotor_door_closed": true,
+        "rotor_occupancy": {
+          "1": "sample",
+          "2": "counterweight"
+        },
+        "reader_wells": 0
+      }
+    },
+    {
+      "level": 2,
+      "case": "unexpected rotor radius blocks start",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "No reader action after error; rotor closed with both plates."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "Unexpected rotor radius. Verify installed rotor before spinning.",
+        "result_count": 0,
+        "reads": 0,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "weighings": 1,
+        "spin_start_calls": 0,
+        "cycle_acknowledged": false,
+        "rotor_door_closed": true,
+        "rotor_occupancy": {
+          "1": "sample",
+          "2": "counterweight"
+        },
+        "reader_wells": 0
+      }
+    },
+    {
+      "level": 3,
+      "case": "drift with operator selection A",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Fresh operator choice A retained with two complete raw reads and 30 estimates."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "operator_selections": 1,
+        "used": "A",
+        "difference_pct": 40.0
+      }
+    },
+    {
+      "level": 3,
+      "case": "zero standard denominator; null percentage and explicit selection",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Fresh operator choice A retained with two complete raw reads and 30 estimates."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "operator_selections": 1,
+        "used": "A",
+        "difference_pct": null
+      }
+    },
+    {
+      "level": 3,
+      "case": "flat standard curve stops before publication",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "Flat calibration is rejected after plate return, without reporting concentrations."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "Flat standard curve. Review the standards before reporting concentrations.",
+        "result_count": 0,
+        "reads": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "operator_selections": 0,
+        "used": null,
+        "difference_pct": null
+      }
+    },
+    {
+      "level": 3,
+      "case": "analytical oracle; report flags and zero sample denominator",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Numerical oracle with known blank, slope, intercept and R\u00b2; below/above/CV flags and null CV at zero sample concentration."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 2,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "operator_selections": 0,
+        "used": "mean",
+        "difference_pct": 0.0,
+        "blank": 0.125,
+        "fit": {
+          "slope": 0.0125,
+          "intercept": 0.0,
+          "r2": 1.0
+        },
+        "three_known_samples": {
+          "S01": {
+            "conc_ng_ml": 0.0,
+            "cv_pct": null,
+            "flags": [
+              "below"
+            ]
+          },
+          "S02": {
+            "conc_ng_ml": 100.0,
+            "cv_pct": 0.0,
+            "flags": [
+              "above"
+            ]
+          },
+          "S03": {
+            "conc_ng_ml": 40.0,
+            "cv_pct": 106.06601717798212,
+            "flags": [
+              "cv"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "level": 5,
+      "case": "full plate already uncovered, no spill or cleaning",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "96-well full-plate result and empty retracted carrier; input-dependent unload and cleanup prompt counts."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 1,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "unload_prompts": 1,
+        "clean_prompts": 0,
+        "location": "operator",
+        "reader_wells": 96,
+        "spill": false
+      }
+    },
+    {
+      "level": 5,
+      "case": "spill retained across negative unload and cleanup answers",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "96-well full-plate result and empty retracted carrier; input-dependent unload and cleanup prompt counts."
+      ],
+      "observed": {
+        "outcome": "completed",
+        "error": null,
+        "result_count": 1,
+        "reads": 1,
+        "reader_retracted": true,
+        "shaker_unclamped": true,
+        "unload_prompts": 3,
+        "clean_prompts": 3,
+        "location": "operator",
+        "reader_wells": 96,
+        "spill": true
+      }
+    },
+    {
+      "level": 5,
+      "case": "unload refused three times",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "After third refusal carrier remains extended for intervention; no false successful result."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "Plate remains on extended carrier. Operator must retrieve it before retracting.",
+        "result_count": 0,
+        "reads": 1,
+        "reader_retracted": false,
+        "shaker_unclamped": true,
+        "unload_prompts": 3,
+        "clean_prompts": 0,
+        "location": "reader"
+      }
+    },
+    {
+      "level": 5,
+      "case": "cleaning refused three times",
+      "passed": true,
+      "validator": "canonical workflow and verify.py fixture with scenario-specific inputs and assertions",
+      "verified": [
+        "Expected error and no RESULT after failure.",
+        "After third refusal carrier remains extended for intervention; no false successful result."
+      ],
+      "observed": {
+        "outcome": "stopped_with_error",
+        "error": "Carrier remains extended for operator cleaning and inspection.",
+        "result_count": 0,
+        "reads": 1,
+        "reader_retracted": false,
+        "shaker_unclamped": true,
+        "unload_prompts": 1,
+        "clean_prompts": 3,
+        "location": "operator"
+      }
+    }
+  ],
+  "verified_utc": "2026-12-01T15:03:08.191960+00:00",
+  "passed": 18
+}
