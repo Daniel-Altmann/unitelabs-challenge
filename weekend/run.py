@@ -13,6 +13,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from compiler import ROOT, validate
+from preflight import verify_sources
 
 sys.path.insert(0, str(ROOT / "scripts"))
 from usage_log import UsageLog
@@ -41,6 +42,7 @@ def run(level, action, data):
     audit.mkdir(parents=True, exist_ok=True)
     meta = audit / "platform.json"
     if action == "start":
+        verify_sources(workflow)
         validate(json.loads((workflow / "plan.json").read_text()))
         if dt.datetime.now(ZoneInfo("Europe/Berlin")) >= dt.datetime(2026, 12, 1, 16, 0 if level == 8 else 15, tzinfo=ZoneInfo("Europe/Berlin")):
             raise SystemExit("Event deployment window closed")

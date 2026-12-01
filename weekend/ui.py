@@ -2,14 +2,35 @@
 import argparse
 import json
 import secrets
+import subprocess
+import sys
+import os
+import tempfile
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 from agent import ROOT, generate, propose
+from preflight import verify_sources
+from preview import steps_for
 
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/progress":
+            audit = ROOT / f".weekend-runs/level-{args.level}"
+            log = audit / "progress.txt"
+            output = log.read_text(errors="replace")[-20000:] if log.exists() else ""
+            for k in ("CLIENT_SECRET","OPENAI_API_KEY"):
+                if os.environ.get(k):
+                    output = output.replace(os.environ[k], "[redacted]")
+            result = audit / "result.json"
+            state = self.server.job.poll() if self.server.job else None
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.end_headers()
+            self.wfile.write(json.dumps(dict(output=output, finished=self.server.job is not None and state is not None,
+                waiting=state == 3, result=json.loads(result.read_text()) if result.exists() else None)).encode())
+            return
         if self.path != "/":
             return self.send_error(404)
         self.send_response(200)
@@ -28,6 +49,8 @@ class Handler(BaseHTTPRequestHandler):
                 raise ValueError("Protocol exceeds size limit")
             body = json.loads(self.rfile.read(size))
             if self.path == "/plan":
+                self.server.approved = None
+                self.server.pending = None
                 protocol = body["protocol"].strip()
                 if not protocol:
                     raise ValueError("Enter a protocol")
@@ -35,24 +58,39 @@ class Handler(BaseHTTPRequestHandler):
                 plan = propose(protocol, args.level, args.owner, args.model, audit)
                 token = secrets.token_urlsafe(24)
                 self.server.pending = (token, plan)
-                steps = []
-                if plan["mix"]:
-                    steps.append(f"Load and clamp sample. Mix at {plan['mix']['rpm']} rpm for {plan['mix']['seconds']} s. Release clamp.")
-                if "spin" in plan:
-                    spin = plan["spin"]
-                    steps.extend([f"Weigh both plates. Accept up to {spin['tolerance_g']} g difference over {spin['attempts']} attempts.",
-                                  f"Load opposite rotor positions, close door, spin at {spin['rcf']} × g for {spin['seconds']} s at speed, unload."])
-                steps.extend(["Extend carrier. Confirm transfer of the identified plate." if "spin" in plan else "Extend carrier. Ask operator to load plate and enter barcode.",
-                              "Retract carrier and measure all 96 wells at 492 nm.",
-                              "Return the plate, retract empty carrier and report measured values."])
-                result = dict(plan=plan, steps=steps, token=token)
+                result = dict(plan=plan, steps=steps_for(plan), token=token)
             elif self.path in {"/approve", "/reject"} and self.server.pending and body["token"] == self.server.pending[0]:
                 plan = self.server.pending[1]
                 self.server.pending = None
                 message = "Plan rejected."
                 if self.path == "/approve":
-                    message = f"Generated {generate(plan, args.level).name}. Ready for preflight."
-                result = dict(message=message)
+                    with tempfile.TemporaryDirectory() as tmp:
+                        staged = generate(plan, args.level, Path(tmp))
+                        target = ROOT / staged.name
+                        if target.exists():
+                            verify_sources(target)
+                            if json.loads((target / "plan.json").read_text()) != plan:
+                                raise ValueError("A different plan already exists for this level. Use a fresh checkout for this run.")
+                        else:
+                            target = generate(plan, args.level)
+                    self.server.approved = token = secrets.token_urlsafe(24)
+                    message = f"Approved {target.name}. Rehearse locally or start the platform preflight."
+
+                result = dict(message=message, approved=self.server.approved if self.path == "/approve" else None)
+            elif self.path in {"/rehearse","/start","/resume"} and self.server.approved and body.get("token") == self.server.approved:
+                if self.server.job and self.server.job.poll() is None:
+                    raise ValueError("An active operation is already running")
+                slug = f"w{args.level + 1:02}-photometry"
+                args_list = [sys.executable, "-u", str(ROOT / "weekend/verify.py"), slug] if self.path == "/rehearse" else [
+                    sys.executable, "-u", str(ROOT / "weekend/run.py"), str(args.level), self.path[1:]]
+                if self.path == "/resume":
+                    args_list.extend(["--data", json.dumps(body["data"])])
+                audit = ROOT / f".weekend-runs/level-{args.level}"
+                audit.mkdir(parents=True, exist_ok=True)
+                with (audit / "progress.txt").open("w") as log:
+                    self.server.job = subprocess.Popen(args_list, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT,
+                        env=dict(os.environ, PYTHONUNBUFFERED="1"))
+                result = dict(message="Following operation…")
             else:
                 raise ValueError("This review is no longer active")
         except (ValueError, KeyError, TypeError, OSError) as exc:
@@ -72,6 +110,6 @@ if __name__ == "__main__":
     parser.add_argument("--port", type=int, default=8791)
     args = parser.parse_args()
     server = HTTPServer(("127.0.0.1", args.port), Handler)
-    server.pending = None
+    server.pending = server.job = server.approved = None
     print(f"http://127.0.0.1:{args.port}", flush=True)
     server.serve_forever()
