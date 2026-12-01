@@ -1,5 +1,8 @@
 # The Next Experiment Hackathon: UniteLabs Challenge
 
+> [!IMPORTANT]
+> **Finale Teamabgabe vom 1. Dezember 2026.** [team-reagent.zip](submissions/team-reagent.zip) · [Übersicht und Prüfsumme](submissions/README.md) · [Englisches Pitchdeck](docs/pitch/Workcell-Studio-Pitch.pdf)
+
 ## Workcell Studio
 
 Für die WebApp von Team Reagent unter Windows **Workcell-Studio.cmd** starten. Die interaktive Offline-Version ist **Workcell-Vorschau.html**. Bedienung und unterstützte Protokolle stehen in [webapp/README.md](webapp/README.md).
