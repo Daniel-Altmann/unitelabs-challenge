@@ -21,7 +21,7 @@ def prepare(destination):
     subprocess.run(["git", "remote", "remove", "origin"], cwd=destination, check=True)
     paths = subprocess.check_output(["git", "ls-files", "-z", "--", "weekend", "shared/src/shared/steps", "shared/src/shared/library",
                                      "shared/src/shared/utils/bench_confirmation.py",
-                                     ".codex/config.toml"], cwd=ROOT).decode().split("\0")
+                                     ".codex/config.toml", ".gitignore"], cwd=ROOT).decode().split("\0")
     for rel in filter(None, paths):
         target = destination / rel
         target.parent.mkdir(parents=True, exist_ok=True)

@@ -83,6 +83,8 @@ class Bench:
         pass
 
     async def confirm(self, message):
+        if "--trace" in sys.argv:
+            print("MOCK OPERATOR " + message)
         if "uncovered sample" in message:
             assert self.extended and self.location == "bench"
             self.location = "reader"
@@ -104,6 +106,8 @@ class Bench:
             self.location = "operator"
 
     async def form(self, message, form, **kwargs):
+        if "--trace" in sys.argv:
+            print("MOCK FORM " + message)
         if "read_mode" in form.model_fields:
             return form(barcode="offline-plate", initials="MK", read_mode="columns 1-6", lid_removed=False)
         if "lid_removed" in form.model_fields:
@@ -129,6 +133,8 @@ class Bench:
     def info(self, message):
         assert message.startswith("RESULT ")
         self.results.append(json.loads(message[7:]))
+        if "--trace" in sys.argv:
+            print("REHEARSAL " + message)
 
 
 async def verify(workflow, never_balanced=False, drift=False):
