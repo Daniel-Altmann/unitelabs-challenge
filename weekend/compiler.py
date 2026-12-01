@@ -9,11 +9,18 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def validate(plan):
     fields = {"questions", "mix", "nm", "threshold", "wells", "transport"}
-    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}):
+    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}, fields | {"guided"}):
         raise ValueError("Invalid plan fields")
     if plan["questions"] != []:
         raise ValueError(f"Scientist clarification required: {plan['questions']}")
-    if (plan["nm"], plan["wells"], plan["transport"]) != (492, "full", "operator"):
+    expected_wells = "operator choice" if "guided" in plan else "full"
+    if "guided" in plan:
+        guided = plan["guided"]
+        if not isinstance(guided, dict) or set(guided) != {"attempts"} or type(guided["attempts"]) is not int or not 1 <= guided["attempts"] <= 3:
+            raise ValueError("Guided read requires one to three attempts")
+        if plan["mix"] is not None or plan["threshold"] is not None:
+            raise ValueError("Guided read supports only the reader and mean OD analysis")
+    if (plan["nm"], plan["wells"], plan["transport"]) != (492, expected_wells, "operator"):
         raise ValueError("Only manual full-plate 492 nm reads are supported")
     mix = plan["mix"]
     if mix is not None:
@@ -85,6 +92,10 @@ def generate(plan, level, root=ROOT):
             stages += f'    balance = await phase_spin("L{level}", {plan["spin"]!r})\n'
             stages += "    if balance is None:\n        return\n"
             stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, False, balance)'
+        elif "guided" in plan:
+            (src / "phase_02_guided.py").write_text((ROOT / "weekend/manual.py.in").read_text())
+            spin_import = "from .phase_02_guided import phase_guided"
+            stages += f'    await phase_guided("L{level}", {plan["guided"]["attempts"]})'
         elif "calibration" in plan:
             (src / "phase_02_calibrate.py").write_text((ROOT / "weekend/calibration.py.in").read_text())
             spin_import = "from .phase_02_calibrate import phase_calibrate"

@@ -1,0 +1,11 @@
+{
+  "questions": [],
+  "mix": null,
+  "nm": 492,
+  "threshold": null,
+  "wells": "operator choice",
+  "transport": "operator",
+  "guided": {
+    "attempts": 3
+  }
+}

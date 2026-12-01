@@ -34,14 +34,17 @@ async def retract_carrier() -> None:
 
 
 @step(name="Read absorbance at 492 nm", cache_policy=NONE)
-async def read_plate() -> dict[str, float]:
+async def read_plate(columns: int = 12) -> dict[str, float]:
+    if columns not in (6, 12):
+        raise ValueError("Select the full plate or first six columns")
+    wells = [w for w in WELLS if int(w[1:]) <= columns]
     async with connect(READER) as device:
         raw = await device.measurement_controller.read_absorbance(
             wavelength=492, reference_wavelength=0, bandwidth=10, flashes=10,
-            settle_time=0, plate_layout="96", wells=list(WELLS),
+            settle_time=0, plate_layout="96", wells=wells,
         )
     ids, values = raw["WellIds"], raw["Absorbances"]
-    if len(ids) != 96 or set(ids) != set(WELLS):
+    if len(ids) != len(wells) or set(ids) != set(wells):
         raise ValueError("Reader returned an incomplete or duplicate well map")
     readings = dict(zip(ids, values, strict=True))
     if not all(type(v) in (float, int) and math.isfinite(v) for v in readings.values()):
