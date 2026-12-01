@@ -1,6 +1,7 @@
 """Generate SDK phases only from validated plan values."""
 import json
 import math
+import re
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -72,11 +73,19 @@ def validate(plan):
         raise ValueError("Invalid OD threshold")
 
 
-def generate(plan, level, root=ROOT):
-    validate(plan)
+def workflow_slug(level: int, slug: str | None = None) -> str:
     if type(level) != int or not 1 <= level <= 8:
         raise ValueError("Invalid event level")
-    slug = f"w{level + 1:02}-photometry"
+    if slug is None:
+        return f"w{level + 1:02}-photometry"
+    if not re.fullmatch(r"w[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", slug):
+        raise ValueError("Workflow slug must have the form wNN-kebab-name")
+    return slug
+
+
+def generate(plan, level, root=ROOT, *, slug=None):
+    validate(plan)
+    slug = workflow_slug(level, slug)
     pkg = slug.replace("-", "_")
     destination = root / slug
     with TemporaryDirectory(dir=root) as temp:

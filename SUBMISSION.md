@@ -37,7 +37,8 @@ Leave a row empty for a level that you do not attempt.
 
 - Agent and device instructions live in `weekend/agent.py`, `weekend/compiler.py` and `weekend/CARDS.md`.
 - OpenAI Chat Completions API. The caller selects the model with `--model`.
-- From the repo root run `uv run --env-file .env weekend/agent.py PROTOCOL --level N --owner KEY_OWNER --model MODEL`. Review the generated plan and rehearse before deployment.
+- From the repo root, list connected team devices with `uv run --project w01-hello-world --env-file .env python weekend/agent.py --list-devices`.
+- Generate a workflow with `uv run --project w01-hello-world --env-file .env python weekend/agent.py PROTOCOL --level N --owner KEY_OWNER --model MODEL`. Review the generated plan and rehearse before deployment.
 
 ## Notes for the judges
 

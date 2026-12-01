@@ -2,10 +2,9 @@
 import json
 import sys
 from pathlib import Path
-from shared.devices import check_device, current_device_set
 
 
-def verify_inventory(plan):
+def required_device_names(plan, device_set: str) -> list[str]:
     required = ["Infinite 200 Pro"]
     if plan["mix"]:
         required.append("BioShake 3000-T elm")
@@ -13,9 +12,16 @@ def verify_inventory(plan):
         required.append("SBS 300 Robotic")
     if "robot" in plan:
         required.extend(["PF400 750 mm, extended reach, on rail", "Microplate Centrifuge"])
-    number = current_device_set().split("-")[1]
-    for model in required:
-        check_device(f"{model} - Sim {number}")
+    number = device_set.split("-")[1]
+    return [f"{model} - Sim {number}" for model in required]
+
+
+def verify_inventory(plan):
+    from shared.devices import check_device, current_device_set
+
+    required = required_device_names(plan, current_device_set())
+    for device in required:
+        check_device(device)
     print(f"Assigned set verified for {len(required)} required instruments.")
 
 

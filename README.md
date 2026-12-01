@@ -103,6 +103,7 @@ your agent, how to add a workflow, a phase, and a step.
 | Run a workflow locally | `uv run --env-file "$PWD/.env" --directory <workflow> workflow` |
 | Deploy a workflow | `uv run scripts/deploy.py <slug>` |
 | Start a run on the platform and follow it | `uv run scripts/run.py start <slug> --follow` |
+| Run the Level 1 demo with scripted operator input on the event simulator | `uv run scripts/demo_operator.py --barcode DEMO-001` |
 | Resume a run that waits for an operator, and follow it again | `uv run scripts/run.py resume <run-id> [--data '{"field": value}'] --follow` |
 | Read the log of a run | `uv run scripts/run.py logs <run-id>` |
 | Follow a run again, for example after a resume | `uv run scripts/run.py follow <run-id>` |
@@ -111,6 +112,12 @@ your agent, how to add a workflow, a phase, and a step.
 | Check your repository before you submit | `uv run scripts/check.py` |
 
 `<slug>` is `[project].name` in the workflow's `pyproject.toml`.
+
+## Experiment backend
+
+Start the local API from the repository root with `uv run --python 3.12 weekend/experiment_api.py`.
+It provides the experiment overview and each experiment's proposals, approvals, runs and operator inputs.
+See [the experiment API contract](weekend/EXPERIMENT_API.md) for routes and the integration with the agent and runner.
 
 ## Submit
 
