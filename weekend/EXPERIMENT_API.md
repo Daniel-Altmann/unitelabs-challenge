@@ -37,9 +37,11 @@ The routes below are relative to `/api/experiments/{experiment_id}`.
 | --- | --- |
 | `POST /proposals` | `summary`, `rationale`, `plan` (object), `source` (`agent` or `human`). A follow-up can include `based_on_run_id` for a completed run in the same thread. |
 | `POST /agent-jobs` | Send `{}` for the first plan, or `based_on_run_id` and optional `feedback` for a follow-up. Feedback supersedes the pending agent proposal for that run. Returns `202` with the job. |
-| `POST /proposals/{proposal_id}/decision` | `decision` (`approved` or `rejected`), `actor` and optional `note`. Approving an agent job starts generation, rehearsal and deployment. |
-| `POST /proposals/{proposal_id}/start` | Send `{}` to start a Studio-managed run after the workflow is ready. Returns `202` with the run. |
-| `POST /runs` | `proposal_id` and `workflow_ref` (a version or artifact reference), plus optional `platform_run_id`. Reserves one scheduled run against an approved proposal. |
+| `POST /proposals/{proposal_id}/decision` | `decision` (`approved` or `rejected`), `actor` and optional `note`. Approving a workflow proposal starts generation, rehearsal and deployment. Approving a `finish` recommendation closes the experiment. |
+| `POST /proposals/{proposal_id}/comments` | `actor` and `comment`. Adds a comment to the recommendation independently of the decision. |
+| `POST /proposals/{proposal_id}/start` | Send `{}` or a body with an optional Studio display `name` to start a managed run after the workflow is ready. Returns `202` with the run. |
+| `POST /runs` | `proposal_id` and `workflow_ref` (a version or artifact reference), plus optional `name` and `platform_run_id`. Reserves one scheduled run against an approved proposal. |
+| `POST /runs/{run_id}/name` | Set the Studio display `name` (up to 100 characters), or send `{"name":""}` to restore the numbered label. |
 | `POST /runs/{run_id}/status` | `status` (`scheduled`, `running`, `completed`, `failed` or `cancelled`). Attach `platform_run_id` here when it becomes known. A completed run needs `result` (the workflow's `RESULT` object) and may include `goal_met` (boolean). A failed run needs `error` (text). |
 | `POST /runs/{run_id}/operator-requests` | `prompt`, `input_schema` (JSON Schema object with `properties`), optional `platform_node_id`. Moves the run to `awaiting_input`. |
 | `POST /runs/{run_id}/operator-requests/{request_id}/answer` | `answer` (object), `actor`, `source` (`human` or `demo`). Stores the answer. The runner marks the run `running` after resuming it on the platform. |

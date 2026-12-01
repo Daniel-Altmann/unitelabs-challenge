@@ -95,6 +95,8 @@ class Handler(BaseHTTPRequestHandler):
                 return HTTPStatus.CREATED, store.add_proposal(experiment_id, data)
             case [experiment_id, "agent-jobs"]:
                 return HTTPStatus.ACCEPTED, self.server.pipeline.start(experiment_id, data)
+            case [experiment_id, "proposals", proposal_id, "comments"]:
+                return HTTPStatus.CREATED, store.comment_on_proposal(experiment_id, proposal_id, data)
             case [experiment_id, "proposals", proposal_id, "decision"]:
                 proposal = store.decide(experiment_id, proposal_id, data)
                 if proposal["status"] == "approved":
@@ -103,7 +105,9 @@ class Handler(BaseHTTPRequestHandler):
             case [experiment_id, "runs"]:
                 return HTTPStatus.CREATED, store.create_run(experiment_id, data)
             case [experiment_id, "proposals", proposal_id, "start"]:
-                return HTTPStatus.ACCEPTED, self.server.runner.start(experiment_id, proposal_id)
+                return HTTPStatus.ACCEPTED, self.server.runner.start(experiment_id, proposal_id, name=data.get("name"))
+            case [experiment_id, "runs", run_id, "name"]:
+                return HTTPStatus.OK, store.rename_run(experiment_id, run_id, data)
             case [experiment_id, "runs", run_id, "status"]:
                 self.require_manual_run(experiment_id, run_id)
                 if data.get("status") == "completed" and "goal_met" not in data:

@@ -1,0 +1,51 @@
+import asyncio
+import json
+from statistics import mean
+
+from prefect.input import RunInput
+from pydantic import Field
+from shared.steps.photometry import extend_carrier, mix_plate, read_plate, retract_carrier
+from shared.utils.bench_confirmation import confirm_handoff
+from shared.utils.operator_input import ask_operator
+from unitelabs.sdk import get_logger, phase
+
+
+class Plate(RunInput):
+    barcode: str = Field(min_length=1, pattern=r"\S")
+
+
+@phase(name="01: Mix plate")
+async def phase_mix(plate_label: str, rpm: int, seconds: int) -> None:
+    await confirm_handoff(f"Seat plate {plate_label!r} on the idle BioShake and stand clear.")
+    await mix_plate(rpm, seconds)
+    await confirm_handoff(f"Return plate {plate_label!r} from the released BioShake clamp to the bench.")
+
+
+@phase(name="02: Wait")
+async def phase_wait(seconds: int) -> None:
+    await asyncio.sleep(seconds)
+
+
+@phase(name="03: Read plate")
+async def phase_read(plate_label: str, columns: int) -> dict:
+    await extend_carrier()
+    prompt = f"Load plate {plate_label!r} from the bench onto the extended reader, A1 back left, and enter its barcode."
+    plate = await ask_operator(prompt, Plate, description=prompt)
+    await retract_carrier()
+    readings = await read_plate(columns)
+    await extend_carrier()
+    await confirm_handoff(f"Return plate {plate_label!r} to the bench and confirm the reader carrier is clear.")
+    await retract_carrier()
+    return {"plate": plate.barcode, "label": plate_label, "wavelength_nm": 492, "readings": readings,
+            "mean": mean(readings.values())}
+
+
+@phase(name="04: Report results")
+async def phase_report(results: list[dict], threshold: float | None) -> None:
+    result = {"protocol": "custom", "measurements": results}
+    if threshold is not None:
+        above = [{"read": index, "plate": item["plate"], "well": well}
+                 for index, item in enumerate(results, 1)
+                 for well, reading in item["readings"].items() if reading > threshold]
+        result.update(above_threshold=above, passed=not above)
+    get_logger().info("RESULT " + json.dumps(result, allow_nan=False))

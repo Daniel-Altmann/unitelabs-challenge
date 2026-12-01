@@ -150,6 +150,9 @@ td:not(:first-child) { color: var(--muted); font-size: 13px; white-space: nowrap
 .marker { width: 31px; height: 31px; border-radius: 8px; display: grid; place-items: center; }
 .marker .icon { width: 16px; height: 16px; }
 .event-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.event-controls { display: flex; flex: none; align-items: center; gap: 6px; }
+.rename-run { width: 29px; min-height: 29px; border-color: transparent; }
+.rename-run .icon { width: 15px; height: 15px; }
 .event h3 { font-size: 14px; overflow-wrap: anywhere; }
 .event-meta { font-size: 12px; color: var(--muted); margin: 2px 0 6px; overflow-wrap: anywhere; }
 .event p { overflow-wrap: anywhere; white-space: pre-wrap; }
@@ -157,6 +160,23 @@ td:not(:first-child) { color: var(--muted); font-size: 13px; white-space: nowrap
 .event-actions { display: flex; gap: 7px; flex-wrap: wrap; }
 .request { background: #f7f9fe; border: 1px solid #e2e9f5; border-radius: 9px; margin: 8px 0; padding: 9px 11px; }
 .result-summary { color: #32486a; font-weight: 650; }
+.result-panel { margin-bottom: 18px; }
+.result-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 15px 19px; }
+.result-head h2 { font-size: 17px; line-height: 1.35; overflow-wrap: anywhere; }
+.result-head p { font-size: 12px; color: var(--muted); margin-top: 3px; }
+.result-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 0; padding: 0 19px; }
+.result-metrics div { min-width: 0; border: 1px solid #e3eaf5; border-radius: 8px; background: #f7f9fd; padding: 8px 11px; }
+.result-metrics dt { color: var(--muted); font-size: 12px; }
+.result-metrics dd { margin: 2px 0 0; font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.result-data { padding: 0 19px 13px; }
+.recommendation-head { padding: 12px 19px 0; border-top: 1px solid var(--border); }
+.recommendation-head h3 { font-size: 15px; }
+.recommendation-list { padding-bottom: 3px; }
+.recommendation-empty { padding: 7px 19px 14px; color: var(--muted); }
+.recommendation-empty .button { margin-top: 7px; }
+.recommendation-comments { list-style: none; margin: 10px 0 0; padding: 0 0 0 11px; border-left: 2px solid #dfe7f5; font-size: 13px; }
+.recommendation-comments li { margin-bottom: 7px; }
+.recommendation-comments time { color: var(--muted); font-size: 11px; }
 .side-card { padding: 15px 17px; margin-bottom: 13px; }
 .side-card h2 { margin-bottom: 7px; }
 .side-card p { overflow-wrap: anywhere; color: var(--muted); }

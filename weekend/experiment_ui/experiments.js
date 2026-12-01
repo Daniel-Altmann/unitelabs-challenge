@@ -13,6 +13,7 @@ const paths = {
   check: '<path d="m5 12 4 4L19 6"/>',
   spark: '<path d="m12 3 2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z"/>',
+  edit: '<path d="m16 4 4 4M4 20l4.5-1L20 7.5 16.5 4 5 15.5 4 20Z"/>',
 };
 
 const statuses = {
@@ -169,59 +170,107 @@ function button(label, action, id = '', style = 'secondary', glyph) {
   return `<button type="button" class="button ${style}" data-action="${action}" data-id="${escape(id)}">${glyph ? icon(glyph) : ''}${label}</button>`;
 }
 
-function eventCard(marker, tone, title, status, meta, content) {
+function eventCard(marker, tone, title, status, meta, content, headerAction = '') {
   return `<li class="event"><span class="marker ${tone}">${icon(marker)}</span><div>
-    <div class="event-header"><h3>${escape(title)}</h3>${badge(status)}</div><div class="event-meta">${meta}</div>${content}</div></li>`;
+    <div class="event-header"><h3>${escape(title)}</h3><div class="event-controls">${badge(status)}${headerAction}</div></div><div class="event-meta">${meta}</div>${content}</div></li>`;
 }
 
-function proposalCard(proposal, thread, runNumbers, busy) {
-  const parent = proposal.based_on_run_id ? ` · auf Basis von Lauf ${runNumbers.get(proposal.based_on_run_id)}` : '';
+function proposalCard(proposal, thread, runLabels, busy) {
+  const parent = proposal.based_on_run_id ? ` · auf Basis von ${runLabels.get(proposal.based_on_run_id)}` : '';
   const meta = `${proposal.source === 'agent' ? 'Agent' : 'Mensch'} · ${date(proposal.created_at)}${parent}`;
   const job = thread.agent_jobs.find((item) => item.proposal_id === proposal.id);
   let actions = '';
   if (!thread.closed_at && proposal.status === 'pending') {
-    const approval = job ? (demoMode ? 'Freigeben & lokal bauen' : 'Freigeben & deployen') : 'Freigeben';
+    const approval = proposal.action === 'finish' ? 'Bestätigen & abschließen'
+      : job ? (demoMode ? 'Freigeben & lokal bauen' : 'Freigeben & deployen') : 'Freigeben';
     actions = button(approval, 'approve', proposal.id, 'primary') + button('Ablehnen', 'reject', proposal.id);
     if (proposal.source === 'agent' && proposal.based_on_run_id && !busy) {
       actions += button('Feedback geben', 'feedback', proposal.based_on_run_id);
     }
-  } else if (!thread.closed_at && !busy && proposal.status === 'approved') {
+  } else if (!thread.closed_at && !busy && proposal.status === 'approved' && proposal.action !== 'finish') {
     if (['deployed', 'demo_ready'].includes(job?.status)) {
       if (!thread.runs.some((run) => run.proposal_id === proposal.id && run.status === 'completed')) {
         actions = button(demoMode ? 'Demo-Lauf starten' : 'Lauf starten', 'start-run', proposal.id, 'primary');
       }
     } else if (!job) actions = button('Lauf erfassen', 'new-run', proposal.id);
   }
+  if (proposal.source === 'agent' && proposal.based_on_run_id) {
+    actions += button('Kommentieren', 'comment', proposal.id);
+  }
+  const comments = proposal.comments.map((item) => `<li><strong>${escape(item.actor)}</strong> <time datetime="${escape(item.created_at)}">${escape(date(item.created_at))}</time><p>${escape(item.comment)}</p></li>`).join('');
   return eventCard('spark', 'violet', proposal.summary, proposal.status, escape(meta), `
     <p>${escape(proposal.rationale)}</p>
     ${job?.feedback ? `<p><strong>Feedback:</strong> ${escape(job.feedback)}</p>` : ''}
     ${proposal.decided_by ? `<div class="event-meta">Entscheidung von ${escape(proposal.decided_by)}${proposal.decision_note ? ` · ${escape(proposal.decision_note)}` : ''}</div>` : ''}
-    ${details('Einstellungen ansehen', proposal.plan)}
+    ${proposal.action !== 'finish' ? details('Einstellungen ansehen', proposal.plan) : ''}
+    ${comments ? `<ul class="recommendation-comments" aria-label="Kommentare">${comments}</ul>` : ''}
     ${actions ? `<div class="event-actions">${actions}</div>` : ''}`);
 }
 
-function runCard(run, runNumbers, canPlan) {
-  const pending = run.operator_requests.find((request) => !request.answered_at);
-  const requests = run.operator_requests.map((request) => `<div class="request">
+function runCard(run, title, showResult) {
+  const pending = run.status === 'awaiting_input' && run.operator_requests.find((request) => !request.answered_at);
+  const history = run.operator_requests.filter((request) => request !== pending);
+  const requests = history.map((request) => `<div class="request">
     <p>${escape(request.prompt)}</p>
-    ${request.answered_at ? `<div class="event-meta">Antwort von ${escape(request.answered_by)}</div>${details('Antwort ansehen', request.answer)}` : ''}
-    ${!request.answered_at && run.status === 'awaiting_input' ? button('Eingabe beantworten', 'answer', request.id, 'primary') : ''}
+    ${request.answered_at ? `<div class="event-meta">Antwort von ${escape(request.answered_by)}</div>${details('Antwort ansehen', request.answer)}` : '<div class="event-meta">Ohne Antwort</div>'}
   </div>`).join('');
   const count = run.result?.above_threshold?.length ?? run.result?.above_threshold_count;
-  const result = run.result ? `
+  const result = run.result && showResult ? `
     ${run.goal_met === null ? '' : `<p class="result-summary">${run.goal_met ? 'Ziel erreicht' : 'Ziel verfehlt'}${Number.isInteger(count) ? ` · ${count} Wells über dem Grenzwert` : ''}${run.result.synthetic ? ' · Demo-Messdaten' : ''}</p>`}
     ${details('Messdaten ansehen', run.result)}` : '';
   const canUpdate = !run.managed && activeStatuses.includes(run.status);
-  return eventCard('pulse', 'blue', `Lauf ${runNumbers.get(run.id)}`, run.status,
-    escape(`${run.workflow_ref} · ${date(run.created_at)}${run.platform_run_id ? ` · ${run.platform_run_id}` : ''}`), `
-    ${requests}${result}${run.error ? `<p class="error">${escape(run.error)}</p>` : ''}
-    ${canPlan && run.goal_met === false ? `<div class="event-actions">${button('Folgeversuch planen', 'feedback', run.id)}</div>` : ''}
+  return eventCard('pulse', 'blue', title, run.status, escape(date(run.created_at)), `
+    ${pending ? `<div class="request"><p>${escape(pending.prompt)}</p>${button('Eingabe beantworten', 'answer', pending.id, 'primary')}</div>` : ''}
+    ${result}${run.error ? `<p class="error">${escape(run.error)}</p>` : ''}
+    ${requests ? `<details><summary>Operator-Verlauf (${history.length})</summary>${requests}</details>` : ''}
+    <details><summary>Workflow-Details</summary><div class="event-meta">${escape(run.workflow_ref)}${run.platform_run_id ? `<br>${escape(run.platform_run_id)}` : ''}</div></details>
     ${canUpdate ? `<div class="event-actions">${run.status === 'running' ? button('Operator-Pause erfassen', 'new-request', run.id) : ''}
-      ${button(pending && run.status === 'awaiting_input' ? 'Abbruch erfassen' : 'Laufstatus erfassen', 'run-status', run.id)}</div>` : ''}`);
+      ${button(pending ? 'Abbruch erfassen' : 'Laufstatus erfassen', 'run-status', run.id)}</div>` : ''}`,
+    `<button class="icon-button rename-run" type="button" data-action="rename-run" data-id="${escape(run.id)}" aria-label="Laufnamen bearbeiten" title="Laufnamen bearbeiten">${icon('edit')}</button>`);
+}
+
+function resultOverview(run, thread, runLabels, recommendation, busy, canPlan) {
+  const result = run.result;
+  const wells = result.readings && typeof result.readings === 'object' ? Object.keys(result.readings).length : null;
+  const metrics = [
+    ['Mittelwert (OD)', result.mean], ['Wells über Grenzwert', result.above_threshold?.length ?? result.above_threshold_count],
+    ['Gemessene Wells', wells], ['Wellenlänge (nm)', result.wavelength_nm], ['Platte', result.plate],
+  ].filter(([, value]) => value !== null && value !== undefined);
+  if (!metrics.length) {
+    metrics.push(...Object.entries(result).filter(([key, value]) => key !== 'protocol' && ['string', 'number'].includes(typeof value)).slice(0, 5));
+  }
+  const number = new Intl.NumberFormat('de-DE', { maximumSignificantDigits: 6 });
+  const status = run.goal_met === null ? 'Auswertung offen' : run.goal_met ? 'Ziel erreicht' : 'Ziel verfehlt';
+  const review = thread.agent_jobs.findLast((job) => job.based_on_run_id === run.id);
+  const recommendationMessage = review?.status === 'planning' ? 'Der Agent wertet das Ergebnis aus …'
+    : review?.failed_stage === 'planning' ? review.error : 'Es wurde noch keine Empfehlung gespeichert.';
+  return `<section class="panel result-panel" aria-labelledby="result-heading">
+      <div class="result-head"><div><h2 id="result-heading">Ergebnis · ${escape(runLabels.get(run.id))}</h2><p>${escape(date(run.finished_at || run.created_at))}${demoMode || result.synthetic ? ' · Demo-Messdaten' : ''}</p></div>
+        <span class="badge ${run.goal_met === null ? 'draft' : run.goal_met ? 'completed' : 'pending'}">${status}</span></div>
+      ${metrics.length ? `<dl class="result-metrics">${metrics.map(([label, value]) => `<div><dt>${escape(label)}</dt><dd>${escape(typeof value === 'number' ? number.format(value) : value)}</dd></div>`).join('')}</dl>` : ''}
+      <div class="result-data">${details('Vollständige Messdaten ansehen', result)}</div>
+      <div class="recommendation-head"><h3>Empfehlung des Agenten</h3></div>
+      ${recommendation ? `<ol class="thread-items recommendation-list">${proposalCard(recommendation, thread, runLabels, busy)}</ol>
+      ${canPlan && recommendation.status === 'rejected' ? `<div class="recommendation-empty">${button('Neue Empfehlung anfordern', 'feedback', run.id)}</div>` : ''}`
+      : `<div class="recommendation-empty"><p aria-live="polite">${escape(recommendationMessage)}</p>
+        ${canPlan ? button('Empfehlung anfordern', 'feedback', run.id) : ''}</div>`}
+    </section>`;
 }
 
 function agentPanel(thread) {
   const job = thread.agent_jobs.at(-1);
+  if (job?.status === 'needs_input') {
+    const questions = job.planning_issues.filter((issue) => issue.kind === 'question');
+    const limits = job.planning_issues.filter((issue) => issue.kind === 'unsupported');
+    const list = (label, issues) => issues.length
+      ? `<h3>${label}</h3><ul>${issues.map((issue) => `<li>${escape(issue.text)}</li>`).join('')}</ul>` : '';
+    return `<section class="panel agent-panel" aria-labelledby="agent-heading">
+      <div class="agent-head"><div class="agent-title"><span class="marker blue">${icon('spark')}</span><div>
+        <h2 id="agent-heading">${questions.length ? 'Rückfragen zum Protokoll' : 'Protokoll derzeit nicht ausführbar'}</h2>
+        ${list('Fehlende Angaben', questions)}${list('Grenzen der verfügbaren Abläufe', limits)}</div></div>
+        ${!thread.closed_at ? button(questions.length ? 'Rückfragen beantworten' : 'Protokoll präzisieren', 'clarify', job.id, 'primary') : ''}</div>
+    </section>`;
+  }
   const current = job?.status === 'failed' ? job.failed_stage : job?.status;
   const activeIndex = studioSteps.findIndex(([step]) => step === current);
   const done = job?.status === 'deployed' || job?.status === 'demo_ready';
@@ -230,6 +279,7 @@ function agentPanel(thread) {
     ? 'Der Agent wertet den vorherigen Lauf aus und entwirft einen Folgeversuch.'
     : studioMessages[job?.status]) || 'Starte den Agenten mit dem Protokoll dieses Experiments.';
   const tone = job?.status === 'failed' ? 'failed' : active ? (job.status === 'review' ? 'pending' : 'running') : 'draft';
+  if (job?.based_on_run_id && (['planning', 'review', 'accepted', 'rejected'].includes(job.status) || job.failed_stage === 'planning')) return '';
   const flags = { deployed: 'Bereit auf UniteLabs', demo_ready: 'Demo fertig', rejected: 'Abgelehnt', failed: 'Fehlgeschlagen', review: 'Freigabe offen' };
   const jobLabel = flags[job?.status] || (active ? 'In Arbeit' : 'Bereit');
   return `<section class="panel agent-panel" aria-labelledby="agent-heading">
@@ -249,12 +299,14 @@ function agentPanel(thread) {
 
 function threadView(thread) {
   const busy = thread.runs.some((run) => activeStatuses.includes(run.status));
-  const canPlan = !thread.closed_at && !busy && !thread.agent_jobs.some((job) => studioSteps.some(([stage]) => stage === job.status));
-  const latestRun = thread.runs.at(-1);
-  const runNumbers = new Map(thread.runs.map((run, index) => [run.id, index + 1]));
+  const canPlan = !thread.closed_at && !busy && thread.agent_jobs.at(-1)?.status !== 'needs_input'
+    && !thread.agent_jobs.some((job) => studioSteps.some(([stage]) => stage === job.status));
+  const latestResult = thread.runs.findLast((run) => run.status === 'completed' && run.result);
+  const recommendation = latestResult && thread.proposals.findLast((proposal) => proposal.source === 'agent' && proposal.based_on_run_id === latestResult.id);
+  const runLabels = new Map(thread.runs.map((run, index) => [run.id, run.name || `Lauf ${index + 1}`]));
   const events = [
-    ...thread.proposals.map((proposal) => [proposal.created_at, proposalCard(proposal, thread, runNumbers, busy)]),
-    ...thread.runs.map((run) => [run.created_at, runCard(run, runNumbers, canPlan && run.id === latestRun?.id)]),
+    ...thread.proposals.filter((proposal) => proposal !== recommendation).map((proposal) => [proposal.created_at, proposalCard(proposal, thread, runLabels, busy)]),
+    ...thread.runs.map((run) => [run.created_at, runCard(run, runLabels.get(run.id), run !== latestResult)]),
   ].sort(([first], [second]) => second.localeCompare(first));
   const status = experimentStatus({
     ...thread, latest_run_status: thread.runs.at(-1)?.status,
@@ -263,12 +315,14 @@ function threadView(thread) {
   main.innerHTML = `<section class="experiment-head"><div>${badge(status)}<h1>${escape(thread.title)}</h1><p>${escape(thread.goal)}</p></div>
     ${!thread.closed_at && !busy && !thread.agent_jobs.some((job) => ['planning', 'building', 'checking', 'deploying'].includes(job.status)) ? button('Experiment abschließen', 'close-experiment', '', 'muted-button') : ''}</section>
     ${agentPanel(thread)}
+    ${latestResult ? resultOverview(latestResult, thread, runLabels, recommendation, busy, canPlan) : ''}
     <div class="detail-grid"><section class="panel" aria-labelledby="thread-title">
       <div class="thread-head"><h2 id="thread-title">Verlauf</h2>${!thread.closed_at ? button('Vorschlag hinzufügen', 'new-proposal', '', 'secondary', 'plus') : ''}</div>
       ${events.length ? `<ol class="thread-items">${events.map((event) => event[1]).join('')}</ol>` : `<div class="empty">${icon('spark')}<strong>Noch keine Vorschläge oder Läufe</strong><p>Füge einen Vorschlag hinzu, um den ersten Versuch vorzubereiten.</p></div>`}
     </section><aside aria-label="Experimentdetails">
-      <section class="panel side-card"><h2>Erfolgskriterium</h2><p>${escape(thread.success_criterion)}</p></section>
-      <section class="panel side-card"><h2>Protokoll</h2><p class="protocol">${escape(thread.protocol)}</p></section>
+      <section class="panel side-card"><h2>Erfolgskriterium</h2><p>${escape(thread.success_criterion)}</p>
+        <details><summary>Protokoll ansehen</summary><p class="protocol">${escape(thread.protocol)}</p></details>
+      </section>
     </aside></div>`;
 }
 
@@ -304,7 +358,7 @@ function notify(message) {
   noticeTimer = setTimeout(() => { notice.hidden = true; }, 4300);
 }
 
-function field(label, name, { rows, value = '', required = true, type = 'text', choices } = {}) {
+function field(label, name, { rows, value = '', required = true, type = 'text', choices, maxLength } = {}) {
   const attrs = `name="${escape(name)}"${required ? ' required' : ''}`;
   let input;
   if (choices) {
@@ -312,9 +366,13 @@ function field(label, name, { rows, value = '', required = true, type = 'text', 
   } else if (rows) {
     input = `<textarea ${attrs} rows="${rows}">${escape(value)}</textarea>`;
   } else {
-    input = `<input ${attrs} type="${type}" value="${escape(value)}"${type === 'number' ? ' step="any"' : ''}>`;
+    input = `<input ${attrs} type="${type}" value="${escape(value)}"${type === 'number' ? ' step="any"' : ''}${maxLength ? ` maxlength="${maxLength}"` : ''}>`;
   }
   return `<label class="field"><span>${escape(label)}</span>${input}</label>`;
+}
+
+function runNameField(value = '') {
+  return field('Laufname (optional)', 'name', { value, required: false, maxLength: 100 });
 }
 
 function dialog(title, label, fields, submit) {
@@ -423,7 +481,7 @@ function handleAction(action, id) {
       dialog('Vorschlag hinzufügen', 'Vorschlag speichern', [
         field('Vorschlag', 'summary'), field('Begründung', 'rationale', { rows: 3 }),
         field('Einstellungen (JSON)', 'plan', { rows: 3, value: '{}' }),
-        completed.length ? field('Basiert auf einem Lauf', 'based_on_run_id', { required: false, choices: completed.map((item) => [item.id, `Lauf ${thread.runs.indexOf(item) + 1}`]) }) : '',
+        completed.length ? field('Basiert auf einem Lauf', 'based_on_run_id', { required: false, choices: completed.map((item) => [item.id, item.name || `Lauf ${thread.runs.indexOf(item) + 1}`]) }) : '',
       ].join(''), async (data) => {
         const body = { summary: data.summary, rationale: data.rationale, plan: parseObject(data.plan, 'Einstellungen'), source: 'human' };
         if (data.based_on_run_id) body.based_on_run_id = data.based_on_run_id;
@@ -434,9 +492,11 @@ function handleAction(action, id) {
     case 'approve':
     case 'reject': {
       const approve = action === 'approve';
+      const proposal = thread.proposals.find((item) => item.id === id);
       const agentProposal = thread.agent_jobs.some((job) => job.proposal_id === id);
-      const approval = agentProposal ? (demoMode ? 'Freigeben & lokal bauen' : 'Freigeben & deployen') : 'Freigeben';
-      const disclosure = approve && agentProposal
+      const closing = proposal?.action === 'finish';
+      const approval = closing ? 'Bestätigen & abschließen' : agentProposal ? (demoMode ? 'Freigeben & lokal bauen' : 'Freigeben & deployen') : 'Freigeben';
+      const disclosure = approve && agentProposal && !closing
         ? `<p>${demoMode ? 'Die Demo erstellt ein lokales Workflow-Paket.' : 'Der Agent erzeugt und prüft den Workflow. Wenn die Prüfung erfolgreich ist, lädt er das Paket auf UniteLabs hoch.'}</p>` : '';
       dialog(approve ? 'Vorschlag freigeben' : 'Vorschlag ablehnen', approve ? approval : 'Ablehnen',
         disclosure + field('Name', 'actor') + field('Anmerkung', 'note', { rows: 2, required: false }), async (data) => {
@@ -447,6 +507,12 @@ function handleAction(action, id) {
         });
       break;
     }
+    case 'comment':
+      dialog('Empfehlung kommentieren', 'Kommentar speichern', field('Name', 'actor') + field('Kommentar', 'comment', { rows: 3 }), async (data) => {
+        await api(`${base}/proposals/${id}/comments`, data);
+        notify('Kommentar gespeichert.');
+      });
+      break;
     case 'start-agent': {
       const control = document.querySelector('[data-action="start-agent"]');
       control.disabled = true;
@@ -454,10 +520,22 @@ function handleAction(action, id) {
         .finally(() => { control.disabled = false; });
       break;
     }
+    case 'clarify': {
+      const job = thread.agent_jobs.find((item) => item.id === id && item.status === 'needs_input');
+      if (!job) break;
+      const issues = `<ul>${job.planning_issues.map((issue) => `<li>${escape(issue.text)}</li>`).join('')}</ul>`;
+      dialog('Protokoll präzisieren', 'Neu planen', issues + field('Antwort oder ergänzte Angaben', 'feedback', { rows: 5 }), async (data) => {
+        const body = { feedback: data.feedback };
+        if (job.based_on_run_id) body.based_on_run_id = job.based_on_run_id;
+        await api(`${base}/agent-jobs`, body);
+        notify('Antwort gespeichert. Der Agent plant erneut.');
+      });
+      break;
+    }
     case 'start-run':
       dialog(demoMode ? 'Demo-Lauf starten' : 'Lauf auf UniteLabs starten', 'Starten',
-        `<p>${demoMode ? 'Der Lauf verwendet synthetische Messdaten.' : 'Der Workflow läuft auf dem zugewiesenen Simulator. Operator-Eingaben erscheinen hier im Verlauf.'}</p>`, async () => {
-          await api(`${base}/proposals/${id}/start`, {});
+        runNameField() + `<p>${demoMode ? 'Dieser Lauf verwendet Demo-Messdaten.' : 'Operator-Eingaben erscheinen im Verlauf.'}</p>`, async (data) => {
+          await api(`${base}/proposals/${id}/start`, { name: data.name });
           notify('Lauf gestartet.');
         });
       break;
@@ -473,11 +551,17 @@ function handleAction(action, id) {
       break;
     }
     case 'new-run':
-      dialog('Lauf erfassen', 'Lauf speichern', `<p>Ordne diesem Vorschlag eine Workflow-Version und gegebenenfalls die Run-ID von UniteLabs zu.</p>${field('Workflow-Version', 'workflow_ref')}${field('Plattform-Run-ID', 'platform_run_id', { required: false })}`, async (data) => {
-        const body = { proposal_id: id, workflow_ref: data.workflow_ref };
+      dialog('Lauf erfassen', 'Lauf speichern', runNameField() + field('Workflow-Version', 'workflow_ref') + field('Plattform-Run-ID (optional)', 'platform_run_id', { required: false }), async (data) => {
+        const body = { proposal_id: id, workflow_ref: data.workflow_ref, name: data.name };
         if (data.platform_run_id.trim()) body.platform_run_id = data.platform_run_id;
         await api(`${base}/runs`, body);
         notify('Lauf erfasst.');
+      });
+      break;
+    case 'rename-run':
+      if (run) dialog('Laufnamen bearbeiten', 'Speichern', runNameField(run.name ?? ''), async (data) => {
+        await api(`${path}/name`, { name: data.name });
+        notify('Laufname gespeichert.');
       });
       break;
     case 'run-status': if (run) recordStatus(path, run); break;

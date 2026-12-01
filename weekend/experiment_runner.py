@@ -20,7 +20,7 @@ class ExperimentRunner:
         self.pipeline = pipeline
         self.store = pipeline.store
 
-    def start(self, experiment_id, proposal_id):
+    def start(self, experiment_id, proposal_id, *, name=None):
         thread = self.store.detail(experiment_id)
         ready = "demo_ready" if self.pipeline.demo else "deployed"
         job = next((job for job in thread["agent_jobs"]
@@ -30,7 +30,7 @@ class ExperimentRunner:
         if not self.pipeline.demo and datetime.now(UTC) >= SCORING_START:
             raise Conflict("Das Event-Geräteset ist ab 16:15 Uhr Berliner Zeit für die Wertung reserviert.")
         run = self.store.create_run(experiment_id, {
-            "proposal_id": proposal_id, "workflow_ref": job["workflow_slug"],
+            "proposal_id": proposal_id, "workflow_ref": job["workflow_slug"], "name": name,
         }, managed=True)
         Thread(target=self.run, args=(experiment_id, run), daemon=True, name=f"run-{run['id'][:8]}").start()
         return run

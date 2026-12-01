@@ -137,6 +137,46 @@ class Bench:
             print("REHEARSAL " + message)
 
 
+async def verify_sequence(plan, bench, package, flow, stack, steps):
+    protocol = importlib.import_module(package + ".phase_01_protocol")
+    for name in ("phase_mix", "phase_wait", "phase_read", "phase_report"):
+        stack.enter_context(patch.object(flow, name, getattr(protocol, name).fn))
+    for name in ("extend_carrier", "retract_carrier", "mix_plate", "read_plate"):
+        stack.enter_context(patch.object(protocol, name, getattr(steps, name).fn))
+
+    async def confirm(message):
+        if message.startswith("Seat plate"):
+            assert bench.location == "bench"
+            bench.location = "shaker"
+        elif "released BioShake clamp" in message:
+            assert bench.location == "shaker" and not bench.clamped
+            bench.location = "bench"
+        else:
+            assert bench.location == "reader" and bench.extended
+            bench.location = "bench"
+
+    waits = []
+
+    async def delay(seconds):
+        assert bench.location == "bench" and not bench.clamped and not bench.extended
+        waits.append(seconds)
+
+    for name, value in (("confirm_handoff", confirm), ("ask_operator", bench.form),
+                        ("get_logger", lambda: bench), ("asyncio", SimpleNamespace(sleep=delay))):
+        stack.enter_context(patch.object(protocol, name, value))
+    await flow.photometry_flow.fn()
+    assert bench.location == "bench" and not bench.extended and not bench.clamped
+    assert len(bench.results) == 1
+    result = bench.results[0]
+    reads = [item for item in plan["operations"] if item["type"] == "read"]
+    assert [(item["label"], len(item["readings"])) for item in result["measurements"]] == [
+        (item["plate"], item["columns"] * 8) for item in reads
+    ]
+    assert bench.moves == [(item["rpm"], item["seconds"]) for item in plan["operations"] if item["type"] == "mix"]
+    assert waits == [item["seconds"] for item in plan["operations"] if item["type"] == "wait"]
+    print("Offline rehearsal passed: custom operations and measurements on the mock bench.")
+
+
 async def verify(workflow, never_balanced=False, drift=False):
     from shared.steps.photometry import _helpers, _steps
     import shared.devices as devices
@@ -145,7 +185,6 @@ async def verify(workflow, never_balanced=False, drift=False):
     validate(plan)
     sys.path.insert(0, str(workflow / "src"))
     package = workflow.name.replace("-", "_")
-    phases = importlib.import_module(package + ".phase_01_measure")
     flow = importlib.import_module(package + ".workflow")
     bench = Bench()
     bench.never_balanced = never_balanced
@@ -180,6 +219,10 @@ async def verify(workflow, never_balanced=False, drift=False):
         stack.enter_context(patch.dict(os.environ, DEVICE_SET="sim-10"))
         stack.enter_context(patch.object(devices, "platform_devices", return_value=inventory))
         stack.enter_context(patch.object(_helpers, "Client", Client))
+        if "operations" in plan:
+            await verify_sequence(plan, bench, package, flow, stack, _steps)
+            return
+        phases = importlib.import_module(package + ".phase_01_measure")
         for name in ("extend_carrier", "retract_carrier", "mix_plate", "read_plate"):
             stack.enter_context(patch.object(phases, name, getattr(_steps, name).fn))
         for name in ("phase_mix", "phase_measure"):

@@ -38,12 +38,15 @@ class ExperimentPipeline:
         data = data or {}
         parent = text_field(data, "based_on_run_id") if "based_on_run_id" in data else None
         feedback = text_field(data, "feedback") if "feedback" in data else None
-        if feedback and not parent:
-            raise ValueError("Feedback braucht einen abgeschlossenen Lauf.")
         job_id = uuid4().hex
         with self.store.connect(write=True) as db:
             self.store.experiment(db, experiment_id, open_only=True)
             timestamp = now()
+            if feedback and not parent and not db.execute("""
+                SELECT 1 FROM agent_jobs WHERE experiment_id = ? AND based_on_run_id IS NULL
+                AND status = 'needs_input' ORDER BY created_at DESC LIMIT 1
+            """, (experiment_id,)).fetchone():
+                raise Conflict("Der Agent hat keine offene Rückfrage zum ersten Entwurf.")
             if parent:
                 run = self.store.run_record(db, experiment_id, parent)
                 if run["status"] != "completed":
@@ -53,7 +56,7 @@ class ExperimentPipeline:
                     (experiment_id, parent),
                 ).fetchone():
                     return None
-            if feedback:
+            if feedback and parent:
                 db.execute("""
                     UPDATE agent_jobs SET status = 'rejected', updated_at = ?
                     WHERE experiment_id = ? AND based_on_run_id = ? AND status = 'review'
@@ -124,17 +127,30 @@ class ExperimentPipeline:
         experiment = self.store.detail(job["experiment_id"])
         review = {key: experiment[key] for key in ("goal", "success_criterion")}
         parent = job["based_on_run_id"]
+        review["clarifications"] = [
+            {"reply": previous["feedback"], "issues": previous["planning_issues"]}
+            for previous in experiment["agent_jobs"]
+            if previous["id"] != job["id"] and previous["based_on_run_id"] == parent
+            and previous["planning_issues"]
+        ]
+        if job["feedback"]:
+            review["feedback"] = job["feedback"]
         if parent:
             run = next(item for item in experiment["runs"] if item["id"] == parent)
             previous = next(item for item in experiment["proposals"] if item["id"] == run["proposal_id"])
             review.update(previous_plan=previous["plan"], result=run["result"], goal_met=run["goal_met"],
                           feedback=job["feedback"])
+        closing = review.get("goal_met") is True
         if self.demo:
             sleep(1.1)
             plan = DEMO_PLAN.copy()
             summary = "Demo-Workflow · Platte mischen und messen"
             rationale = "Der Demo-Lauf misst alle Wells bei 492 nm und vergleicht sie mit 0,005 OD."
-            if parent:
+            if closing:
+                plan = {}
+                summary = "Experiment abschließen"
+                rationale = "Der letzte Demo-Lauf erfüllt das Erfolgskriterium. Prüfe das Ergebnis vor dem Abschluss."
+            elif parent:
                 plan.update({key: value for key, value in review["previous_plan"].items() if key in plan})
                 count = run["result"].get("above_threshold_count", len(run["result"].get("above_threshold", [])))
                 summary = "Saubere Kontrollplatte mit denselben Einstellungen messen"
@@ -154,16 +170,25 @@ class ExperimentPipeline:
                     raise PlanningIssue(issue.read_text(encoding="utf-8")) from None
                 raise
             output = json.loads((audit / "proposal.json").read_text(encoding="utf-8"))
+            if issues := output.get("issues"):
+                timestamp = now()
+                with self.store.connect(write=True) as db:
+                    db.execute("""
+                        UPDATE agent_jobs SET status = 'needs_input', planning_issues = ?, updated_at = ? WHERE id = ?
+                    """, (json.dumps(issues), timestamp, job["id"]))
+                    self.store.touch(db, experiment["id"], timestamp)
+                return
             plan, summary, rationale = (output[key] for key in ("plan", "summary", "rationale"))
         data = {
             "summary": summary, "rationale": rationale, "plan": plan, "source": "agent",
+            "action": "finish" if closing else "run_again",
         }
         if parent:
             data["based_on_run_id"] = parent
         self.store.add_proposal(experiment["id"], data, agent_job_id=job["id"])
 
     def follow_up(self, experiment_id, run):
-        if run["status"] == "completed" and run["goal_met"] is False:
+        if run["status"] == "completed":
             try:
                 self.start(experiment_id, {"based_on_run_id": run["id"]}, automatic=True)
             except Conflict:
@@ -180,7 +205,8 @@ class ExperimentPipeline:
         output_root = audit if self.demo else ROOT
         if self.demo:
             sleep(.9)
-        workflow = generate(proposal["plan"], 1, output_root, slug=slug, display_name=name)
+        workflow = generate(proposal["plan"], None if "operations" in proposal["plan"] else 1,
+                            output_root, slug=slug, display_name=name)
         self.update(job, "checking", slug=slug, name=name)
         if self.demo:
             sleep(.9)
@@ -209,7 +235,7 @@ if __name__ == "__main__":
     protocol = (audit_dir / "protocol.md").read_text(encoding="utf-8")
     try:
         review = json.loads((audit_dir / "review.json").read_text(encoding="utf-8"))
-        propose(protocol, 1, owner, sys.argv[2], audit_dir, review=review)
+        propose(protocol, None, owner, sys.argv[2], audit_dir, review=review, general=True)
     except ValueError as error:
         (audit_dir / "clarification.txt").write_text(str(error)[:600], encoding="utf-8")
         raise SystemExit(1) from error

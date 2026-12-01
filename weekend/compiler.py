@@ -8,7 +8,39 @@ from tempfile import TemporaryDirectory
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def validate_sequence(plan):
+    operations = plan["operations"]
+    if set(plan) != {"operations", "threshold"} or not isinstance(operations, list) or not 1 <= len(operations) <= 30:
+        raise ValueError("Use one to thirty protocol operations")
+    ranges = {"mix": {"rpm": (100, 2500), "seconds": (1, 999999)},
+              "wait": {"seconds": (1, 3600)}, "read": {"columns": (6, 12)}}
+    for item in operations:
+        if not isinstance(item, dict) or not isinstance(item.get("type"), str) or item["type"] not in ranges:
+            raise ValueError("Unknown protocol operation")
+        limits = ranges[item["type"]]
+        fields = {"type", *limits}
+        if item["type"] != "wait":
+            fields.add("plate")
+            label = item.get("plate")
+            if not isinstance(label, str) or not label.strip() or len(label) > 100 or not label.isprintable():
+                raise ValueError("Mix and read operations need a printable plate label")
+        if set(item) != fields:
+            raise ValueError(f"Invalid parameters for {item['type']}")
+        for key, (low, high) in limits.items():
+            if type(item[key]) is not int or not low <= item[key] <= high:
+                raise ValueError(f"Invalid {key} for {item['type']}")
+        if item["type"] == "read" and item["columns"] not in (6, 12):
+            raise ValueError("The reader supports the first six columns or the full plate")
+    threshold = plan["threshold"]
+    if threshold is not None and (type(threshold) not in (int, float) or not math.isfinite(threshold)
+                                  or not any(item["type"] == "read" for item in operations)):
+        raise ValueError("An OD threshold requires at least one read and a finite value")
+
+
 def validate(plan):
+    if isinstance(plan, dict) and "operations" in plan:
+        validate_sequence(plan)
+        return
     fields = {"questions", "mix", "nm", "threshold", "wells", "transport"}
     if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}, fields | {"guided"}, fields | {"robot"}):
         raise ValueError("Invalid plan fields")
@@ -73,10 +105,12 @@ def validate(plan):
         raise ValueError("Invalid OD threshold")
 
 
-def workflow_slug(level: int, slug: str | None = None) -> str:
-    if type(level) != int or not 1 <= level <= 8:
+def workflow_slug(level: int | None, slug: str | None = None) -> str:
+    if level is not None and (type(level) != int or not 1 <= level <= 8):
         raise ValueError("Invalid event level")
     if slug is None:
+        if level is None:
+            raise ValueError("A custom workflow needs a slug")
         return f"w{level + 1:02}-photometry"
     if not re.fullmatch(r"w[0-9]{2}-[a-z0-9]+(?:-[a-z0-9]+)*", slug):
         raise ValueError("Workflow slug must have the form wNN-kebab-name")
@@ -87,8 +121,10 @@ def generate(plan, level, root=ROOT, *, slug=None, display_name=None):
     validate(plan)
     slug = workflow_slug(level, slug)
     pkg = slug.replace("-", "_")
-    name = json.dumps(display_name or f"Level {level}", ensure_ascii=False)
+    name = json.dumps(display_name or (f"Level {level}" if level is not None else slug), ensure_ascii=False)
     destination = root / slug
+    if destination.exists():
+        raise FileExistsError(f"Existing workflow at {destination}")
     with TemporaryDirectory(dir=root) as temp:
         stage = Path(temp) / slug
         src = stage / "src" / pkg
@@ -101,6 +137,28 @@ def generate(plan, level, root=ROOT, *, slug=None, display_name=None):
         (stage / "plan.json").write_text(json.dumps(plan, indent=2) + "\n")
         (src / "__init__.py").write_text('"""Generated photometry workflow."""\n')
         (src / "__main__.py").write_text("import asyncio\nfrom .workflow import photometry_flow\n\ndef main():\n    asyncio.run(photometry_flow())\n")
+        if "operations" in plan:
+            (src / "phase_01_protocol.py").write_text((ROOT / "weekend/protocol.py.in").read_text(encoding="utf-8"), encoding="utf-8")
+            (src / "workflow.py").write_text(f'''from unitelabs.sdk import workflow
+
+from .phase_01_protocol import phase_mix, phase_read, phase_report, phase_wait
+
+
+@workflow(name={name})
+async def photometry_flow() -> None:
+    results = []
+    for operation in {plan['operations']!r}:
+        match operation["type"]:
+            case "mix":
+                await phase_mix(operation["plate"], operation["rpm"], operation["seconds"])
+            case "wait":
+                await phase_wait(operation["seconds"])
+            case "read":
+                results.append(await phase_read(operation["plate"], operation["columns"]))
+    await phase_report(results, {plan['threshold']!r})
+''', encoding="utf-8")
+            stage.rename(destination)
+            return destination
         phase = (ROOT / "weekend/phase.py.in").read_text()
         (src / "phase_01_measure.py").write_text(phase)
         mix = plan["mix"]

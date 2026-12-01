@@ -19,7 +19,7 @@ workflow = "w09_wash_check.__main__:main"
 # `entrypoint` is `<file>:<func>` relative to the workflow's source dir.
 # scripts/deploy.py prefixes the bundle path (<wf-dir>/src/<pkg>/) at deploy time.
 [tool.unitelabs.workflow]
-display_name = "Level 1"
+display_name = "Wash Check Demo"
 entrypoint = "workflow.py:photometry_flow"
 tags = []
 
