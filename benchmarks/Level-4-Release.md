@@ -21,6 +21,15 @@ The same harness exercised both versions of the Level 1 Wash Check against the t
 
 The local series engine also completed its maximum batch of 24 distinct barcodes and mixing durations. All 432 steps and 240 transfers followed the prepared order through six checkpoints that reopened the SQLite database. A second start after completion and an extra worker cycle produced zero additional steps. [Maximum-series regression test](../webapp/tests/test_engine.py)
 
+## The first run in a fresh process
+
+| Median across 18 fresh processes per checkout | main | Previous Niklas | Optimized Niklas |
+|---|---:|---:|---:|
+| First Level 4 workflow call | 30.63 ms | 22.01 ms | 23.52 ms |
+| Workflow module import and first call | **82.65 ms** | 92.86 ms | 106.37 ms |
+
+All 54 trials passed. Each trial used embedded deployment metadata and the same instrument responses. Each of the six checkout orders ran three times. These timings start within the fresh Python process and exclude interpreter startup. The optimization benefits repeated runs. For a first execution including imports, main had the lowest median. With 18 observations, the nearest-rank P95 is the sample maximum. [Cold-start measurements](L4-Release-Kaltstart.json)
+
 ## Repeat the comparison
 
 From a checkout containing the benchmark harness, create three worktrees and write the reports outside them. Python 3.12 and Git are sufficient.
@@ -31,4 +40,5 @@ git worktree add --detach ../bench-previous 59ac3d2317c7a0730c656d3026102b15f935
 git worktree add --detach ../bench-release 2b299f8932952256f3a402b4e537772b07113024
 python benchmarks/workflow_comparison/compare.py --reference ../bench-main --previous ../bench-previous --candidate ../bench-release --pairs 72 --level1-replay ../bench-main/timed-runs/level-1/result.json --output ../release-local.json
 python benchmarks/workflow_comparison/compare.py --reference ../bench-main --previous ../bench-previous --candidate ../bench-release --pairs 72 --bundle-metadata --level1-replay ../bench-main/timed-runs/level-1/result.json --output ../release-bundle.json
+python benchmarks/workflow_comparison/cold.py --reference ../bench-main --previous ../bench-previous --candidate ../bench-release --blocks 18 --output ../release-cold.json
 ```

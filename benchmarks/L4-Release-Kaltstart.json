@@ -1,0 +1,750 @@
+{
+  "workflow": "Level 4",
+  "device_set_source": "bundle",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "recorded_at_utc": "2026-12-01T14:54:13Z",
+  "method": "Each verified first workflow invocation runs in its own isolated Python process. Every six blocks include all six checkout orders. Import and coroutine times use perf_counter_ns. Their sum excludes interpreter startup, fixture and event-loop setup, and validation. The deployed shared namespace is set up before timing. Source imports ignore existing bytecode. The OS filesystem cache is not cleared. External SDK, operator and devices use the common offline fixture.",
+  "statistics": "Median and nearest-rank P95 per checkout. With 18 observations, P95 is the sample maximum.",
+  "harness_sha256": "aece59d97966cb9b650d0f4fa9f642701e509e51ad11159f6d1dbc57f392be50",
+  "common_harness_sha256": "b6b221f39ec4ede5e39dcf97cdf0e08588e98f0b332754a8436ac29f5807e98a",
+  "sources": {
+    "reference": {
+      "commit": "5022f9e776ebe02fd1fa01e268d560b86af6bfe1",
+      "branch": "",
+      "dirty": false,
+      "entry": "w05-photometry/src/w05_photometry/workflow.py:photometry_flow",
+      "source_tree_sha256": "8846a98b0efe913e59e8fc9bcb2dee3cee29a7aa069071cc048abcd406351bfa"
+    },
+    "previous": {
+      "commit": "59ac3d2317c7a0730c656d3026102b15f9359fd1",
+      "branch": "",
+      "dirty": false,
+      "entry": "w04-lights-out/src/w04_lights_out/workflow.py:lights_out_flow",
+      "source_tree_sha256": "95ef6c8c619b4810a182c0c06c48d1f781c0328cbc2f74362325d989a5aaa4c9"
+    },
+    "candidate": {
+      "commit": "2b299f8932952256f3a402b4e537772b07113024",
+      "branch": "",
+      "dirty": false,
+      "entry": "w04-lights-out/src/w04_lights_out/workflow.py:lights_out_flow",
+      "source_tree_sha256": "3d5b9c2eb4013940ee0587120727eba3205ad4367b18f3549f5edf04a95d4130"
+    }
+  },
+  "blocks": [
+    {
+      "block": 1,
+      "order": [
+        "reference",
+        "previous",
+        "candidate"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 34964100,
+          "first_call_ns": 55714900,
+          "import_plus_first_call_ns": 90679000,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 173633300,
+          "first_call_ns": 36452600,
+          "import_plus_first_call_ns": 210085900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 78933800,
+          "first_call_ns": 29003800,
+          "import_plus_first_call_ns": 107937600,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 2,
+      "order": [
+        "reference",
+        "candidate",
+        "previous"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 37649500,
+          "first_call_ns": 21449200,
+          "import_plus_first_call_ns": 59098700,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 94503700,
+          "first_call_ns": 23802500,
+          "import_plus_first_call_ns": 118306200,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 54474100,
+          "first_call_ns": 20208200,
+          "import_plus_first_call_ns": 74682300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 3,
+      "order": [
+        "previous",
+        "reference",
+        "candidate"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 106359900,
+          "first_call_ns": 36339400,
+          "import_plus_first_call_ns": 142699300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 55058300,
+          "first_call_ns": 33615600,
+          "import_plus_first_call_ns": 88673900,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 158767500,
+          "first_call_ns": 38899300,
+          "import_plus_first_call_ns": 197666800,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 4,
+      "order": [
+        "previous",
+        "candidate",
+        "reference"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 53180100,
+          "first_call_ns": 16295500,
+          "import_plus_first_call_ns": 69475600,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 60594400,
+          "first_call_ns": 21389500,
+          "import_plus_first_call_ns": 81983900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 46734700,
+          "first_call_ns": 27555500,
+          "import_plus_first_call_ns": 74290200,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    },
+    {
+      "block": 5,
+      "order": [
+        "candidate",
+        "reference",
+        "previous"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 103275200,
+          "first_call_ns": 21509600,
+          "import_plus_first_call_ns": 124784800,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 45721300,
+          "first_call_ns": 26794600,
+          "import_plus_first_call_ns": 72515900,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 79334500,
+          "first_call_ns": 24038600,
+          "import_plus_first_call_ns": 103373100,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 6,
+      "order": [
+        "candidate",
+        "previous",
+        "reference"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 110669100,
+          "first_call_ns": 25727400,
+          "import_plus_first_call_ns": 136396500,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 90471600,
+          "first_call_ns": 28172300,
+          "import_plus_first_call_ns": 118643900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 51360900,
+          "first_call_ns": 32829900,
+          "import_plus_first_call_ns": 84190800,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    },
+    {
+      "block": 7,
+      "order": [
+        "reference",
+        "previous",
+        "candidate"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 24114100,
+          "first_call_ns": 15321500,
+          "import_plus_first_call_ns": 39435600,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 48223800,
+          "first_call_ns": 16947100,
+          "import_plus_first_call_ns": 65170900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 90732300,
+          "first_call_ns": 25089300,
+          "import_plus_first_call_ns": 115821600,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 8,
+      "order": [
+        "reference",
+        "candidate",
+        "previous"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 52529600,
+          "first_call_ns": 28587500,
+          "import_plus_first_call_ns": 81117100,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 81564700,
+          "first_call_ns": 23242200,
+          "import_plus_first_call_ns": 104806900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 64729100,
+          "first_call_ns": 19838200,
+          "import_plus_first_call_ns": 84567300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 9,
+      "order": [
+        "previous",
+        "reference",
+        "candidate"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 95684700,
+          "first_call_ns": 29590700,
+          "import_plus_first_call_ns": 125275400,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 55529400,
+          "first_call_ns": 32672100,
+          "import_plus_first_call_ns": 88201500,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 121961900,
+          "first_call_ns": 35199800,
+          "import_plus_first_call_ns": 157161700,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 10,
+      "order": [
+        "previous",
+        "candidate",
+        "reference"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 46059500,
+          "first_call_ns": 16143400,
+          "import_plus_first_call_ns": 62202900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 43641200,
+          "first_call_ns": 17332500,
+          "import_plus_first_call_ns": 60973700,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 21497800,
+          "first_call_ns": 16314100,
+          "import_plus_first_call_ns": 37811900,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    },
+    {
+      "block": 11,
+      "order": [
+        "candidate",
+        "reference",
+        "previous"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 66672900,
+          "first_call_ns": 22097400,
+          "import_plus_first_call_ns": 88770300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 25089500,
+          "first_call_ns": 19498700,
+          "import_plus_first_call_ns": 44588200,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 63837400,
+          "first_call_ns": 20877900,
+          "import_plus_first_call_ns": 84715300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 12,
+      "order": [
+        "candidate",
+        "previous",
+        "reference"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 73811800,
+          "first_call_ns": 22635400,
+          "import_plus_first_call_ns": 96447200,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 175262700,
+          "first_call_ns": 55831600,
+          "import_plus_first_call_ns": 231094300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 77949300,
+          "first_call_ns": 40921400,
+          "import_plus_first_call_ns": 118870700,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    },
+    {
+      "block": 13,
+      "order": [
+        "reference",
+        "previous",
+        "candidate"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 27071300,
+          "first_call_ns": 21850100,
+          "import_plus_first_call_ns": 48921400,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 45887300,
+          "first_call_ns": 34327300,
+          "import_plus_first_call_ns": 80214600,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 68991500,
+          "first_call_ns": 27208500,
+          "import_plus_first_call_ns": 96200000,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 14,
+      "order": [
+        "reference",
+        "candidate",
+        "previous"
+      ],
+      "samples": {
+        "reference": {
+          "workflow_import_ns": 85303900,
+          "first_call_ns": 60215700,
+          "import_plus_first_call_ns": 145519600,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 134777200,
+          "first_call_ns": 36438900,
+          "import_plus_first_call_ns": 171216100,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 65109500,
+          "first_call_ns": 22282300,
+          "import_plus_first_call_ns": 87391800,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 15,
+      "order": [
+        "previous",
+        "reference",
+        "candidate"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 76593200,
+          "first_call_ns": 21731000,
+          "import_plus_first_call_ns": 98324200,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 66506200,
+          "first_call_ns": 35857400,
+          "import_plus_first_call_ns": 102363600,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "candidate": {
+          "workflow_import_ns": 59886900,
+          "first_call_ns": 16120600,
+          "import_plus_first_call_ns": 76007500,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 16,
+      "order": [
+        "previous",
+        "candidate",
+        "reference"
+      ],
+      "samples": {
+        "previous": {
+          "workflow_import_ns": 79873900,
+          "first_call_ns": 20438900,
+          "import_plus_first_call_ns": 100312800,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "candidate": {
+          "workflow_import_ns": 143927500,
+          "first_call_ns": 37072100,
+          "import_plus_first_call_ns": 180999600,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 75713600,
+          "first_call_ns": 37000500,
+          "import_plus_first_call_ns": 112714100,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    },
+    {
+      "block": 17,
+      "order": [
+        "candidate",
+        "reference",
+        "previous"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 66099700,
+          "first_call_ns": 16184200,
+          "import_plus_first_call_ns": 82283900,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 71653400,
+          "first_call_ns": 32786800,
+          "import_plus_first_call_ns": 104440200,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        },
+        "previous": {
+          "workflow_import_ns": 123449500,
+          "first_call_ns": 33780800,
+          "import_plus_first_call_ns": 157230300,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        }
+      }
+    },
+    {
+      "block": 18,
+      "order": [
+        "candidate",
+        "previous",
+        "reference"
+      ],
+      "samples": {
+        "candidate": {
+          "workflow_import_ns": 70432900,
+          "first_call_ns": 16078300,
+          "import_plus_first_call_ns": 86511200,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "previous": {
+          "workflow_import_ns": 49554000,
+          "first_call_ns": 16843200,
+          "import_plus_first_call_ns": 66397200,
+          "list_devices": 2,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 36
+        },
+        "reference": {
+          "workflow_import_ns": 23563900,
+          "first_call_ns": 15908200,
+          "import_plus_first_call_ns": 39472100,
+          "list_devices": 8,
+          "list_teach_points": 1,
+          "arm_waypoints": 84,
+          "progress_messages": 0
+        }
+      }
+    }
+  ],
+  "verified_calls": 54,
+  "expected_calls": 54,
+  "changed_sources": [],
+  "status": "passed",
+  "summary": {
+    "reference": {
+      "workflow_import": {
+        "median_ms": 49.047799999999995,
+        "p95_ms": 85.3039
+      },
+      "first_call": {
+        "median_ms": 30.6298,
+        "p95_ms": 60.2157
+      },
+      "import_plus_first_call": {
+        "median_ms": 82.65395,
+        "p95_ms": 145.5196
+      }
+    },
+    "previous": {
+      "workflow_import": {
+        "median_ms": 70.85135,
+        "p95_ms": 175.2627
+      },
+      "first_call": {
+        "median_ms": 22.00665,
+        "p95_ms": 55.8316
+      },
+      "import_plus_first_call": {
+        "median_ms": 92.858,
+        "p95_ms": 231.0943
+      }
+    },
+    "candidate": {
+      "workflow_import": {
+        "median_ms": 80.24925,
+        "p95_ms": 158.7675
+      },
+      "first_call": {
+        "median_ms": 23.52235,
+        "p95_ms": 38.8993
+      },
+      "import_plus_first_call": {
+        "median_ms": 106.37225000000001,
+        "p95_ms": 197.6668
+      }
+    }
+  }
+}
