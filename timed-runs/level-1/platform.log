@@ -1,0 +1,31 @@
+11:20:57Z  Worker 'KubernetesWorker eb656200-2fbf-4995-a2f5-7b5e05b48b11' submitting flow run '546c5c71-7648-4feb-b4bd-9fbb54dd8e39'
+11:20:57Z  Creating Kubernetes job...
+11:20:57Z  Kubernetes job 'w02-photometry-12-20-52-nj58q' created in namespace 'e3f8769a-5fbc-4064-a262-cc61aa974a11'
+11:20:57Z  Flow run 'w02-photometry 12:20:52' submitted to infrastructure
+11:21:10Z  Downloading flow code from storage at 'flows/ceb14f8e-eb18-4dfe-945f-dfd146a6c3ee'
+11:21:11Z  Beginning flow run 'w02-photometry 12:20:52' for flow 'Workflow: Level 1'
+11:21:12Z  UniteLabs packages: {"unitelabs-sdk": "0.23.0"}
+11:21:12Z  Beginning subflow run 'acoustic-walrus' for flow 'Phase: 01: Mix'
+11:21:12Z  OPERATOR ACTION REQUIRED: Place the sample plate on the idle BioShake, seat it flat and withdraw your hands.
+11:21:12Z  Pausing flow, execution will continue when this flow run is resumed.
+11:22:22Z  Resuming flow run execution!
+11:22:22Z  Operator answered: Place the sample plate on the idle BioShake, seat it flat and withdraw your hand
+11:23:28Z  Finished in state Completed()
+11:23:28Z  Finished in state Completed()
+11:23:28Z  Beginning subflow run 'quixotic-vicugna' for flow 'Phase: 02: Read and return'
+11:23:28Z  Finished in state Completed()
+11:23:28Z  OPERATOR ACTION REQUIRED: Move the sample from the released shaker clamp to the extended reader, A1 back left. Enter its barcode and stand clear.
+11:23:28Z  Pausing flow, execution will continue when this flow run is resumed.
+11:23:58Z  Resuming flow run execution!
+11:23:58Z  Operator answered: Move the sample from the released shaker clamp to the extended reader, A1 back l
+11:23:59Z  Finished in state Completed()
+11:24:02Z  Finished in state Completed()
+11:24:02Z  Finished in state Completed()
+11:24:02Z  OPERATOR ACTION REQUIRED: Remove the sample from the extended reader carrier. Confirm the empty carrier is clear.
+11:24:02Z  Pausing flow, execution will continue when this flow run is resumed.
+11:24:22Z  Resuming flow run execution!
+11:24:22Z  Operator answered: Remove the sample from the extended reader carrier. Confirm the empty carrier is
+11:24:23Z  Finished in state Completed()
+11:24:23Z  RESULT {"protocol": "L1", "plate": "SIM7-169A88A7FB70", "wavelength_nm": 492, "readings": {"A1": 0.0, "A2": 0.0007367168550425374, "A3": 0.0014746855660056778, "A4": 0.002213910394529728, "A5": 0.0029543956240535405, "A6": 0.0036961455599637317, "A7": 0.004439164529744682, "A8": 0.005183456883130119, "A9": 0.0059290269922557095, "A10": 0.006675879251813448, "A11": 0.007424018079206888, "A12": 0.00817344791470801, "B1": 0.0, "B2": 0.0007367168550425374, "B3": 0.0014746855660056778, "B4": 0.002213910394529728, "B5": 0.0029543956240535405, "B6": 0.0036961455599637317, "B7": 0.004439164529744682, "B8": 0.005183456883130119, "B9": 0.0059290269922557095, "B10": 0.006675879251813448, "B11": 0.007424018079206888, "B12": 0.00817344791470801, "C1": 0.0, "C2": 0.0007367168550425374, "C3": 0.0014746855660056778, "C4": 0.002213910394529728, "C5": 0.0029543956240535405, "C6": 0.0036961455599637317, "C7": 0.004439164529744682, "C8": 0.005183456883130119, "C9": 0.0059290269922557095, "C10": 0.006675879251813448, "C11": 0.007424018079206888, "C12": 0.00817344791470801, "D1": 0.0, "D2": 0.0007367168550425374, "D3": 0.0014746855660056778, "D4": 0.002213910394529728, "D5": 0.0029543956240535405, "D6": 0.0036961455599637317, "D7": 0.004439164529744682, "D8": 0.005183456883130119, "D9": 0.0059290269922557095, "D10": 0.006675879251813448, "D11": 0.007424018079206888, "D12": 0.00817344791470801, "E1": 0.0, "E2": 0.0007367168550425374, "E3": 0.0014746855660056778, "E4": 0.002213910394529728, "E5": 0.0029543956240535405, "E6": 0.0036961455599637317, "E7": 0.004439164529744682, "E8": 0.005183456883130119, "E9": 0.0059290269922557095, "E10": 0.006675879251813448, "E11": 0.007424018079206888, "E12": 0.00817344791470801, "F1": 0.0, "F2": 0.0007367168550425374, "F3": 0.0014746855660056778, "F4": 0.002213910394529728, "F5": 0.0029543956240535405, "F6": 0.0036961455599637317, "F7": 0.004439164529744682, "F8": 0.005183456883130119, "F9": 0.0059290269922557095, "F10": 0.006675879251813448, "F11": 0.007424018079206888, "F12": 0.00817344791470801, "G1": 0.0, "G2": 0.0007367168550425374, "G3": 0.0014746855660056778, "G4": 0.002213910394529728, "G5": 0.0029543956240535405, "G6": 0.0036961455599637317, "G7": 0.004439164529744682, "G8": 0.005183456883130119, "G9": 0.0059290269922557095, "G10": 0.006675879251813448, "G11": 0.007424018079206888, "G12": 0.00817344791470801, "H1": 0.0, "H2": 0.0007367168550425374, "H3": 0.0014746855660056778, "H4": 0.002213910394529728, "H5": 0.0029543956240535405, "H6": 0.0036961455599637317, "H7": 0.004439164529744682, "H8": 0.005183456883130119, "H9": 0.0059290269922557095, "H10": 0.006675879251813448, "H11": 0.007424018079206888, "H12": 0.00817344791470801}, "mean": 0.0040750706375378394, "above_threshold": ["A8", "A9", "A10", "A11", "A12", "B8", "B9", "B10", "B11", "B12", "C8", "C9", "C10", "C11", "C12", "D8", "D9", "D10", "D11", "D12", "E8", "E9", "E10", "E11", "E12", "F8", "F9", "F10", "F11", "F12", "G8", "G9", "G10", "G11", "G12", "H8", "H9", "H10", "H11", "H12"], "passed": false}
+11:24:23Z  Finished in state Completed()
+11:24:23Z  Finished in state Completed()
