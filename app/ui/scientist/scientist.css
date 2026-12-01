@@ -181,3 +181,16 @@
   .sci-intake { grid-template-columns: minmax(0, 1fr) minmax(285px, 31%); }
   .sci-protocol textarea { min-height: 315px; }
 }
+
+.experiment-grid { display: grid; grid-template-columns: minmax(230px, 0.88fr) minmax(0, 2.2fr); align-items: start; gap: 16px; }
+.experiment-thread > p { margin-top: 6px; }
+.experiment-thread h3 { margin: 20px 0 7px; font-size: 15px; }
+.experiment-thread details { padding: 2px 0; overflow-wrap: anywhere; }
+.experiment-facts { margin: 14px 0; display: flex; flex-wrap: wrap; gap: 10px 24px; }
+.experiment-facts dt { font-weight: 650; }
+.experiment-facts dd { margin: 3px 0 0; }
+.experiment-run { padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.experiment-run time, .experiment-forms p { color: var(--muted); font-size: 13px; }
+.experiment-forms { padding-left: 22px; }
+.experiment-forms li + li { margin-top: 12px; }
+@media (max-width: 720px) { .experiment-grid { grid-template-columns: minmax(0, 1fr); } }

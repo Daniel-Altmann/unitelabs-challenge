@@ -19,7 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from app.timeline.compiler import predicted
 
-from . import demo
+from . import demo, experiment_history
 from .common import AUDIT, ESCALATION, LIMITS, ROOT, read_json, redact, reject_secrets, trust, version
 
 PLATFORM = os.getenv("UX_PLATFORM") == "1"
@@ -29,6 +29,7 @@ if PLATFORM:
     load_dotenv(ROOT / ".env", override=False)
 
 app = FastAPI(title="UniteLabs Workcell", docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(experiment_history.router)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost", "[::1]", "testserver"])
 review_lock = threading.Lock()
 run_lock = threading.Lock()

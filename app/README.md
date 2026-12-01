@@ -25,3 +25,7 @@ The app surfaces the capability of the existing planner and compiler. Offline pl
 ## Checks
 
 `npm --prefix app test` checks deterministic scrubbing, five-plate custody, exclusivity conflicts, operator waits, and the live cursor. The browser build checks with `npm --prefix app run build`.
+
+## Experiment threads
+
+The **Experiments** view reads the same SQLite ledger as the experiment harness in weekend/. It refreshes thread status, approved proposals, results, and operator requests as the runner records them. Set **UX_EXPERIMENT_DB** to an absolute database path when the harness uses a custom database. The default matches Daniel’s experiment API at .weekend-runs/experiments.sqlite3 in the same checkout.

@@ -3,6 +3,7 @@ import { useId, useRef } from 'react';
 const PATHS = {
   workcell: <><path d="M3 19.5h18M5 19.5v-2m14 2v-2M7 16h10M9 16v-4l4-3 3 2.5"/><circle cx="13" cy="8" r="2"/><path d="M16 11.5v3m-2.5 0h5"/></>,
   scientist: <><path d="M9 3h6m-5 0v7l-4.1 6.8A2 2 0 0 0 7.6 20h8.8a2 2 0 0 0 1.7-3.2L14 10V3M8 15h8"/><path d="M11 17h.01m3 1h.01"/></>,
+  experiments: <><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6M9 12h6m-6 4h3"/></>,
   operator: <><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 8h6m-6 4h6m-6 4h3"/></>,
   shield: <><path d="M12 3 5 6v5c0 4.5 3 7 7 10 4-3 7-5.5 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></>,
   simulated: <><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></>,
@@ -128,7 +129,7 @@ function TrustPanel({ trust, bootstrap }) {
 
 export default function Shell({ surface, onNavigate, bootstrap, trust, status, busy, error, onDismissError, children }) {
   const step = RUN_STATUS[status];
-  const options = [['scientist', 'Scientist console'], ['operator', 'Operator app']];
+  const options = [['scientist', 'Scientist console'], ['operator', 'Operator app'], ['experiments', 'Experiments']];
   const mainContent = useRef(null);
 
   function jumpToContent(event) {

@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { api } from './api.js';
 import Shell from './shared/Shell.jsx';
 import Scientist from './scientist/Scientist.jsx';
+import Experiments from './scientist/Experiments.jsx';
 import Operator from './operator/Operator.jsx';
 import './shared/styles.css';
 
 const TERMINAL = new Set(['completed', 'stopped']);
-const currentSurface = () => window.location.hash === '#operator' ? 'operator' : 'scientist';
+const currentSurface = () => {
+  const view = window.location.hash.slice(1);
+  return ['operator', 'experiments'].includes(view) ? view : 'scientist';
+};
 const runPath = (id) => `/runs/${encodeURIComponent(id)}`;
 
 function App() {
@@ -161,6 +165,8 @@ function App() {
           <h1>{error ? 'Workcell service is unavailable' : 'Connecting to the workcell'}</h1>
           {error && <button className="button" onClick={() => { setError(''); setRefresh(refresh + 1); }}>Try again</button>}
         </section>
+      ) : surface === 'experiments' ? (
+        <Experiments />
       ) : surface === 'operator' ? (
         <Operator run={run} bootstrap={bootstrap} busy={busy} onSubmit={submitForm}
           onRecover={recover} onBack={() => navigate('scientist')} />
