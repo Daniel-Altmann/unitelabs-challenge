@@ -80,6 +80,67 @@ inside "Event Rules": the judges compare that section up to this heading.
 
 ---
 
+## Getting Started
+
+### Read first
+
+1. [README.md](README.md): the setup, and the event page with the client secret.
+2. [CHALLENGE.md](CHALLENGE.md): the story, the 8 levels, and what every level needs (devices, operator steps,
+   the `RESULT` line).
+3. The protocol of your level in [challenges/](challenges/).
+4. [DEVICES.md](DEVICES.md): the commands, rules, and simulation behaviour of each device, and the teach points.
+5. [JUDGING.md](JUDGING.md): who decides, the optional benchmark, the timed run, and the handover.
+
+This file tells you how to write the code.
+
+### Set up once
+
+- `.env` from `.env.example`. Add `CLIENT_SECRET` from the event page, `TEAM_NAME` and `DEVICE_SET` from your
+  team's row in the team sign-up sheet (link on the event page), and `OPENAI_API_KEY`.
+- `uv sync --directory w01-hello-world`, then `uv run --directory w01-hello-world workflow`.
+- `uv run scripts/deploy.py w01-hello-world`, then `uv run scripts/run.py start w01-hello-world --follow`. The
+  run waits 1 to 2 minutes for a worker, then completes.
+
+### One level, step by step
+
+1. Make a workflow `wNN-<name>/` (see "Adding a New Workflow"). Set `display_name = "Level N"` in
+   `[tool.unitelabs.workflow]`: the scored run finds the workflow by this name.
+2. Write phases, steps, and helpers by the rules below. Build device names from `DEVICE_SET`
+   (`shared.devices`), and call `check_device()` before each connection.
+3. Log the result as one line: `RESULT ` and the JSON of the protocol's "Result" section.
+4. Run it locally on your devices: `uv run --env-file "$PWD/.env" --directory wNN-<name> workflow`.
+5. `uv run scripts/check.py`.
+6. Deploy: `uv run scripts/deploy.py wNN-<name>`. Do not add `--channel`.
+7. Run it on the platform: `uv run scripts/run.py start wNN-<name> --follow`. When the run waits for an operator,
+   the script prints the instruction and the form and exits with code 3. That is normal. Answer with
+   `uv run scripts/run.py resume <run-id> --data '{"field": value}' --follow`. A plain confirmation needs no
+   `--data`.
+
+In a timed run, every platform run counts. Find mistakes locally first.
+
+### Device rules that cost runs
+
+These rules are in [DEVICES.md](DEVICES.md). The simulated devices enforce them.
+
+- **BioShake:** secure the clamp before every shake, and release it after.
+- **Reader:** extend the carrier to load or unload a plate, and retract it before the read. Read at 492 nm.
+- **Liconic STX110:** the simulation does not sense the arm. Call `sync_for()` from `shared/utils/stx_sim.py`
+  right before each `unload` and `load`.
+- **Centrifuges:** a counterweight in the opposite position. On the Hettich, `move_to` the position before you
+  open the door. On the VSpin, use the Access2 loader.
+- **Robot arm:** use the teach points of your set (`SAFE → TRANSITION → APPROACH → NEST`). Do not change or
+  delete them. Add your own as `<TEAM_NAME>/<name>`.
+- **Start state:** the scored run starts from the state in JUDGING.md, "The scored run".
+
+### Level 8 and timed runs
+
+- Level 8 has no protocol in advance. At 15:15 the event page shows a plain-text request. Your system turns it
+  into the workflow `Level 8` (see [challenges/level-8-unseen.md](challenges/level-8-unseen.md)).
+- A timed run is a new agent conversation in a fresh clone with your system, without your level workflows
+  (JUDGING.md, "The timed run"). With the Codex CLI, `scripts/codex_usage.py` writes its `usage.json`.
+
+---
+
 ## The Three-Layer Taxonomy
 
 Every piece of workflow code belongs to exactly one layer:
