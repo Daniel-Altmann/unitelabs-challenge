@@ -1,17 +1,18 @@
 # Lab 4 delivery order
 
-| Priority | Owner and files | Evidence to collect |
+| Priority | Owner and files | Current evidence and next acceptance check |
 |---|---|---|
-| 1 | Integration owner · weekend/agent.py, compiler.py, fresh.py, scripts supplied by event | First real model response, reviewed plan, completed team run ID, token log. Escalate upstream scoring-tag mismatch. |
-| 2 | Device owner · shared/src/shared/steps/ and weekend/verify.py | Confirm observed command order and stop behavior. Add balance form, three-attempt stop and centrifuge maintenance branch before Level 2. |
-| 3 | Scientist UX owner · weekend/ui/ | Protocol entry, review, operator handback, result and replay from a completed platform run. |
-| 4 | Analysis owner · shared/src/shared/library/ | Two-read agreement, blank subtraction and duplicate calibration. Then Level 5 forms. |
-| 5 | Workcell owner · shared/src/shared/steps/arm and weekend/scheduler/ | Validate arm transfer and recovery on assigned set before timed or concurrent movements. |
- 
-Cut Level 7 optimization first if a robot transfer or first scored run is still unverified at 14:00 CET. Keep the 15:15 unseen request and 16:00 code freeze clear.
+| 1 | Integration · weekend/run.py, preflight.py and inventory.py | Resolve sim-7 provisioning and upstream scoring tag. Prove one real run, then record its ID and RESULT before optimizing throughput. |
+| 2 | Operator & devices · shared/src/shared/steps | Levels 1–5 passed generated-workflow rehearsals. Validate commands on the assigned connectors, especially Hettich radius and maintenance response, arm teach points and physical custody. |
+| 3 | Scientist UX · weekend/ui.py, weekend/ui | Browser rehearsal of an unseen protocol passed. Capture the equivalent platform run and record a two-minute demo. |
+| 4 | Analytics · shared/src/shared/library | Cross-check calibration and disagreement decisions on actual reader output. |
+| 5 | Scheduling · weekend/scheduler and kinetic workflow packages | Measure real command durations before committing to the five-minute windows. Verify Level 6 first. Cut Level 7 optimization if the first scored run is still blocked at 14:00 CET. |
 
-## Pitch decisions
+At 15:15 use a fresh clone and original unseen text. Level 8 stops at 16:00. Freeze deployment and upload by 16:15 CET.
 
-- The model proposes a typed plan. Only supported actions compile. Show the protocol beside the generated steps and the operator's actual barcode beside the 96-well result.
-- Treat uncertain hardware state as an operator checkpoint. Avoid replaying an action with an unknown outcome.
-- The repo documents overlapping independent SDK phases with asyncio.gather. Resolve arm, carrier and rotor occupancy in team code before introducing concurrency.
+## Decision log for the pitch
+
+- Use the event API with a schema-constrained plan and the supplied UsageLog. Run-time operator answers come from the forms. An initial model response asked for a barcode at design time. A file-based instruction fixed that on the fresh-clone rehearsal.
+- Compare generated bundle code against the reviewed plan, then execute its steps against device doubles. The official checker alone cannot detect an omitted clamp, occupied loader or invalid plate custody.
+- Unknown arm pose or grip stops motion and identifies the failing station. The safe supervised retreat depends on the observed pose.
+- The repo documents overlapping independent SDK phases with asyncio.gather. Team code must account for exclusive devices and shared transfer points.

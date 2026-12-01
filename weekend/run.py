@@ -48,6 +48,7 @@ def run(level, action, data):
             raise SystemExit("Event deployment window closed")
         command("--project", "w01-hello-world", "python", "weekend/verify.py", slug)
         command("scripts/check.py")
+        command("--env-file", ".env", "--project", "w01-hello-world", "python", "weekend/inventory.py", slug)
         # Exclusive reservation survives a lost HTTP response or crashed client.
         with meta.open("x") as out:
             json.dump({"workflow": slug, "digest": digest(workflow), "started": time.time(), "attempts": 1}, out)
