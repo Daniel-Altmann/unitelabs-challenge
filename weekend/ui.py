@@ -63,7 +63,7 @@ class Handler(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--level", required=True, type=int, choices=range(1, 9))
-    parser.add_argument("--owner", required=True)
+    parser.add_argument("--owner", default=json.loads((ROOT / "weekend/event.json").read_text())["openai_key_owner"])
     parser.add_argument("--model", required=True)
     parser.add_argument("--port", type=int, default=8791)
     args = parser.parse_args()

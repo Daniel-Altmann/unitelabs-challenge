@@ -45,7 +45,7 @@ if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("protocol", type=Path)
     cli.add_argument("--level", required=True, type=int, choices=range(1, 9))
-    cli.add_argument("--owner", required=True)
+    cli.add_argument("--owner", default=json.loads((ROOT / "weekend/event.json").read_text())["openai_key_owner"])
     cli.add_argument("--model", required=True)
     args = cli.parse_args()
     audit = ROOT / f".weekend-runs/level-{args.level}"
