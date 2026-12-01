@@ -52,7 +52,7 @@ function restoredDraft(){
 let draft=restoredDraft()||defaultDraft(), snapshot=null, config={}, configLoaded=false;
 let selected=0, stepIndex=0, follow=true, busy=false, loadingSaved=false, pollHandle=null, pollEpoch=0;
 let message="", messageType="", lastSignature="", fingerprint=localRead("fingerprint")||"";
-let rowVariants={}, uncertain=false, watchHandle=null, fit=window.innerWidth>=850;
+let rowVariants={}, uncertain=false, watchHandle=null, fit=false;
 const modeName = mode => mode==="sim-7"?"Workcell sim-7":"Lokale Simulation";
 const persistDraft = () => localWrite("draft",JSON.stringify(draft));
 const isLocked = () => (uncertain||["running","attention"].includes(snapshot?.state));
@@ -90,15 +90,31 @@ function syncControls(){
   $("editor-fields").disabled=busy||locked||loadingSaved;
   $("prepare").disabled=!configLoaded||busy||locked||loadingSaved||prepared||!targetOk;
   $("start").disabled=!prepared||busy||uncertain||!targetOk||loadingSaved;
-  $("start").querySelector("span").textContent=snapshot?.mode==="sim-7"&&prepared?"Auf sim-7 starten":"Serie starten";
-  $("prepare").textContent=busy?"Bitte warten …":snapshot?.state==="completed"||snapshot?.state==="failed"?"Neue Serie vorbereiten":"Vorbereiten";
+  $("start").querySelector("span").textContent=(snapshot?.mode||draft.mode)==="sim-7"?"Auf sim-7 starten":"Simulation starten";
+  $("prepare").textContent=busy?"Bitte warten …":snapshot?.state==="completed"||snapshot?.state==="failed"?"Neue Serie vorbereiten":"Serie vorbereiten";
   $("add").disabled=draft.iterations.length>=24;
   const isLive=draft.mode==="sim-7", mode=$("header-mode");
-  mode.textContent=modeName(draft.mode);mode.classList.toggle("connected",isLive&&config.sim7_available===true);
-  $("series-summary").textContent=draft.iterations.length+" "+(draft.iterations.length===1?"Iteration":"Iterationen")+" · "+modeName(draft.mode);
-  $("draft-state").textContent=locked?"Für diesen Lauf festgelegt":dirty?"Änderungen ausstehend":prepared?"Vorbereiteter Stand":"";
+  mode.textContent=isLive?"Ziel · sim-7":"Lokaler Simulator";
+  $("series-summary").textContent="Ein Protokoll für "+draft.iterations.length+" "+(draft.iterations.length===1?"Iteration.":"Iterationen.");
+  $("draft-state").textContent=locked?"Für diesen Lauf festgelegt":dirty?"Änderungen ausstehend":prepared?"Vorbereitet":"Entwurf";
+  $("variant-count").textContent=draft.iterations.length;
+  $("view-mode").textContent=modeName(snapshot?.mode||draft.mode);
+  $("execution-hint").textContent=executionHint(prepared,dirty);
   document.querySelectorAll("[data-mode]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.mode===draft.mode)));
-  $("mode-detail").textContent=isLive?(config.sim7_detail||"Verbindung zum Studio wird geprüft."):"Die Vorschau führt die Gerätefolge für P1 und das Gegengewicht CW lokal aus.";
+  $("mode-detail").textContent=isLive?(config.sim7_detail||"Die lokale Konfiguration wird gelesen."):"Führt die Arbeitsschritte im digitalen Modell aus.";
+}
+function executionHint(prepared,dirty){
+  if(uncertain)return "Startstatus offen. Der Laufstatus wird erneut abgefragt.";
+  if(dirty)return "Der Ablauf zeigt die zuletzt vorbereitete Serie. Änderungen bitte erneut vorbereiten.";
+  if(!snapshot)return "Bereite die Arbeitsanweisung vor, um die Varianten zu simulieren.";
+  const live=snapshot.mode==="sim-7";
+  if(prepared)return live?"Der Start gibt die Serie für sim-7 frei. Jede Iteration benötigt eine Beladungsbestätigung.":"Die vorbereiteten Varianten laufen nacheinander im Simulator.";
+  if(snapshot.state==="running"&&live&&snapshot.iterations.some(row=>row.needs_loading))return "Die Workcell wartet auf die Bestätigung der Beladung.";
+  if(snapshot.state==="running"||snapshot.state==="completed"){
+    const finished=snapshot.iterations.filter(row=>row.state==="completed").length;
+    return finished+" von "+snapshot.iterations.length+" Iterationen "+(live?"auf sim-7 abgeschlossen.":"lokal simuliert.");
+  }
+  return snapshot.state==="attention"?"Laufstatus im Ereignisprotokoll prüfen.":"Details zum Lauf stehen im Ereignisprotokoll.";
 }
 function onEdit(){
   persistDraft();syncControls();
@@ -247,6 +263,12 @@ function renderView(){
   const stat=snapshot?.state||(rows.length?"example":"draft"),badge=$("series-state");
   badge.textContent=stateNames[stat]||stat;badge.dataset.state=stat;
   const row=rows[selected];
+  const preview=$("iteration-3d");
+  preview.hidden=!snapshot||!row?.steps?.length;
+  if(!preview.hidden){
+    preview.href="/#"+new URLSearchParams({series:snapshot.id,iteration:String(selected)});
+    preview.setAttribute("aria-label","Iteration "+(selected+1)+" in 3D ansehen, neuer Tab");
+  }else preview.removeAttribute("href");
   const alert=$("iteration-alert");alert.replaceChildren();alert.hidden=true;alert.dataset.state=(row?.error||snapshot?.error)?"failed":row?.state||"";
   const messages=[];
   if(snapshot?.error)messages.push(snapshot.error);
@@ -344,7 +366,7 @@ function poll(delay=700){
 }
 async function action(kind){
   if(busy||loadingSaved)return;
-  if(kind==="prepare"&&!$("protocol-form").reportValidity())return;
+  if(kind==="prepare"&&($("prepare").disabled||!$("protocol-form").reportValidity()))return;
   if(kind==="start"&&$("start").disabled)return;
   if(kind==="reconcile"&&(!snapshot||snapshot.state!=="attention"))return;
   busy=true;syncControls();showNotice();clearTimeout(pollHandle);pollEpoch++;
@@ -355,6 +377,10 @@ async function action(kind){
     }
     if(kind==="start")follow=true;
     applySnapshot(doc);
+    if(kind==="prepare"){
+      $("timeline-title").focus({preventScroll:true});
+      $("ablauf").scrollIntoView({block:"start"});
+    }
   }catch(error){
     let text=error.message;
     if(kind!=="prepare"&&snapshot){
@@ -364,8 +390,11 @@ async function action(kind){
     showNotice(text,"action");
   }finally{busy=false;renderView();poll();}
 }
-$("prepare").onclick=()=>action("prepare");$("start").onclick=()=>action("start");
-$("protocol-form").onsubmit=e=>{e.preventDefault();};
+$("start").onclick=()=>action("start");
+$("protocol-form").onsubmit=e=>{e.preventDefault();action("prepare");};
+$("protocol-form").addEventListener("invalid",e=>{
+  if($("variant-disclosure").contains(e.target))$("variant-disclosure").open=true;
+},true);
 $("source").oninput=e=>{draft.source=e.target.value;onEdit();};
 $("add").onclick=()=>{
   if(draft.iterations.length>=24)return;

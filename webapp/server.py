@@ -126,7 +126,13 @@ def request_windows_browser(url):
             executable = Path(base) / relative_path
             if executable.is_file():
                 try:
-                    subprocess.Popen([str(executable), window_flag, url])
+                    args = [str(executable), window_flag]
+                    local_data = os.environ.get("LOCALAPPDATA")
+                    if local_data and window_flag == "--new-window":
+                        # A silent handoff to an existing browser profile can lose the URL.
+                        profile = Path(local_data) / "WorkcellStudio" / "PreviewBrowser" / executable.stem
+                        args.extend(["--no-first-run", f"--user-data-dir={profile}"])
+                    subprocess.Popen([*args, url])
                     return True
                 except OSError:
                     continue

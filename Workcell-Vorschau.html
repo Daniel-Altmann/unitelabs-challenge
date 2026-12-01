@@ -539,6 +539,8 @@ initGraphics();
 let frames=[],pos=0,phase=1,playing=false,planId="",barcode="",version=0,selected=4;
 let reviewCount=0, startBlocked="", pendingStart=false, activeRun="", lastStarted="", lastError="";
 const offline=document.getElementById("offline-plan");
+const fragment=new URLSearchParams(location.hash.slice(1));
+const seriesPreview=!offline&&fragment.has("series");
 let yaw=-.32,pitch=.56,zoom=1,raf=0,lastTime=0,motion=null,motionKey="",armAnchor=stations[4].anchor;
 const bubble=document.createElement("span");bubble.className="model-label";bubble.setAttribute("aria-hidden","true");canvas.after(bubble);
 function camera(){
@@ -663,7 +665,8 @@ function updateStart(){
   const submitted=Boolean(planId&&lastStarted===planId);
   $("liveStart").disabled=Boolean(offline||!planId||!complete||startBlocked||activeRun||pendingStart||submitted);
   let reason="Bereite den Plan vor und prüfe den Ablauf in der Simulation.";
-  if(offline)reason="Für die Ausführung auf sim-7 die lokale Server-App öffnen.";
+  if(seriesPreview)reason="Diese Iteration kannst du in der Versuchsreihe starten.";
+  else if(offline)reason="Für die Ausführung auf sim-7 die lokale Server-App öffnen.";
   else if(pendingStart)reason="Startauftrag wird übergeben …";
   else if(lastError)reason=lastError;
   else if(activeRun)reason="Für sim-7 liegt ein Lauf vor. Der Laufstatus zeigt den nächsten Bedienerschritt.";
@@ -746,8 +749,44 @@ function displayPlan(parameters){
   $("emptyPlan").hidden=true;
 }
 
+function showPreview(steps,parameters,sample){
+  if(!Array.isArray(steps)||!steps.length)throw Error("Der Plan enthält keine Simulationsschritte.");
+  frames=steps;
+  barcode=sample;
+  $("scrub").max=frames.length;
+  $("play").disabled=$("scrub").disabled=false;
+  const transfers=frames.filter(frame=>frame.kind==="move").length;
+  $("feedback").textContent=frames.length+" Schritte vorbereitet · "+transfers+" Plattenübergaben";
+  displayPlan(parameters);
+  describe();
+}
+
+async function loadSeriesPreview(){
+  const id=fragment.get("series"), index=fragment.get("iteration");
+  $("source").readOnly=$("barcode").readOnly=true;
+  $("source").value=$("barcode").value="";
+  $("prepare").hidden=true;
+  $("mode").textContent="Serienvorschau";
+  $("feedback").textContent="Iteration wird geladen …";
+  try{
+    if(!/^[a-f0-9]{32}$/.test(id)||!/^(0|[1-9]\d?)$/.test(index))
+      throw Error("Der Link zur Iteration ist ungültig.");
+    const response=await fetch("/api/series/"+id);
+    if(!response.ok)throw Error(response.status===404?"Versuchsreihe nicht gefunden.":"Versuchsreihe konnte nicht geladen werden.");
+    const doc=await response.json();
+    const row=doc.id===id&&Array.isArray(doc.iterations)&&doc.iterations[Number(index)];
+    if(!row||!row.source||!row.barcode||!row.parameters)throw Error("Iteration nicht gefunden.");
+    $("source").value=row.source;
+    $("barcode").value=row.barcode;
+    $("mode").textContent="Serienvorschau · "+row.label;
+    showPreview(row.steps,row.parameters,row.barcode);
+  }catch(error){
+    $("feedback").textContent=error instanceof TypeError?"Lokaler Server nicht erreichbar.":error.message;
+  }
+}
+
 async function preparePlan(){
-  if(pendingStart)return;
+  if(pendingStart||seriesPreview)return;
   resetPlan();
   const token=version,sample=$("barcode").value.trim();
   if(!sample){$("feedback").textContent="Bitte einen Probenbarcode eingeben.";$("barcode").focus();return;}
@@ -765,14 +804,8 @@ async function preparePlan(){
       p=await reply.json();if(!reply.ok)throw Error(p.error||"Plan konnte nicht vorbereitet werden.");
     }
     if(token!==version)return;
-    if(!Array.isArray(p.frames)||!p.frames.length)throw Error("Der Plan enthält keine Simulationsschritte.");
-    frames=p.frames;barcode=sample;planId=p.id||"";startBlocked=p.block||"";
-    $("scrub").max=frames.length;
-    $("play").disabled=$("scrub").disabled=false;
-    const transfers=frames.filter(frame=>frame.kind==="move").length;
-    $("feedback").textContent=frames.length+" Schritte vorbereitet · "+transfers+" Plattenübergaben";
-    displayPlan(p.parameters);
-    describe();
+    planId=p.id||"";startBlocked=p.block||"";
+    showPreview(p.frames,p.parameters,sample);
   }catch(error){
     if(token===version)$("feedback").textContent=error instanceof TypeError?"Lokaler Server nicht erreichbar. Workcell Studio neu starten.":error.message;
   }finally{
@@ -845,7 +878,7 @@ function movingRail(f,t,lastMove){
   if(t<.4)return stationRail(f.source);
   return mix(stationRail(f.source),stationRail(f.target),smooth(clamp((t-.4)/.33,0,1)));
 }
-$("syncLayout").hidden=Boolean(offline);
+$("syncLayout").hidden=Boolean(offline||seriesPreview);
 $("syncLayout").onclick=async()=>{
   $("syncLayout").disabled=true;
   try{
@@ -877,6 +910,7 @@ if(offline){
 }
 resetPlan();choose(4);
 if(offline)preparePlan();
+else if(seriesPreview)loadSeriesPreview();
 else window.addEventListener("pageshow",restoreRun);
 
 </script>

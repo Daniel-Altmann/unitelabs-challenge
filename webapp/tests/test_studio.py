@@ -79,6 +79,13 @@ class StudioWindowTests(unittest.TestCase):
         self.assertTrue(open_studio_window(self.url))
         launch.assert_called_once_with([str(edge), "--new-window", self.url])
 
+        with patch.dict("os.environ", {"LOCALAPPDATA": folder}):
+            launch.reset_mock()
+            self.assertTrue(open_studio_window(self.url))
+            profile = Path(folder) / "WorkcellStudio" / "PreviewBrowser" / "msedge"
+            launch.assert_called_once_with([str(edge), "--new-window", "--no-first-run",
+                                            f"--user-data-dir={profile}", self.url])
+
         launch.side_effect = OSError("launch failed")
         with redirect_stdout(io.StringIO()) as notice:
             self.assertFalse(open_studio_window(self.url))

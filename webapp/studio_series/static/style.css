@@ -1210,3 +1210,50 @@ main {
   .topbar-inner { flex-wrap:wrap; padding-block:8px 0; gap:0 12px; }
   .topbar nav { display:flex; order:3; width:100%; gap:16px; overflow:auto; white-space:nowrap; }
 }
+
+.editor-grid {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(210px,1fr);
+  gap:24px;
+}
+.editor .card-head,.timeline-card .card-head { padding-bottom:16px; }
+.editor-target { border-left:1px solid var(--faint); padding-left:24px; }
+.editor .field-help,.editor .mode-detail { margin:5px 0 0; color:var(--muted); font-size:13px; }
+.editor .mode-detail { max-width:32ch; margin-top:9px; }
+.editor textarea { display:block; line-height:1.55; }
+.variant-disclosure { margin-top:16px; border-block:1px solid var(--faint); }
+.variant-disclosure>summary { cursor:pointer; padding:11px 0; font-size:14px; font-weight:550; }
+.variant-count { font-size:12px; margin-left:6px; background:#eef1f5; color:#4c5869; padding:2px 7px; border-radius:12px; }
+.variant-disclosure[open] { padding-bottom:10px; }
+.variant-disclosure .iteration-heading { margin-top:0; }
+.prepare-actions { display:flex; justify-content:flex-end; padding-top:14px; }
+.timeline-card,.journal { margin-top:18px; }
+.journal { max-width:none; }
+.run-state,.preview-link,.view-tools,.execution-bar { display:flex; align-items:center; gap:10px; }
+.run-state { font-size:13px; color:var(--muted); }
+.view-tools { padding:0 24px 12px; justify-content:space-between; flex-wrap:wrap; }
+.view-tools .plan-note { padding:0; }
+.preview-link { color:var(--blue); font-size:14px; font-weight:600; padding-block:3px; white-space:nowrap; }
+.preview-link svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+.execution-bar { border-top:1px solid var(--faint); justify-content:space-between; padding:14px 24px; }
+#execution-hint { color:var(--muted); font-size:14px; }
+.timeline-card .iteration-toolbar { flex-wrap:wrap; }
+.timeline-card .step-name { font-size:13px; }
+.timeline-card .fits .step-name { font-size:11px; }
+.topbar nav { min-width:0; }
+@media(max-width:700px) {
+  .editor-grid { grid-template-columns:minmax(0,1fr); gap:15px; }
+  .editor-target { border:0; padding:0; }
+  .editor .mode-detail { max-width:none; }
+}
+@media(max-width:600px) {
+  .editor form { padding-inline:15px; }
+  .editor .prepare-actions .button { width:100%; }
+  .run-state { align-items:flex-end; flex-direction:column; gap:3px; font-size:12px; }
+  .view-tools,.execution-bar { padding-inline:15px; }
+  .execution-bar { align-items:stretch; flex-direction:column; }
+  .timeline-card .step-name { font-size:12px; }
+  .iteration-list { min-width:0; max-width:100%; }
+  .iter-btn { max-width:100%; white-space:normal; overflow-wrap:anywhere; }
+  .track-scroll { scrollbar-width:auto; }
+}
