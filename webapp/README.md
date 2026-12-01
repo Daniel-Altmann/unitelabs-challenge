@@ -4,6 +4,29 @@ Entpacke das Projekt und öffne **Workcell-Studio.cmd** für die vollständige W
 
 **Workcell-Vorschau.html** öffnet den automatischen 3D-Plattenlauf als einzelne Datei, auch ohne Python, Zugangsdaten oder Netzwerk. Du kannst deutsche und englische Arbeitsanweisungen im unterstützten Ablauf ändern und erneut simulieren. Der Wash Check und die Anbindung an die Event-Plattform stehen in der Serverversion zur Verfügung.
 
+## Versuchsreihen
+
+Der Starter öffnet **Experimentserie** unter `/series/`. Für die lokale Vorschau genügen Python und das entpackte Projekt. Beim Aktualisieren eines eingerichteten Studios kann das Paket in denselben Projektordner entpackt werden. Die lokale `.env` gehört zur Installation. Vor dem Versionswechsel das alte Serverfenster schließen, sobald kein Lauf mehr aktiv ist.
+
+1. Beschreibe den Level-4-Ablauf oder verwende die Vorlage. Lege für jede Iteration Name und Plattenbarcode fest. Eine abweichende Mischzeit oder eine eigene Arbeitsanweisung gilt jeweils nur für diese Iteration. Eine eingetragene Mischzeit hat Vorrang vor der Zeit im Text.
+2. **Vorbereiten** prüft jede Variante mit demselben Zwei-Platten-Modell wie der Workcell-Workflow. Klicke in der Swimlane auf einen Schritt, um Gerät, Übergabe und Parameter zu sehen. **Serie starten** spielt im lokalen Simulator jede Variante bis zum Endzustand durch. Die Vorschau beschleunigt die Gerätezeiten und erzeugt keine Messwerte.
+3. Wähle **Workcell sim-7** für den Event-Simulator und prüfe die vorbereiteten Varianten. Vor jeder Übergabe Eingänge und Ausgänge gemäß Anzeige vorbereiten und den Barcode bestätigen. Unter **Lauf im Studio öffnen** erscheinen die vom Plattformlauf angeforderten Bedienereingaben. In der Swimlane steht der zuletzt von der Workcell gemeldete Schritt. Im Laufmonitor erscheinen die Messwerte, sobald die Plattform sie bereitstellt.
+4. Eine unklare Übertragung hält die Serie an. **Laufstatus erneut prüfen** fragt denselben Plan ab. Der nächste Auftrag beginnt erst nach bestätigtem Abschluss und erneuter Beladung. Beim Wiederöffnen liest das Studio den gespeicherten Zustand.
+
+## Benchmarks und Geräteprüfung
+
+Öffne in der Experimentserie **Benchmarks**. Der lokale Test führt zwölf Paare in wechselnder Reihenfolge aus. Die Referenz mischt 60 Sekunden, die Vergleichsvariante 90 Sekunden. Beide sehen 60 Sekunden Zentrifugieren vor. Ein Durchlauf besteht aus 18 Aktionen und zehn Übergaben. Die gemessene Zeit umfasst die Arbeit der lokalen Seriensteuerung und SQLite. Gerätezeiten, Bedienereingaben und die Plattformwarteschlange zählen separat. Für einen exportierbaren Rohbericht:
+
+```bash
+python webapp/benchmark.py --repetitions 12 --output benchmark-l4.json
+```
+
+**sim-7 prüfen** liest das Geräteverzeichnis und die gespeicherten Armpositionen des Teams. Für Level 4 werden vier Connectoren und 28 Punkte benötigt. Die Prüfung bewegt keinen Roboter. Vor einem Workcell-Lauf P1 und CW wie im Protokoll einsetzen, den Barcode bestätigen und die Plattformmeldung im Laufmonitor verfolgen. Bei unklarem Startausgang den vorhandenen Auftrag abgleichen.
+
+Für die Eventwertung den originalen Level-4-Standardlauf verwenden. Die 90-Sekunden-Variante ist ein lokaler Vergleich. Im Studio lässt sich ein gespeicherter Plattformbeleg anhand von Run-ID, Barcode, 96 Wells, nachgerechnetem Mittelwert und Transfers prüfen. Die Veranstalter prüfen zusätzlich die Abgabekriterien und das Zeitlimit. Für den gewerteten Effizienzlauf gelten der frische Checkout und die Aufzeichnung von Lauf-ID, Zeit und Tokens aus [JUDGING.md](../JUDGING.md). Ab 16:15 Uhr am Veranstaltungstag sind die Workcells für die Veranstalter reserviert.
+
+Die [Swimlane](../docs/Versuchsreihe-Swimlane.png) zeigt die 18 Aktionen je Iteration. Der [3D-Aufbau](../docs/Workcell-Sim7-3D.png) zeigt die beteiligten Stationen. Die [lokalen Messberichte](../benchmarks/) dokumentieren Umgebung, Parameter und Einzelergebnisse.
+
 ## Automatischer Plattenlauf
 
 Gib eine Arbeitsanweisung und den erwarteten Probenbarcode ein. Du kannst das vorbelegte Beispiel, das veröffentlichte Level-4-Protokoll oder eine unterstützte eigene Formulierung verwenden, etwa:

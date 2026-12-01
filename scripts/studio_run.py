@@ -2,14 +2,19 @@
 # requires-python = ">=3.12"
 # dependencies = ["requests>=2.34.1","python-dotenv>=1.2.2"]
 # ///
-"""Read status and results or answer an explicitly identified Wash Check form."""
+"""Read a Workcell run and its acknowledgements or answer its current operator form."""
 import json
 import sys
-from run import Api, WAITING, logs_after
+from requests import RequestException
+from run import Api, TERMINAL, WAITING, logs_after
 
 
 class InvalidOperatorInput(ValueError):
     """Local validation rejected the answer before the API submission."""
+
+
+class OperatorReadError(Exception):
+    """The form could not be checked. No resume request was sent."""
 
 
 def snapshot(api, run_id):
@@ -26,23 +31,55 @@ def snapshot(api, run_id):
             if fields in (["confirmed"], ["barcode"]):
                 prompt = schema.get("description")
                 if not prompt:
-                    logs = logs_after(api, run_id, set())
+                    logs = read_logs(api, run_id)
                     prompts = [line["message"].split("OPERATOR ACTION REQUIRED:", 1)[1].strip()
                                for line in logs if "OPERATOR ACTION REQUIRED:" in line.get("message","")]
                     prompt = prompts[-1] if prompts else ""
+                # The barcode is unambiguous. A generic confirmation could concern
+                # a physical action, so it still needs its actual instruction.
+                if not prompt and fields == ["barcode"]:
+                    prompt = "Barcode der eingelegten Probenplatte scannen."
                 if prompt:
                     data["form"] = {"node":node,"field":fields[0],"prompt":prompt}
-    elif state == "COMPLETED":
-        for line in reversed(logs_after(api, run_id, set())):
-            message = line.get("message","")
-            if message.startswith("RESULT "):
-                data["result"] = json.loads(message[7:])
-                break
+    elif state == "RUNNING" or state in TERMINAL:
+        for line in read_logs(api, run_id):
+            message = line.get("message", "")
+            if not isinstance(message, str):
+                continue
+            if message.startswith("STUDIO_STEP "):
+                try:
+                    event = json.loads(message[len("STUDIO_STEP "):])
+                except ValueError:
+                    continue
+                if (isinstance(event, dict) and type(event.get("index")) is int
+                        and type(event.get("total")) is int and 1 <= event["index"] <= event["total"]
+                        and event.get("state") in ("started", "done")
+                        and isinstance(event.get("device"), str) and isinstance(event.get("kind"), str)):
+                    data["progress"] = {key: event[key] for key in ("index", "total", "device", "kind", "state")}
+            elif state == "COMPLETED" and message.startswith("RESULT "):
+                try:
+                    receipt = json.loads(message[7:])
+                except ValueError:
+                    continue
+                if isinstance(receipt, dict):
+                    data["result"] = receipt
     return data
 
 
+def read_logs(api, run_id):
+    try:
+        return logs_after(api, run_id, set())
+    except RequestException:
+        # A temporary log outage must not conceal a known terminal status or
+        # a separately available barcode form.
+        return []
+
+
 def answer(api, run_id, node, field, value):
-    form = snapshot(api,run_id).get("form") or {}
+    try:
+        form = snapshot(api,run_id).get("form") or {}
+    except (RequestException, OSError, SystemExit) as error:
+        raise OperatorReadError from error
     if form.get("node") != node or form.get("field") != field:
         raise InvalidOperatorInput("Das Operatorformular hat sich geändert.")
     if field == "confirmed" and value is True:
@@ -56,14 +93,19 @@ def answer(api, run_id, node, field, value):
 
 if __name__ == "__main__":
     action, run_id, *rest = sys.argv[1:]
-    api = Api()
     if action == "snapshot":
-        print(json.dumps(snapshot(api,run_id)))
+        print(json.dumps(snapshot(Api(),run_id)))
     elif action == "answer":
         node, field, encoded = rest
         try:
+            try:
+                api = Api()
+            except (RequestException, OSError, SystemExit) as error:
+                raise OperatorReadError from error
             answer(api,run_id,node,field,json.loads(encoded))
         except InvalidOperatorInput:
             sys.exit(4)
+        except OperatorReadError:
+            sys.exit(5)
     else:
         sys.exit(2)

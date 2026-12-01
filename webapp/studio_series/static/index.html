@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Experimentserie · Workcell Studio</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Zum Inhalt</a>
+  <header class="topbar"><div class="topbar-inner">
+    <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="m5 10 5 13 6-14 6 14 5-13"/></svg></span>Workcell Studio</a>
+    <nav aria-label="Arbeitsbereiche"><a href="#ablauf">Ablauf</a><a href="#editor">Protokoll</a><a href="#journal">Ereignisse</a><a href="#benchmarks">Benchmarks</a><a id="lab-link" hidden target="_blank" rel="noopener">3D-Labor</a></nav>
+    <span class="header-mode" id="header-mode">Lokale Simulation</span>
+  </div></header>
+  <main id="main">
+    <section class="page-head" aria-labelledby="page-title"><div>
+      <h1 id="page-title">Experimentserie</h1>
+      <p id="series-summary">Ein Protokoll, zwei Iterationen.</p>
+    </div><div class="commands"><button type="button" class="button secondary" id="prepare">Vorbereiten</button><button type="button" class="button primary" id="start" disabled><svg aria-hidden="true" viewBox="0 0 20 20"><path d="m6 3.8 10 6.2-10 6.2z"/></svg><span>Serie starten</span></button></div></section>
+    <div id="notice" role="status" hidden></div>
+
+    <section class="card timeline-card" id="ablauf" aria-labelledby="timeline-title">
+      <div class="card-head"><div class="heading-line"><span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 5.5h8v3H3zM11 10.5h6v3h-6zM17 15.5h4v3h-4z"/></svg></span><h2 id="timeline-title">Ablauf</h2></div><span class="status" id="series-state">Beispiel</span></div>
+      <div class="iteration-toolbar"><span class="small-label">Iteration</span><div id="iterations" class="iteration-list" role="group" aria-label="Iteration anzeigen"></div><button id="fit" type="button" class="view-toggle" aria-pressed="false">Gesamtansicht</button></div>
+      <p class="plan-note" id="plan-note" hidden></p>
+      <div class="track-scroll" id="track-scroll" tabindex="0" role="region" aria-label="Swimlane nach Gerät und Arbeitsschritt, horizontal scrollbar">
+        <div id="track"></div>
+      </div>
+      <div id="step-detail" class="step-detail"></div>
+      <section id="load-panel" class="load-panel" hidden aria-labelledby="load-title">
+        <h3 id="load-title">Iteration beladen</h3><p id="load-plate"></p>
+        <form id="load-form"><label>Plattenbarcode bestätigen<input id="load-barcode" type="text" required maxlength="128" autocomplete="off" placeholder="Barcode scannen oder eingeben"></label><button class="button secondary" id="load-button">Beladung bestätigen</button></form>
+      </section>
+      <div id="iteration-alert" class="iteration-alert" hidden></div>
+    </section>
+
+    <div class="lower-grid"><section class="card editor" id="editor" aria-labelledby="editor-title">
+      <div class="card-head"><h2 id="editor-title">Protokoll</h2><span id="draft-state" class="muted small"></span></div>
+      <form id="protocol-form">
+        <fieldset id="editor-fields"><legend class="sr-only">Protokoll und Iterationen bearbeiten</legend>
+          <div class="mode-picker" role="group" aria-label="Zielumgebung"><button type="button" data-mode="local" aria-pressed="true">Lokaler Simulator</button><button type="button" data-mode="sim-7" aria-pressed="false">Workcell sim-7</button></div>
+          <p id="mode-detail" class="mode-detail"></p>
+          <label for="source">Arbeitsanweisung</label>
+          <textarea id="source" required maxlength="5000" rows="3" spellcheck="true"></textarea>
+          <div class="iteration-heading"><h3>Iterationen</h3><button type="button" class="text-button" id="add">+ Hinzufügen</button></div>
+          <div id="rows"></div>
+        </fieldset>
+      </form>
+    </section>
+    <section class="card journal" id="journal" aria-labelledby="journal-title">
+      <div class="card-head"><h2 id="journal-title">Ereignisse</h2><span id="event-count" class="count">0</span></div>
+      <div id="events"></div>
+    </section></div>
+
+    <section class="card bench-card" id="benchmarks" aria-labelledby="bench-title">
+      <div class="card-head"><h2 id="bench-title">Benchmarks</h2></div>
+      <div class="bench-layout">
+        <div class="bench-local">
+          <div class="bench-heading"><h3>Lokaler Serienlauf</h3><button class="button secondary" type="button" id="bench-run">Lokal messen</button></div>
+          <p class="bench-context">Zwei Mischzeiten im Vergleich. Jede Wiederholung prüft alle 18 Arbeitsschritte und die Endposition beider Platten.</p>
+          <p id="bench-notice" class="bench-notice" role="status">Messbericht wird geladen.</p>
+          <div id="bench-report"></div>
+        </div>
+        <div class="bench-remote">
+          <div class="bench-heading"><h3>Workcell sim-7</h3><button class="button secondary" type="button" id="bench-probe">Status prüfen</button></div>
+          <p class="bench-context">Registrierte Geräte und Teach-Points für Level 4 abrufen.</p>
+          <div id="bench-probe-out" class="bench-probe-out" role="status">Noch nicht abgefragt.</div>
+          <div class="bench-receipt">
+            <h4>Gespeicherter Plattformlauf</h4>
+            <div id="bench-receipt"></div>
+          </div>
+          <details class="bench-rules"><summary>Was zählt für Level 4?</summary>
+            <p>Der Plattformlauf muss innerhalb von 10 Minuten abschließen. Die RESULT-Zeile enthält den eingegebenen Barcode, den zeitlichen Plattenverlauf, alle 96 Gerätewerte bei 492 nm und ihren Mittelwert. Für die Einreichung die Run-ID sichern.</p>
+          </details>
+        </div>
+      </div>
+    </section>
+  </main>
+</body></html>

@@ -1,30 +1,54 @@
-"""Read the team's registered devices and PF400 nest joints without connecting to instruments."""
+"""Read the team's registry and stored PF400 coordinates without operating instruments."""
 import asyncio
 import json
 import math
+
 from shared.devices import current_device_set, in_set
-from unitelabs.sdk import Client
+from sim7_check import AXES, REQUIRED_POINTS, ROBOT
+
+
+async def registry_layout(client):
+    devices = [d for d in await client.list_devices(auto=True) if in_set(d.name or "", "sim-7")]
+    robots = [d for d in devices if d.name == ROBOT]
+    result = {
+        "set": "sim-7", "devices": sorted(d.name for d in devices),
+        "connected_devices": sorted(d.name for d in devices if d.server_uuids and d.server_uuids[0]),
+        "points": {}, "points_read": False, "duplicate_points": [],
+    }
+    if len(robots) != 1:
+        return result
+    for point in await client.list_teach_points(robots[0].id, auto=True):
+        name = point.name or ""
+        if name not in REQUIRED_POINTS and not name.startswith("NEST_"):
+            continue
+        if name in result["points"]:
+            result["duplicate_points"].append(name)
+        joints = point.joints.model_dump() if hasattr(point.joints, "model_dump") else point.joints
+        clean = {}
+        if isinstance(joints, dict):
+            for axis in (*AXES, "gripper"):
+                value = joints.get(axis)
+                if isinstance(value, bool):
+                    continue
+                try:
+                    number = float(value)
+                except (TypeError, ValueError, OverflowError):
+                    continue
+                if math.isfinite(number):
+                    clean[axis] = number
+        result["points"][name] = clean
+    result["points_read"] = True
+    return result
 
 
 async def read_layout():
+    from unitelabs.sdk import Client
+
     if current_device_set() != "sim-7":
         raise ValueError("Für dieses Modell wird sim-7 erwartet.")
     client = Client()
     try:
-        devices = [d for d in await client.list_devices(auto=True) if in_set(d.name or "", "sim-7")]
-        robots = [d for d in devices if "PF400" in d.name.upper()]
-        if len(robots) != 1:
-            raise ValueError("PF400 in sim-7 nicht eindeutig gefunden.")
-        points = {}
-        for point in await client.list_teach_points(robots[0].id, auto=True):
-            if not (point.name or "").startswith("NEST_"):
-                continue
-            joints = point.joints.model_dump() if hasattr(point.joints, "model_dump") else point.joints
-            if isinstance(joints, dict):
-                points[point.name] = {key: value for key, value in joints.items()
-                                      if key in {"column", "rail", "shoulder", "elbow", "wrist", "gripper"}
-                                      and isinstance(value, (float, int)) and math.isfinite(value)}
-        return {"set": "sim-7", "devices": sorted(d.name for d in devices), "points": points}
+        return await registry_layout(client)
     finally:
         await client.close()
 

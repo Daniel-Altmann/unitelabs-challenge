@@ -13,7 +13,11 @@ from shared.utils.lights_out import BUCKETS, Workcell, experiment, settings
 
 @phase(name="01: Confirm plates and barcode")
 async def phase_setup(expected_barcode:str):
-    message="Place the balanced counterweight at IN_2 and the sample at IN_1. Scan the sample barcode and clear the robot area."
+    message = (
+        "Check that the BioShake, centrifuge stage and buckets, reader and OUT_1/OUT_2 are empty. "
+        "Place the balanced counterweight at IN_2 and the sample at IN_1. "
+        "Clear the robot area, then scan the sample barcode to confirm this setup."
+    )
     answer=await ask_operator(message,PlateLabel,description=message)
     barcode=answer.barcode.strip()
     if not barcode or (expected_barcode and barcode!=expected_barcode):
@@ -26,7 +30,11 @@ async def phase_process(parameters:dict):
     cell=Workcell()
     history=[]
     readings={}
-    for action in experiment(**parameters):
+    actions = experiment(**parameters)
+    logger = get_logger()
+    for index, action in enumerate(actions, 1):
+        progress = {"index": index, "total": len(actions), "kind": action.kind, "device": action.device}
+        logger.info("STUDIO_STEP " + json.dumps({**progress, "state": "started"}))
         cell.apply(action)
         if action.kind=="move":
             if action.device=="PF400":
@@ -49,6 +57,7 @@ async def phase_process(parameters:dict):
             await retract_carrier()
         elif action.kind=="read":
             readings=await read_plate()
+        logger.info("STUDIO_STEP " + json.dumps({**progress, "state": "done"}))
     return history,readings
 
 

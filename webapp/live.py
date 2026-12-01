@@ -6,13 +6,17 @@ import shutil
 import sqlite3
 import subprocess
 import threading
+from concurrent.futures import Future
 from contextlib import closing
+from copy import deepcopy
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PLATFORM = "https://e3f8769a-5fbc-4064-a262-cc61aa974a11.academic.unitelabs.io"
 DB = Path(os.getenv("LOCALAPPDATA", Path.home())) / "UniteLabs-Reagent-Studio" / "plans.sqlite3"
 SLUG = "w02-wash-check"
+_poll_lock = threading.Lock()
+_pending_polls = {}
 
 
 def connection():
@@ -22,6 +26,7 @@ def connection():
     conn.execute("CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, params TEXT, status TEXT, run TEXT, detail TEXT)")
     conn.execute("CREATE TABLE IF NOT EXISTS results (plan TEXT PRIMARY KEY, payload TEXT)")
     conn.execute("CREATE TABLE IF NOT EXISTS answers (plan TEXT, node TEXT, PRIMARY KEY(plan,node))")
+    conn.execute("CREATE TABLE IF NOT EXISTS run_steps (plan TEXT PRIMARY KEY, sequence INTEGER, payload TEXT)")
     return conn
 
 
@@ -114,9 +119,11 @@ def operator_answer(pid, node, field, value):
     try:
         invoke("studio_run.py","answer",row[0],node,field,json.dumps(value),timeout=90)
     except subprocess.CalledProcessError as error:
-        if error.returncode == 4:
+        if error.returncode in (4, 5):
             with closing(connection()) as c,c:
                 c.execute("DELETE FROM answers WHERE plan=? AND node=?", (pid,node))
+            if error.returncode == 5:
+                raise ValueError("Formular nicht erreichbar. Es wurde keine Antwort gesendet. Bitte erneut versuchen.") from error
             raise ValueError("Formular geändert. Den aktuellen Laufstatus neu laden.") from error
         raise ValueError("Antwortstatus unklar. Das aktuelle Formular auf der Event-Plattform prüfen.") from error
     except (OSError,subprocess.SubprocessError) as error:
@@ -147,11 +154,35 @@ def execute(pid, params):
         if not match:
             raise ValueError("Keine Run-ID")
         save_status(pid, "submitted", "Lauf an die Event-Plattform übergeben.", match[1])
-    except (OSError, ValueError, subprocess.SubprocessError):
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        # run.py prints the status on explicit HTTP rejection. A lost connection,
+        # malformed receipt or server error after POST still has an unknown outcome.
+        if isinstance(error, subprocess.CalledProcessError):
+            output = error.stderr or ""
+            denied = re.search(r"^POST /workflows/[^/\s]+/runs failed: (400|401|403|404|422)\b", output, re.M)
+            if denied:
+                save_status(pid, "deploy_error", f"Die Plattform hat den Start abgelehnt (HTTP {denied[1]}). Anmeldung und Workflow prüfen.")
+                return
+            if re.search(r"^(Login failed \((400|401)\)\.|Workflow .+ is not on the platform\. Deploy it first:)", output, re.M):
+                save_status(pid, "deploy_error", "Anmeldung oder Workflow-Suche fehlgeschlagen. Es wurde kein Startauftrag gesendet.")
+                return
+        if isinstance(error, FileNotFoundError):
+            save_status(pid, "deploy_error", "Der lokale Startprozess wurde nicht gefunden. Es wurde kein Startauftrag gesendet.")
+            return
         save_status(pid, "unknown", f"Startstatus unklar. Auf der Plattform nach „{title} {pid[:12]}“ suchen. Kein automatischer Neustart.")
 
 
 def start(pid, reviewed=False):
+    # An earlier run may have ended while its browser tab was closed. Check the
+    # known run ID outside the write transaction, then recheck the lock inside.
+    with closing(connection()) as c:
+        previous = c.execute(
+            """SELECT id FROM plans WHERE status='submitted' AND id!=?
+               AND EXISTS (SELECT 1 FROM plans WHERE id=? AND status IN ('preview', 'deploy_error')) LIMIT 1""",
+            (pid, pid),
+        ).fetchone()
+    if previous and not availability():
+        status(previous["id"], refresh=True)
     with closing(connection()) as c, c:
         c.execute("BEGIN IMMEDIATE")
         row = c.execute("SELECT * FROM plans WHERE id=?", (pid,)).fetchone()
@@ -177,11 +208,39 @@ def start(pid, reviewed=False):
 
 
 def status(pid, refresh=False):
+    if not refresh:
+        return _read_status(pid, refresh=False)
+
+    # Browser tabs and experiment series can poll the same run simultaneously.
+    # Share only the active read; the next poll must see newly available results.
+    key = (DB, pid)
+    with _poll_lock:
+        pending = _pending_polls.get(key)
+        owner = pending is None
+        if owner:
+            pending = _pending_polls[key] = Future()
+
+    if owner:
+        try:
+            pending.set_result(_read_status(pid, refresh=True))
+        except BaseException as error:
+            pending.set_exception(error)
+            raise
+        finally:
+            with _poll_lock:
+                del _pending_polls[key]
+    return deepcopy(pending.result())
+
+
+def _read_status(pid, refresh):
     with closing(connection()) as c:
         row = c.execute("SELECT status,run,detail,params FROM plans WHERE id=?", (pid,)).fetchone()
+        last_step = c.execute("SELECT payload FROM run_steps WHERE plan=?", (pid,)).fetchone()
     if not row:
         raise ValueError("Unbekannter Plan.")
     data = dict(row)
+    if last_step:
+        data["progress"] = json.loads(last_step["payload"])
     data["workflow"] = json.loads(data.pop("params")).get("workflow", SLUG)
     if data["status"] == "completed":
         with closing(connection()) as c:
@@ -192,7 +251,21 @@ def status(pid, refresh=False):
     if refresh and data["status"] in ("submitted","completed") and data["run"]:
         try:
             live = json.loads(invoke("studio_run.py","snapshot",data["run"],timeout=90))
+            data["remote_status"] = live["status"]
             data["detail"] = "Workcell: " + live["status"]
+            if live.get("progress"):
+                step = live["progress"]
+                sequence = 2 * step["index"] + int(step["state"] == "done")
+                with closing(connection()) as c,c:
+                    c.execute("""INSERT INTO run_steps VALUES (?,?,?)
+                                 ON CONFLICT(plan) DO UPDATE SET sequence=excluded.sequence, payload=excluded.payload
+                                 WHERE excluded.sequence > run_steps.sequence""", (pid,sequence,json.dumps(step)))
+                    latest = c.execute("SELECT payload FROM run_steps WHERE plan=?", (pid,)).fetchone()
+                    data["progress"] = json.loads(latest["payload"])
+            if "progress" in data:
+                step = data["progress"]
+                label = "abgeschlossen" if step["state"] == "done" else "begonnen"
+                data["detail"] += f" · {step['device']}, Schritt {step['index']}/{step['total']} {label}."
             if live.get("form"):
                 data["form"] = live["form"]
             if live.get("result") and live["status"] == "COMPLETED":
@@ -204,4 +277,5 @@ def status(pid, refresh=False):
                 save_status(pid,data["status"],data["detail"])
         except (OSError, KeyError, ValueError, subprocess.SubprocessError):
             data["detail"] = "Run-ID bestätigt. Live-Status aktuell nicht erreichbar."
+            data["refresh_error"] = True
     return data

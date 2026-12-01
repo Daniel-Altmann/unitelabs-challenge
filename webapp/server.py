@@ -13,13 +13,12 @@ from threading import Event, Thread
 from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
-API_VERSION = 2
+API_VERSION = 4
 sys.path.insert(0,str(HERE.parent/"shared/src"))
 import live
 from planner import compile_plan, EXAMPLE
 from model import extract
-from shared.utils.lights_out import preview as preview_cell
-import cell_protocol
+import cell_plans
 
 
 class StudioServer(ThreadingHTTPServer):
@@ -81,16 +80,7 @@ class App(BaseHTTPRequestHandler):
             if not isinstance(body,dict):
                 raise ValueError("JSON-Objekt erwartet.")
             if self.path=="/cell-plan":
-                barcode=body.get("barcode")
-                if not isinstance(barcode,str) or not barcode.strip() or len(barcode)>128:
-                    raise ValueError("Barcode mit 1 bis 128 Zeichen erforderlich.")
-                parameters=cell_protocol.parse(body.get("source",""))
-                frames=preview_cell(**parameters)
-                pid=secrets.token_hex(16)
-                payload={"workflow":"w04-lights-out","expected_barcode":barcode.strip(),**parameters}
-                with closing(live.connection()) as c,c:
-                    c.execute("INSERT INTO plans VALUES (?,?, 'preview',NULL,'Vorschau bereit')",(pid,json.dumps(payload)))
-                return self.send(200,{"id":pid,"frames":frames,"parameters":parameters,"block":live.availability()})
+                return self.send(200,cell_plans.prepare(body.get("source",""),body.get("barcode")))
             if self.path=="/layout":
                 return self.send(200,live.read_layout())
             if self.path=="/probe":
@@ -190,16 +180,21 @@ if __name__=="__main__":
         except (OSError,ValueError,AttributeError):
             running = {}
         if running.get("api_version") == API_VERSION:
-            print(f"Workcell Studio läuft bereits: {address}", flush=True)
-            if args.open and not open_studio_window(address) and sys.stdin.isatty():
+            print(f"Workcell Studio läuft bereits: {address}/series/", flush=True)
+            if args.open and not open_studio_window(address + "/series/") and sys.stdin.isatty():
                 input("Nach dem Kopieren der Adresse die Eingabetaste drücken. ")
             sys.exit(0)
         print(f"Port {port} ist belegt oder nicht verfügbar. Studio startet auf einem freien Port.",flush=True)
         listener = StudioServer(("127.0.0.1",0),App)
     with listener as server:
-        url = f"http://127.0.0.1:{server.server_port}"
+        from studio_series.http_app import install
+        stop_series = install(server)
+        url = f"http://127.0.0.1:{server.server_port}/series/"
         print(f"Workcell Studio: {url}", flush=True)
         if args.open:
             server.page_loaded = Event()
             Thread(target=open_studio_window, args=(url, server.page_loaded), daemon=True).start()
-        server.serve_forever()
+        try:
+            server.serve_forever()
+        finally:
+            stop_series.set()

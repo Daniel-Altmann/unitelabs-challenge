@@ -1,0 +1,128 @@
+"""Execute the L4 workflow, phases and device steps against an offline SDK fixture."""
+import asyncio
+import importlib.util
+import json
+import os
+import sys
+import unittest
+from datetime import datetime
+from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, call, patch
+
+ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "shared/src"))
+from shared import devices
+from shared.utils.plate_qc import WELLS
+
+
+class WorkflowSimulationTests(unittest.TestCase):
+    def setUp(self):
+        names = {
+            "arm": "PF400 750 mm, extended reach, on rail",
+            "spin": "Microplate Centrifuge",
+            "shaker": "BioShake 3000-T elm",
+            "reader": "Infinite 200 Pro",
+        }
+        services = {key: AsyncMock() for key in names}
+        self.arm, self.spin, self.shaker, self.reader = (services[k] for k in names)
+        inventory = [(name + " - Sim 7", [key]) for key, name in names.items()]
+        self.enterContext(patch.dict(os.environ, {"DEVICE_SET": "sim-7"}))
+        self.enterContext(patch.dict(devices._cache, {"devices": inventory}))
+        client = AsyncMock()
+        client.get_service.side_effect = services.__getitem__
+        client.list_devices.return_value = [SimpleNamespace(id="robot", server_uuids=["arm"])]
+
+        # Unique station and waypoint coordinates make the visited route observable.
+        stations = {key: f"PLATE STAND - SIM 7 - {key}" for key in ("IN_1", "IN_2", "OUT_1", "OUT_2")}
+        stations.update(BIOSHAKE="BIOSHAKE 3000-T ELM - SIM 7",
+                        VSPIN_LOADER="MICROPLATE CENTRIFUGE - SIM 7 - ACCESS2 STAGE",
+                        READER="INFINITE 200 PRO - SIM 7 - CARRIER")
+        self.station_names = list(stations)
+        client.list_teach_points.return_value = [
+            SimpleNamespace(name=f"{pose}_{station}", joints={
+                "column": i, "shoulder": j, "elbow": 0, "wrist": 0, "rail": 0})
+            for i, station in enumerate(stations.values())
+            for j, pose in enumerate(("SAFE", "TRANSITION", "APPROACH", "NEST"))
+        ]
+        self.reader.measurement_controller.read_absorbance.return_value = {
+            "Wavelength": 492, "WellIds": list(WELLS), "Absorbances": [i / 1000 for i in range(96)]}
+        self.logs = []
+        self.operator = AsyncMock(return_value=SimpleNamespace(barcode=" P1 "))
+        def decorator(**kwargs):
+            return lambda function: function
+
+        sdk = SimpleNamespace(workflow=decorator, phase=decorator, step=decorator,
+                              Client=lambda: client, get_logger=lambda: SimpleNamespace(info=self.logs.append))
+        self.enterContext(patch.dict(sys.modules, {
+            "unitelabs.sdk": sdk, "prefect.cache_policies": SimpleNamespace(NONE=None),
+            "shared.utils.operator_input": SimpleNamespace(ask_operator=self.operator),
+            "shared.utils.wash_phases": SimpleNamespace(PlateLabel=SimpleNamespace),
+        }))
+        for key in list(sys.modules):
+            if key.startswith(("shared.steps.cell4", "shared.steps.reader", "shared.steps.bioshake")):
+                del sys.modules[key]
+        source = ROOT / "w04-lights-out/src/w04_lights_out/workflow.py"
+        spec = importlib.util.spec_from_file_location("offline_lights_out", source)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        self.flow = module.lights_out_flow
+
+    def records(self, prefix):
+        return [json.loads(msg[len(prefix):]) for msg in self.logs if msg.startswith(prefix)]
+
+    def check_run(self, mix_seconds, mix_rpm, spin_seconds, spin_rpm):
+        asyncio.run(self.flow("P1", mix_seconds, mix_rpm, spin_seconds, spin_rpm))
+        self.operator.assert_awaited_once()
+        self.arm.movement_controller.home.assert_awaited_once()
+        self.shaker.shaker_controller.start_for_time.assert_awaited_once_with(
+            speed=mix_rpm, duration=mix_seconds, acceleration=5)
+        self.spin.centrifuge_controller.start.assert_awaited_once_with(
+            speed=spin_rpm, duration=spin_seconds, acceleration=1.0, deceleration=1.0)
+        self.assertEqual(self.spin.autoloader_controller.mock_calls, [
+            call.load(bucket_number=1), call.load(bucket_number=2),
+            call.unload(bucket_number=1), call.unload(bucket_number=2)])
+        self.assertEqual(self.shaker.clamp_controller.mock_calls, [call.secure(), call.release()])
+        self.assertEqual(self.reader.carrier_controller.mock_calls,
+                         [call.extend(), call.retract(), call.extend(), call.retract()])
+        read = self.reader.measurement_controller.read_absorbance
+        read.assert_awaited_once()
+        self.assertEqual((read.await_args.kwargs["wavelength"], read.await_args.kwargs["wells"]),
+                         (492, list(WELLS)))
+        # Actual PF400 joint commands, including safe approaches and retreats on both ends.
+        route = ["IN_1", "BIOSHAKE", "BIOSHAKE", "VSPIN_LOADER", "IN_2", "VSPIN_LOADER",
+                 "VSPIN_LOADER", "READER", "VSPIN_LOADER", "OUT_2", "READER", "OUT_1"]
+        moves = self.arm.joint_movement_controller.move_to_with_rail.await_args_list
+        self.assertEqual([(self.station_names[int(c.kwargs["column"])], c.kwargs["shoulder"]) for c in moves],
+                         [(station, pose) for station in route for pose in (0, 1, 2, 3, 2, 1, 0)])
+        events = self.records("STUDIO_STEP ")
+        self.assertEqual([(e["index"], e["state"]) for e in events],
+                         [(i, s) for i in range(1, 19) for s in ("started", "done")])
+        result, = self.records("RESULT ")
+        self.assertEqual((result["protocol"], result["plate"]), ("L4", "P1"))
+        self.assertEqual(result["readings"], dict(zip(WELLS, (i / 1000 for i in range(96)), strict=True)))
+        self.assertAlmostEqual(result["mean"], 0.0475)
+        self.assertEqual(len(result["history"]), 10)
+        final = {}
+        for move in result["history"]:
+            self.assertIsNotNone(datetime.fromisoformat(move["at"]).utcoffset())
+            final[move["plate"]] = move["to"]
+        self.assertEqual(final, {"P1": "OUT_1", "CW": "OUT_2"})
+
+    def test_reference_recipe(self):
+        self.check_run(60, 500, 60, 1500)
+
+    def test_alternate_recipe(self):
+        self.check_run(90, 600, 45, 1200)
+
+    def test_interrupted_transfer_stops_before_bucket_load(self):
+        self.arm.gripper_controller.grab.side_effect = [None, RuntimeError("PF400 pickup interrupted")]
+        with self.assertRaisesRegex(RuntimeError, "PF400 pickup interrupted"):
+            asyncio.run(self.flow("P1"))
+        events = self.records("STUDIO_STEP ")
+        self.assertEqual([(e["index"], e["state"]) for e in events],
+                         [(i, s) for i in range(1, 4) for s in ("started", "done")] + [(4, "started")])
+        self.assertEqual(events[-1]["device"], "PF400")
+        self.spin.autoloader_controller.load.assert_not_awaited()
+        self.reader.measurement_controller.read_absorbance.assert_not_awaited()
+        self.assertEqual(self.records("RESULT "), [])
