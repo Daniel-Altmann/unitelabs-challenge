@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workcell Studio · Labor-Simulation</title>
+  <link rel="stylesheet" href="/cell.css">
+  <script defer src="/cell.js"></script>
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand"><span class="mark" aria-hidden="true">W</span>Workcell Studio</div>
+    <nav aria-label="Arbeitsbereiche">
+      <a href="/" aria-current="page">3D-Labor</a>
+      <a href="/wash">Wash Check</a>
+      <a href="/wash#run">Laufstatus</a>
+    </nav>
+    <span class="team">Team Reagent</span>
+  </header>
+  <main>
+    <div class="page-head">
+      <div>
+        <p class="kicker">SIM-7 &nbsp;/&nbsp; LIGHTS OUT</p>
+        <h1>Automatischer Plattenlauf</h1>
+      </div>
+      <span class="mode" id="mode">Lokale Simulation</span>
+    </div>
+
+    <div class="workspace">
+      <section class="viewer" aria-labelledby="viewerHeading">
+        <div class="view-head">
+          <h2 id="viewerHeading">3D-Workcell</h2>
+          <div class="view-tools">
+            <button type="button" id="iso" aria-pressed="true">Perspektive</button>
+            <button type="button" id="top" aria-pressed="false">Draufsicht</button>
+            <button type="button" id="saveImage">Bild speichern</button>
+          </div>
+        </div>
+        <div class="viewport">
+          <canvas id="lab" tabindex="0" aria-label="3D-Workcell. Zum Drehen ziehen oder Pfeiltasten verwenden. Plus und Minus zoomen, Pos1 setzt die Ansicht zurück.">PF400, Plattenstand, BioShake, Infinite 200 Pro und VSpin mit Access2. Die Plattenpositionen stehen unter dem Modell.</canvas>
+          <div class="legend"><span><i class="p1"></i>Probe P1</span><span><i class="cw"></i>Gegengewicht CW</span></div>
+          <div class="camera">
+            <button type="button" id="minus" aria-label="Verkleinern">−</button>
+            <button type="button" id="plus" aria-label="Vergrößern">+</button>
+            <button type="button" id="resetCam" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">⟲</button>
+          </div>
+        </div>
+        <div class="playback">
+          <div class="line"><span class="kicker">SIMULATION</span><span id="count">Ausgangslage</span></div>
+          <h3 id="action">Platten am Eingang</h3><p id="state"></p>
+          <div class="transport">
+            <button type="button" id="play" disabled>Abspielen</button>
+            <input id="scrub" aria-label="Simulationsschritt" type="range" min="0" max="18" value="0" disabled>
+            <select id="speed" aria-label="Wiedergabegeschwindigkeit">
+              <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+            <button type="button" id="next" disabled>Weiter</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="protocol" aria-labelledby="protocolHeading">
+        <h2 id="protocolHeading">Versuchsprotokoll</h2>
+        <label for="source" id="sourceLabel">Arbeitsanweisung</label>
+        <textarea id="source" rows="6" spellcheck="false">Mische P1 für 60 s bei 500 rpm. Zentrifugiere P1 mit CW für 60 s bei 1500 rpm. Lies alle 96 Wells bei 492 nm. Lege P1 auf OUT_1 und CW auf OUT_2.</textarea>
+        <label for="barcode">Probenbarcode</label>
+        <input id="barcode" value="DEMO-P1" maxlength="128" autocomplete="off">
+        <button type="button" class="primary" id="prepare">Experiment vorbereiten</button>
+        <p id="feedback" role="status"></p>
+        <div class="live">
+          <h3>Ausführung auf sim-7</h3>
+          <p id="liveInfo" role="status">Bereite den Plan vor und prüfe den Ablauf in der Simulation.</p>
+          <button type="button" id="liveStart" disabled>Auf sim-7 starten</button>
+          <a id="openRun" class="run-link" href="/wash#run" hidden>Laufstatus und Bedienereingaben öffnen</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="bottom">
+      <section class="plan" aria-labelledby="planHeading">
+        <div class="line"><h2 id="planHeading">Arbeitsplan</h2><span id="planProgress" class="hint"></span></div>
+        <p id="emptyPlan" class="muted">Bereite das Experiment vor, um die Geräteschritte und Übergaben zu sehen.</p>
+        <dl id="params" class="parameters" hidden></dl>
+        <ol id="stepList" aria-label="Geräteschritte"></ol>
+      </section>
+      <section class="inspector" aria-labelledby="stationHeading">
+        <h2 id="stationHeading">Geräteverbund</h2>
+        <div id="stations" class="stations" aria-label="Station auswählen"></div>
+        <p id="inspector"></p>
+        <div class="data-source">
+          <p id="layoutSource">Aufbau nach Gerätehandbuch · Gehäuse schematisch</p>
+          <button type="button" id="syncLayout">Daten aus sim-7 lesen</button>
+        </div>
+        <details class="transfers">
+          <summary>Plattenverlauf</summary>
+          <p id="report"></p><ol id="history"></ol>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

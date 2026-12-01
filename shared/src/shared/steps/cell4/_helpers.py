@@ -1,0 +1,49 @@
+from contextlib import asynccontextmanager
+from unitelabs.sdk import Client
+from shared.devices import DEVICE_SETS, current_device_set, check_device
+from shared.utils.lights_out import STAND, ARM_STATIONS
+
+ARM = "PF400 750 mm, extended reach, on rail"
+SPINNER = "Microplate Centrifuge"
+
+
+@asynccontextmanager
+async def connector(model):
+    suffix = DEVICE_SETS[current_device_set()]
+    service_id = check_device(f"{model} - {suffix}")
+    client = Client()
+    try:
+        yield client, service_id, await client.get_service(service_id)
+    finally:
+        await client.close()
+
+
+async def teach_points(client, service_id):
+    devices = await client.list_devices(auto=True)
+    robot = next(d for d in devices if service_id in (d.server_uuids or []))
+    saved = {p.name:p for p in await client.list_teach_points(robot.id,auto=True)}
+    suffix = DEVICE_SETS[current_device_set()].upper()
+    names={"BIOSHAKE":f"BIOSHAKE 3000-T ELM - {suffix}",
+           "READER":f"INFINITE 200 PRO - {suffix} - CARRIER",
+           "VSPIN_LOADER":f"MICROPLATE CENTRIFUGE - {suffix} - ACCESS2 STAGE"}
+    names.update({s:f"PLATE STAND - {suffix} - {s}" for s in STAND})
+    points={}
+    for s in ARM_STATIONS:
+        for kind in ("SAFE","TRANSITION","APPROACH","NEST"):
+            joints=saved[f"{kind}_{names[s]}"].joints
+            if hasattr(joints,"model_dump"):
+                joints=joints.model_dump()
+            points[s,kind]={axis:float(joints[axis]) for axis in ("column","shoulder","elbow","wrist","rail")}
+    return points
+
+
+async def visit(arm, points, station, pick):
+    path=("SAFE","TRANSITION","APPROACH","NEST")
+    for kind in path:
+        await arm.joint_movement_controller.move_to_with_rail(**points[station,kind],profile=1)
+    if pick:
+        await arm.gripper_controller.grab(width=124.0,speed=50.0,force=10.0)
+    else:
+        await arm.gripper_controller.release(width=133.0,speed=50.0)
+    for kind in reversed(path[:-1]):
+        await arm.joint_movement_controller.move_to_with_rail(**points[station,kind],profile=1)

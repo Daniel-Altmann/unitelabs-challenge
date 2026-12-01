@@ -1,0 +1,61 @@
+import json
+from datetime import datetime, timezone
+from statistics import fmean
+
+from unitelabs.sdk import workflow, phase, get_logger
+from shared.steps.cell4 import initialize, transfer, load_bucket, unload_bucket, spin
+from shared.steps.bioshake import mix_plate
+from shared.steps.reader import extend_carrier, retract_carrier, read_plate
+from shared.utils.wash_phases import PlateLabel
+from shared.utils.operator_input import ask_operator
+from shared.utils.lights_out import BUCKETS, Workcell, experiment, settings
+
+
+@phase(name="01: Confirm plates and barcode")
+async def phase_setup(expected_barcode:str):
+    message="Place the balanced counterweight at IN_2 and the sample at IN_1. Scan the sample barcode and clear the robot area."
+    answer=await ask_operator(message,PlateLabel,description=message)
+    barcode=answer.barcode.strip()
+    if not barcode or (expected_barcode and barcode!=expected_barcode):
+        raise ValueError("Sample barcode differs from the prepared run.")
+    return barcode
+
+
+@phase(name="02: Process and return both plates")
+async def phase_process(parameters:dict):
+    cell=Workcell()
+    history=[]
+    readings={}
+    for action in experiment(**parameters):
+        cell.apply(action)
+        if action.kind=="move":
+            if action.device=="PF400":
+                await transfer(action.source, action.target)
+            elif action.target in BUCKETS:
+                await load_bucket(BUCKETS.index(action.target)+1)
+            else:
+                await unload_bucket(BUCKETS.index(action.source)+1)
+            history.append({"plate":action.plate,"from":action.source,"to":action.target,
+                            "at":datetime.now(timezone.utc).isoformat()})
+        elif action.kind=="init":
+            await initialize()
+        elif action.kind=="mix":
+            await mix_plate(parameters["mix_rpm"],parameters["mix_s"])
+        elif action.kind=="spin":
+            await spin(parameters["spin_rpm"],parameters["spin_s"])
+        elif action.kind=="extend":
+            await extend_carrier()
+        elif action.kind=="retract":
+            await retract_carrier()
+        elif action.kind=="read":
+            readings=await read_plate()
+    return history,readings
+
+
+@workflow(name="Level 4")
+async def lights_out_flow(expected_barcode:str="",mix_s:int=60,mix_rpm:int=500,spin_s:int=60,spin_rpm:int=1500):
+    parameters=settings(mix_s,mix_rpm,spin_s,spin_rpm)
+    barcode=await phase_setup(expected_barcode)
+    history,readings=await phase_process(parameters)
+    result={"protocol":"L4","plate":barcode,"history":history,"readings":readings,"mean":fmean(readings.values())}
+    get_logger().info("RESULT "+json.dumps(result,allow_nan=False))

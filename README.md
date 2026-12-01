@@ -1,5 +1,9 @@
 # The Next Experiment Hackathon: UniteLabs Challenge
 
+## Workcell Studio
+
+Für die WebApp von Team Reagent unter Windows **Workcell-Studio.cmd** starten. Die interaktive Offline-Version ist **Workcell-Vorschau.html**. Bedienung und unterstützte Protokolle stehen in [webapp/README.md](webapp/README.md).
+
 Build an AI agent that turns a lab protocol into a workflow and runs it on lab devices through the UniteLabs
 platform.
 

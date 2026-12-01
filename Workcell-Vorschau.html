@@ -1,0 +1,884 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Workcell Studio · Labor-Simulation</title>
+  <style>
+:root {
+  color-scheme: light;
+  font: 16px/1.5 "Segoe UI", "Inter", sans-serif;
+  --ink: #122e3c;
+  --muted: #506873;
+  --edge: #ced9dd;
+  --soft: #edf2f3;
+  --accent: #06675e;
+  --mono: "IBM Plex Mono", Consolas, monospace;
+  color: var(--ink);
+  background: #f1f4f4;
+}
+* { box-sizing: border-box; }
+body, h1, h2, h3, p, dl, dd, ol { margin: 0; }
+button, select, input, textarea { font: inherit; }
+button, select {
+  border: 1px solid #beced1;
+  background: white;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+}
+button:hover:enabled, select:hover { background: #eaf3f1; }
+button:disabled { opacity: .48; cursor: default; }
+:where(button, a, input, textarea, select, canvas, summary):focus-visible {
+  outline: 3px solid #118a87;
+  outline-offset: 2px;
+}
+.app-bar {
+  display: flex;
+  gap: clamp(18px, 4vw, 65px);
+  align-items: center;
+  height: 62px;
+  padding: 0 clamp(16px, 4vw, 70px);
+  background: #112b39;
+  color: white;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 19px; font-weight: 650; letter-spacing: -.65px; }
+.mark { padding: 1px 8px; border-radius: 5px; background: #adedd3; color: #18433e; font-weight: 800; }
+nav { display: flex; gap: 22px; align-self: stretch; }
+nav a {
+  display: grid;
+  align-items: center;
+  padding-top: 3px;
+  border-bottom: 3px solid transparent;
+  color: #c3d3d7;
+  text-decoration: none;
+  font-size: 14px;
+}
+nav a[aria-current] { border-bottom-color: #9de1cf; color: white; }
+.team { margin-left: auto; font: 13px var(--mono); color: #c7d7db; }
+main { max-width: 1660px; margin: auto; padding: 26px clamp(14px, 3.5vw, 60px) 46px; }
+.page-head, .line, .view-head, .transport, .view-tools, .legend, .camera { display: flex; align-items: center; }
+.page-head, .line, .view-head { justify-content: space-between; gap: 12px; }
+.page-head { margin: 0 0 20px; }
+.kicker, .hint, #count, .mode { font: 12px/1.5 var(--mono); }
+.kicker { letter-spacing: 1.15px; color: #45646c; font-weight: 600; }
+h1 { margin-top: 3px; font-size: clamp(29px, 3.1vw, 47px); letter-spacing: -.052em; line-height: 1.1; }
+h2 { font-size: 21px; line-height: 1.3; letter-spacing: -.035em; }
+h3 { font-size: 17px; line-height: 1.35; letter-spacing: -.018em; }
+.mode { background: #e1f4eb; border: 1px solid #aed4c6; border-radius: 20px; padding: 5px 12px; color: #1b584e; white-space: nowrap; }
+.workspace, .bottom { display: grid; grid-template-columns: minmax(0, 2.45fr) minmax(275px, 1fr); gap: 18px; align-items: start; }
+.viewer, .protocol, .bottom section { background: white; border: 1px solid var(--edge); border-radius: 12px; min-width: 0; }
+.viewer { overflow: hidden; }
+.view-head { padding: 12px 18px; border-bottom: 1px solid var(--edge); }
+.view-tools { border: 1px solid #d5dfe0; background: var(--soft); border-radius: 7px; padding: 2px; }
+.view-tools button { padding: 5px 10px; border: 0; font-size: 13px; background: transparent; color: var(--muted); }
+.view-tools [aria-pressed=true] { background: white; color: var(--ink); box-shadow: 0 1px 3px #29495725; }
+.viewport { position: relative; overflow: hidden; height: clamp(300px, 30vw, 500px); background: radial-gradient(ellipse at 42% 32%, #fdfefe 0, #eaf0f3 60%, #d7e2e8); }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+canvas:active { cursor: grabbing; }
+.legend, .camera { position: absolute; bottom: 11px; gap: 5px; }
+.legend { pointer-events: none; left: 12px; gap: 12px; padding: 5px 8px; border: 1px solid #d5dfe0; border-radius: 5px; background: #ffffffeb; color: #30505b; font: 12px/1.5 var(--mono); }
+.legend i { display: inline-block; width: 9px; height: 9px; margin-right: 5px; border-radius: 2px; }
+.p1 { background: #00a480; } .cw { background: #dd9936; }
+.camera { right: 12px; }
+.camera button { min-width: 30px; padding: 3px 8px; font-size: 16px; }
+.model-label { position: absolute; transform: translate(-50%, -100%); pointer-events: none; padding: 3px 8px; background: #203d4dee; border-radius: 4px; color: white; white-space: nowrap; font: 12px/1.5 var(--mono); }
+.model-label::after { content: ""; position: absolute; left: 50%; bottom: -5px; border: 5px solid transparent; border-bottom: 0; border-top-color: #203d4dee; transform: translateX(-50%); }
+.playback { padding: 15px 19px 17px; border-top: 1px solid var(--edge); }
+.playback h3 { margin: 3px 0; }
+.transport { gap: 10px; margin-top: 11px; }
+.transport input { flex: 1; min-width: 28px; accent-color: var(--accent); }
+.transport select { padding: 7px 4px; }
+#play, .primary, #liveStart:enabled { color: white; background: var(--accent); border-color: var(--accent); }
+#play:hover:enabled, .primary:hover:enabled, #liveStart:hover:enabled { background: #064e49; }
+#count, #state, #feedback, #liveInfo, .hint, #report, #inspector, .muted, .data-source { color: var(--muted); }
+#state, #feedback, #liveInfo, #report, #inspector, .muted, .data-source, .run-link { font-size: 14px; }
+.protocol, .bottom section { padding: 19px 21px; }
+label { display: block; font-size: 14px; font-weight: 600; margin: 13px 0 6px; }
+textarea, #barcode {
+  box-sizing: border-box; width: 100%; border: 1px solid #b7c8cb; background: #fafcfc;
+  padding: 9px 10px; border-radius: 6px; color: var(--ink); font-size: 15px;
+}
+textarea { display: block; min-height: 108px; resize: vertical; }
+textarea:read-only { background: #f2f6f5; }
+.primary, #liveStart { width: 100%; margin-top: 12px; padding: 10px 12px; }
+#feedback { margin-top: 6px; }
+#feedback:empty { display: none; }
+.live { border-top: 1px solid var(--edge); margin-top: 17px; padding-top: 14px; }
+.live p { margin-top: 5px; }
+.run-link { display: inline-block; font-weight: 650; color: var(--accent); margin-top: 10px; }
+.bottom { margin-top: 18px; }
+.muted { padding: 16px 0 2px; }
+.parameters { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 14px 0 16px; }
+.parameters dt { color: var(--muted); font-size: 13px; }
+.parameters dd { margin-top: 1px; color: #20474c; font: 14px/1.4 var(--mono); }
+#stepList { list-style: none; padding: 0; max-height: 320px; overflow: auto; border-top: 1px solid var(--edge); }
+#stepList:empty { display: none; }
+#stepList button {
+  width: 100%; display: grid; grid-template-columns: 2.2em minmax(84px, .7fr) 2fr;
+  text-align: left; align-items: baseline; gap: 8px; border: 0; border-bottom: 1px solid #e4e9e9;
+  border-radius: 0; padding: 9px 6px; font-weight: 400; font-size: 14px;
+}
+#stepList button[aria-current=step] { box-shadow: inset 3px 0 var(--accent); background: #e5f3ed; }
+.step-number { text-align: center; font: 12px var(--mono); color: var(--muted); }
+.step-device { color: #22535a; font-weight: 650; }
+.stations { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+.stations button { font-size: 13px; padding: 6px 9px; }
+.stations [aria-pressed=true] { color: #075e56; border-color: #2d847a; background: #e3f2ed; }
+.data-source { padding: 13px 0; margin-top: 13px; border-top: 1px solid var(--edge); }
+.data-source button { margin-top: 8px; }
+.transfers { border-top: 1px solid var(--edge); padding-top: 11px; }
+summary { cursor: pointer; font-weight: 600; }
+#report { margin-top: 8px; }
+#history { max-height: 170px; overflow: auto; padding-left: 22px; color: #36515c; font: 13px/1.7 var(--mono); }
+#history:empty { display: none; }
+[hidden] { display: none !important; }
+@media (max-width: 900px) {
+  .workspace, .bottom { grid-template-columns: 1fr; }
+  .viewport { height: clamp(280px, 50vw, 460px); }
+  .team { display: none; }
+}
+@media (max-width: 500px) {
+  main { padding: 16px 9px 26px; }
+  .app-bar { gap: 14px; padding: 0 12px; }
+  .brand { font-size: 16px; } nav { gap: 13px; }
+  nav a, .view-tools button { font-size: 12px; }
+  .page-head { align-items: start; flex-direction: column; gap: 9px; }
+  .view-head, .playback, .protocol, .bottom section { padding: 12px; }
+  .view-tools button { padding: 5px; }
+  .legend { font-size: 10px; gap: 6px; }
+  .camera { right: 6px; }
+  .transport { gap: 5px; }
+  .transport button { padding: 7px; }
+  #stepList button { grid-template-columns: 1.6em minmax(68px, .8fr) 2fr; gap: 5px; }
+}
+
+</style>
+  
+</head>
+<body>
+  <header class="app-bar">
+    <div class="brand"><span class="mark" aria-hidden="true">W</span>Workcell Studio</div>
+    <nav aria-label="Arbeitsbereiche">
+      <a href="/" aria-current="page">3D-Labor</a>
+      <a href="/wash">Wash Check</a>
+      <a href="/wash#run">Laufstatus</a>
+    </nav>
+    <span class="team">Team Reagent</span>
+  </header>
+  <main>
+    <div class="page-head">
+      <div>
+        <p class="kicker">SIM-7 &nbsp;/&nbsp; LIGHTS OUT</p>
+        <h1>Automatischer Plattenlauf</h1>
+      </div>
+      <span class="mode" id="mode">Lokale Simulation</span>
+    </div>
+
+    <div class="workspace">
+      <section class="viewer" aria-labelledby="viewerHeading">
+        <div class="view-head">
+          <h2 id="viewerHeading">3D-Workcell</h2>
+          <div class="view-tools">
+            <button type="button" id="iso" aria-pressed="true">Perspektive</button>
+            <button type="button" id="top" aria-pressed="false">Draufsicht</button>
+            <button type="button" id="saveImage">Bild speichern</button>
+          </div>
+        </div>
+        <div class="viewport">
+          <canvas id="lab" tabindex="0" aria-label="3D-Workcell. Zum Drehen ziehen oder Pfeiltasten verwenden. Plus und Minus zoomen, Pos1 setzt die Ansicht zurück.">PF400, Plattenstand, BioShake, Infinite 200 Pro und VSpin mit Access2. Die Plattenpositionen stehen unter dem Modell.</canvas>
+          <div class="legend"><span><i class="p1"></i>Probe P1</span><span><i class="cw"></i>Gegengewicht CW</span></div>
+          <div class="camera">
+            <button type="button" id="minus" aria-label="Verkleinern">−</button>
+            <button type="button" id="plus" aria-label="Vergrößern">+</button>
+            <button type="button" id="resetCam" title="Ansicht zurücksetzen" aria-label="Ansicht zurücksetzen">⟲</button>
+          </div>
+        </div>
+        <div class="playback">
+          <div class="line"><span class="kicker">SIMULATION</span><span id="count">Ausgangslage</span></div>
+          <h3 id="action">Platten am Eingang</h3><p id="state"></p>
+          <div class="transport">
+            <button type="button" id="play" disabled>Abspielen</button>
+            <input id="scrub" aria-label="Simulationsschritt" type="range" min="0" max="18" value="0" disabled>
+            <select id="speed" aria-label="Wiedergabegeschwindigkeit">
+              <option value="1">1×</option><option value="2">2×</option><option value="4">4×</option>
+            </select>
+            <button type="button" id="next" disabled>Weiter</button>
+          </div>
+        </div>
+      </section>
+
+      <aside class="protocol" aria-labelledby="protocolHeading">
+        <h2 id="protocolHeading">Versuchsprotokoll</h2>
+        <label for="source" id="sourceLabel">Arbeitsanweisung</label>
+        <textarea id="source" rows="6" spellcheck="false">Mische P1 für 60 s bei 500 rpm. Zentrifugiere P1 mit CW für 60 s bei 1500 rpm. Lies alle 96 Wells bei 492 nm. Lege P1 auf OUT_1 und CW auf OUT_2.</textarea>
+        <label for="barcode">Probenbarcode</label>
+        <input id="barcode" value="DEMO-P1" maxlength="128" autocomplete="off">
+        <button type="button" class="primary" id="prepare">Experiment vorbereiten</button>
+        <p id="feedback" role="status"></p>
+        <div class="live">
+          <h3>Ausführung auf sim-7</h3>
+          <p id="liveInfo" role="status">Bereite den Plan vor und prüfe den Ablauf in der Simulation.</p>
+          <button type="button" id="liveStart" disabled>Auf sim-7 starten</button>
+          <a id="openRun" class="run-link" href="/wash#run" hidden>Laufstatus und Bedienereingaben öffnen</a>
+        </div>
+      </aside>
+    </div>
+
+    <div class="bottom">
+      <section class="plan" aria-labelledby="planHeading">
+        <div class="line"><h2 id="planHeading">Arbeitsplan</h2><span id="planProgress" class="hint"></span></div>
+        <p id="emptyPlan" class="muted">Bereite das Experiment vor, um die Geräteschritte und Übergaben zu sehen.</p>
+        <dl id="params" class="parameters" hidden></dl>
+        <ol id="stepList" aria-label="Geräteschritte"></ol>
+      </section>
+      <section class="inspector" aria-labelledby="stationHeading">
+        <h2 id="stationHeading">Geräteverbund</h2>
+        <div id="stations" class="stations" aria-label="Station auswählen"></div>
+        <p id="inspector"></p>
+        <div class="data-source">
+          <p id="layoutSource">Aufbau nach Gerätehandbuch · Gehäuse schematisch</p>
+          <button type="button" id="syncLayout">Daten aus sim-7 lesen</button>
+        </div>
+        <details class="transfers">
+          <summary>Plattenverlauf</summary>
+          <p id="report"></p><ol id="history"></ol>
+        </details>
+      </section>
+    </div>
+  </main>
+<script id="offline-plan" type="application/json">{"source":"Mische P1 f\u00fcr 60 s bei 500 rpm. Zentrifugiere P1 mit CW f\u00fcr 60 s bei 1500 rpm. Lies alle 96 Wells bei 492 nm. Lege P1 auf OUT_1 und CW auf OUT_2.","parameters":{"mix_s":60,"mix_rpm":500,"spin_s":60,"spin_rpm":1500},"grammar":{"verbs":"\\b(?:(?:mische|misch|sch\u00fcttel[e]?|sch\u00fcttle|mix|shake)|(?:zentrifugiere|zentrifugier|spin|centrifuge)|(?:lies|lese|miss|messe|read|measure)|(?:lege|leg|stelle|stell|bringe|bring|put|place|return|move))\\b","order":"(?:bitte|zuerst|erst|dann|danach|anschliessend|abschliessend|zuletzt|zum schluss|please|first|then|next|finally)","mix":"(?:mische|misch|sch\u00fcttel[e]?|sch\u00fcttle|mix|shake)","spin":"(?:zentrifugiere|zentrifugier|spin|centrifuge)","sample":"(?:(?:die |the )?(?:probe|platte|sample|plate) )?p1","duration":"(?\u003c![\\w.,+-])(\\d{1,6}(?:[.,]\\d{1,3})?)\\s*(sekunden?|seconds?|secs?|sek|minuten?|minutes?|mins?|s)\\b","speed":"(?\u003c![\\w.,+-])(\\d{1,6})\\s*(?:rpm|u/min|umdrehungen pro minute)\\b","balance":"(?:zusammen mit|mit|with) (?:(?:dem |das |the )?(?:gegengewicht|gegengewichtsplatte|ausgleichsplatte|counterweight) )?cw(?: (?:als (?:das )?gegengewicht|as (?:the )?counterweight))?","devices":{"spin":"(?:in (?:der |the )?vspin|in der zentrifuge)","mix":"(?:auf dem (?:bioshake|sch\u00fcttler)|on (?:the )?shaker)"},"measures":"(?:(?:(?:f\u00fcr|for) )?@time(?: lang)? (?:(?:bei|mit|at) )?@speed|(?:(?:bei|mit|at) )?@speed (?:(?:f\u00fcr|for) )?@time(?: lang)?)","measurement":"(?:lies|lese|miss|messe|read|measure) (?:(?:(?:die |the )?(?:probe|platte|sample|plate) )?p1 )?(?:(?:die absorbanz (?:von |in )?|the absorbance of )?(?:alle[nr]? |all (?:of )?(?:the )?)?96[ -]wells (?:bei|at) 492\\s*nm|(?:bei|at) 492\\s*nm,? (?:alle[nr]? |all (?:of )?(?:the )?)?96[ -]wells)(?: aus)?","placement":"(?:lege|leg|stelle|stell|bringe|bring|put|place|return|move) (?:(?:die |the )?(?:probe|platte|sample|plate) )?p1 (?:auf|nach|an|in|to|on|at) out_1 (?:und|and) (?:(?:dem |das |the )?(?:gegengewicht|gegengewichtsplatte|ausgleichsplatte|counterweight) )?cw (?:auf|nach|an|in|to|on|at) out_2(?: ab)?","descriptions":{"mix":"Platte fixieren, {seconds} s bei {rpm} rpm mischen und freigeben","spin":"Ausbalanciertes Paar {seconds} s bei {rpm} rpm zentrifugieren"},"official":"# Level 4: Lights out\n\n> Sunday, 23:00. The validation passed. On Monday the lab runs the assay on 40 plates, and nobody wants to\n> carry plates all night. Lab 4 has a workcell: a PF400 robot arm on a rail, with a shaker, a VSpin centrifuge\n> with a loader, and a reader along the rail. The service engineer taught the arm last week. Mara leaves a sketch of\n> the bench and a note: \"If it runs one plate without me, it runs forty.\"\n\n## Purpose\n\nProcess 1 plate through the workcell with the robot arm: mix, spin, read, and put it back. The operator only\nloads the workcell at the start and unloads it at the end, plus any step that no device can do.\n\n## Devices\n\n| Role | Device type |\n|---|---|\n| Robot arm | Brooks PreciseFlex 400 on a linear rail |\n| Shaker | BioShake 3000-T elm |\n| Centrifuge | Agilent VSpin with Access2 loader |\n| Reader | Tecan Infinite 200 Pro |\n\n## The bench\n\nThe stations stand along the rail in this order. Each station is a nest where the arm can put and pick a plate.\n\nSeen from the rail, from left to right:\n\n```\nSBS 300 \u2500 HETTICH   VSPIN_LOADER   READER   BIOSHAKE   OUT_2  OUT_1  IN_2  IN_1   STX_TRANSFER \u2500 STX110\nrail +500 mm  \u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026\u2026  rail \u2212500 mm\n```\n\nLevel 4 uses `IN_1`, `IN_2`, `BIOSHAKE`, `VSPIN_LOADER`, `READER`, `OUT_1`, and `OUT_2`.\n\nThe arm of your set has teach points for every station: `NEST`, `APPROACH`, `TRANSITION`, and `SAFE` (see\n[DEVICES.md](../DEVICES.md), \"The workcell\"). Use them. Do not change or delete them. If your workflow needs\nmore points, add your own as `\u003cTEAM_NAME>/\u003cname>`. The organizers do not delete your teach points before the\nscored run.\n\n## Materials\n\n- 1 developed ELISA plate (P1) with a barcode, at `IN_1`.\n- 1 counterweight plate (CW), balanced to P1, at `IN_2`.\n\n## Procedure\n\n1. Mix P1 on the shaker for 60 s at 500 rpm.\n2. Centrifuge P1 for 60 s at 1500 rpm in the VSpin, with CW as the counterweight. Either plate can use either\n   bucket; the 2 plates are in opposite buckets.\n3. Read P1 at 492 nm, all 96 wells.\n4. Put P1 on `OUT_1` and CW on `OUT_2`.\n5. Report where each plate was, and when.\n\n## Operator inputs\n\n| Field | Type | When |\n|---|---|---|\n| `barcode` | text | at the start, the barcode of P1 (the operator has already put P1 on `IN_1` and CW on `IN_2`) |\n\n## Result\n\n```json\n{\n  \"protocol\": \"L4\",\n  \"plate\": \"\u003cbarcode>\",\n  \"history\": [\n    {\"plate\": \"P1\", \"from\": \"IN_1\", \"to\": \"BIOSHAKE\", \"at\": \"2026-12-01T10:00:00Z\"}\n  ],\n  \"readings\": {\"A1\": 0.0, \"...\": 0.0},\n  \"mean\": 0.0\n}\n```\n\n`history` has one entry for every move of every plate, in order. A move into or out of the centrifuge\nbuckets is a move to or from `VSPIN_BUCKET_1` or `VSPIN_BUCKET_2`.\n\n## Workflow\n\nDisplay name: `Level 4`."},"frames":[{"kind":"init","device":"Workcell","description":"Roboter referenzieren und VSpin initialisieren","plate":"","source":"","target":"","plates":{"P1":"IN_1","CW":"IN_2"},"reader_open":false,"mixed":false,"spun":false,"measured":false},{"kind":"move","device":"PF400","description":"P1 \u00b7 IN_1 \u2192 BIOSHAKE","plate":"P1","source":"IN_1","target":"BIOSHAKE","plates":{"P1":"BIOSHAKE","CW":"IN_2"},"reader_open":false,"mixed":false,"spun":false,"measured":false},{"kind":"mix","device":"BioShake","description":"Platte fixieren, 60 s bei 500 rpm mischen und freigeben","plate":"","source":"","target":"","plates":{"P1":"BIOSHAKE","CW":"IN_2"},"reader_open":false,"mixed":true,"spun":false,"measured":false},{"kind":"move","device":"PF400","description":"P1 \u00b7 BIOSHAKE \u2192 VSPIN_LOADER","plate":"P1","source":"BIOSHAKE","target":"VSPIN_LOADER","plates":{"P1":"VSPIN_LOADER","CW":"IN_2"},"reader_open":false,"mixed":true,"spun":false,"measured":false},{"kind":"move","device":"Access2","description":"P1 \u00b7 VSPIN_LOADER \u2192 VSPIN_BUCKET_1","plate":"P1","source":"VSPIN_LOADER","target":"VSPIN_BUCKET_1","plates":{"P1":"VSPIN_BUCKET_1","CW":"IN_2"},"reader_open":false,"mixed":true,"spun":false,"measured":false},{"kind":"move","device":"PF400","description":"CW \u00b7 IN_2 \u2192 VSPIN_LOADER","plate":"CW","source":"IN_2","target":"VSPIN_LOADER","plates":{"P1":"VSPIN_BUCKET_1","CW":"VSPIN_LOADER"},"reader_open":false,"mixed":true,"spun":false,"measured":false},{"kind":"move","device":"Access2","description":"CW \u00b7 VSPIN_LOADER \u2192 VSPIN_BUCKET_2","plate":"CW","source":"VSPIN_LOADER","target":"VSPIN_BUCKET_2","plates":{"P1":"VSPIN_BUCKET_1","CW":"VSPIN_BUCKET_2"},"reader_open":false,"mixed":true,"spun":false,"measured":false},{"kind":"spin","device":"VSpin","description":"Ausbalanciertes Paar 60 s bei 1500 rpm zentrifugieren","plate":"","source":"","target":"","plates":{"P1":"VSPIN_BUCKET_1","CW":"VSPIN_BUCKET_2"},"reader_open":false,"mixed":true,"spun":true,"measured":false},{"kind":"move","device":"Access2","description":"P1 \u00b7 VSPIN_BUCKET_1 \u2192 VSPIN_LOADER","plate":"P1","source":"VSPIN_BUCKET_1","target":"VSPIN_LOADER","plates":{"P1":"VSPIN_LOADER","CW":"VSPIN_BUCKET_2"},"reader_open":false,"mixed":true,"spun":true,"measured":false},{"kind":"extend","device":"Infinite 200 Pro","description":"Reader-Tr\u00e4ger ausfahren","plate":"","source":"","target":"","plates":{"P1":"VSPIN_LOADER","CW":"VSPIN_BUCKET_2"},"reader_open":true,"mixed":true,"spun":true,"measured":false},{"kind":"move","device":"PF400","description":"P1 \u00b7 VSPIN_LOADER \u2192 READER","plate":"P1","source":"VSPIN_LOADER","target":"READER","plates":{"P1":"READER","CW":"VSPIN_BUCKET_2"},"reader_open":true,"mixed":true,"spun":true,"measured":false},{"kind":"retract","device":"Infinite 200 Pro","description":"Reader-Tr\u00e4ger einfahren","plate":"","source":"","target":"","plates":{"P1":"READER","CW":"VSPIN_BUCKET_2"},"reader_open":false,"mixed":true,"spun":true,"measured":false},{"kind":"read","device":"Infinite 200 Pro","description":"Absorbanz aller 96 Wells messen","plate":"","source":"","target":"","plates":{"P1":"READER","CW":"VSPIN_BUCKET_2"},"reader_open":false,"mixed":true,"spun":true,"measured":true},{"kind":"move","device":"Access2","description":"CW \u00b7 VSPIN_BUCKET_2 \u2192 VSPIN_LOADER","plate":"CW","source":"VSPIN_BUCKET_2","target":"VSPIN_LOADER","plates":{"P1":"READER","CW":"VSPIN_LOADER"},"reader_open":false,"mixed":true,"spun":true,"measured":true},{"kind":"move","device":"PF400","description":"CW \u00b7 VSPIN_LOADER \u2192 OUT_2","plate":"CW","source":"VSPIN_LOADER","target":"OUT_2","plates":{"P1":"READER","CW":"OUT_2"},"reader_open":false,"mixed":true,"spun":true,"measured":true},{"kind":"extend","device":"Infinite 200 Pro","description":"Reader-Tr\u00e4ger zur Entnahme ausfahren","plate":"","source":"","target":"","plates":{"P1":"READER","CW":"OUT_2"},"reader_open":true,"mixed":true,"spun":true,"measured":true},{"kind":"move","device":"PF400","description":"P1 \u00b7 READER \u2192 OUT_1","plate":"P1","source":"READER","target":"OUT_1","plates":{"P1":"OUT_1","CW":"OUT_2"},"reader_open":true,"mixed":true,"spun":true,"measured":true},{"kind":"retract","device":"Infinite 200 Pro","description":"Leeren Tr\u00e4ger einfahren","plate":"","source":"","target":"","plates":{"P1":"OUT_1","CW":"OUT_2"},"reader_open":false,"mixed":true,"spun":true,"measured":true}],"block":"Dateivorschau \u00b7 sim-7 ist getrennt."}</script>
+<script>
+"use strict";
+
+// The exporter embeds the workflow vocabulary, official text and device frames from Python.
+function compileOfflineCell(source, example) {
+  const grammar = example.grammar;
+  if (source.trim().replace(/\r\n/g, "\n") === grammar.official) return example;
+  const text = source.normalize("NFKC").toLowerCase().replaceAll("ß", "ss")
+    .replaceAll(String.fromCharCode(96), "").replace(/^[ \t]*(?:[-*]|\d{1,2}[.)])[ \t]+/gm, "")
+    .replace(/\bout[\s-]+([12])\b/g, "out_$1").replace(/\s+/g, " ").trim();
+  const matches = [...text.matchAll(new RegExp(grammar.verbs, "g"))];
+  const full = (pattern, value) => new RegExp("^(?:" + pattern + ")$").test(value);
+  if (matches.length !== 4 || !full("(?:" + grammar.order + "[\\s,]+)*", text.slice(0, matches[0].index))) {
+    throw Error("Vier Schritte beschreiben: Mischen, Zentrifugieren mit CW, Messen und Ablegen.");
+  }
+  const trailing = new RegExp("(?:[\\s.,;!]+(?:" + grammar.order + "|und|and))+$");
+  const parts = matches.map((match, index) => {
+    const clause = text.slice(match.index, matches[index + 1]?.index ?? text.length).replace(/[ .;,!]+$/, "");
+    return index === 3 ? clause : clause.replace(trailing, "").replace(/[ .;,!]+$/, "");
+  });
+  const parameters = {};
+  for (const [index, kind] of ["mix", "spin"].entries()) {
+    const label = kind === "mix" ? "Mischen" : "Zentrifugieren";
+    const start = parts[index].match(new RegExp("^" + grammar[kind] + " " + grammar.sample + "\\b"));
+    if (!start) throw Error(label + ": P1 als Probe angeben.");
+    const tail = parts[index].slice(start[0].length);
+    const duration = [...tail.matchAll(new RegExp(grammar.duration, "g"))];
+    const speed = [...tail.matchAll(new RegExp(grammar.speed, "g"))];
+    if (duration.length !== 1 || speed.length !== 1) throw Error(label + ": genau eine Zeit und eine Drehzahl angeben.");
+    let words = tail.replace(new RegExp(grammar.duration), "@time").replace(new RegExp(grammar.speed), "@speed");
+    if (kind === "spin") {
+      const balance = new RegExp("(?<!\\w)" + grammar.balance + "\\b", "g");
+      if ([...words.matchAll(balance)].length !== 1) throw Error("CW als Gegengewicht angeben.");
+      words = words.replace(balance, "");
+    }
+    words = words.replace(new RegExp("(?<!\\w)" + grammar.devices[kind] + "\\b", "g"), "")
+      .replaceAll(",", " ").trim().replace(/\s+/g, " ");
+    if (!full(grammar.measures, words)) throw Error(label + ": zusätzliche oder unklare Angaben.");
+    const [whole, fraction = ""] = duration[0][1].replace(",", ".").split(".");
+    const seconds = Number(whole + fraction) * (duration[0][2].startsWith("min") ? 60 : 1) / 10 ** fraction.length;
+    const rpm = Number(speed[0][1]);
+    if (!Number.isInteger(seconds) || seconds < 1 || (kind === "mix" && seconds > 999999)) throw Error(label + ": Zeit in ganzen Sekunden im Gerätebereich angeben.");
+    const bounds = kind === "mix" ? [100, 2500] : [1, 1875];
+    if (rpm < bounds[0] || rpm > bounds[1]) throw Error(label + ": Drehzahl muss zwischen " + bounds.join(" und ") + " rpm liegen.");
+    parameters[kind + "_s"] = seconds;
+    parameters[kind + "_rpm"] = rpm;
+  }
+  if (!full(grammar.measurement, parts[2])) throw Error("Messung: alle 96 Wells bei 492 nm angeben.");
+  if (!full(grammar.placement, parts[3])) throw Error("Ablage: P1 auf OUT_1 und CW auf OUT_2 angeben.");
+  const frames = example.frames.map(frame => {
+    const description = grammar.descriptions[frame.kind];
+    if (!description) return frame;
+    return {...frame, description: description.replace("{seconds}", parameters[frame.kind + "_s"])
+      .replace("{rpm}", parameters[frame.kind + "_rpm"])};
+  });
+  return {...example, source, parameters, frames};
+}
+
+</script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const initialPlates = {P1:"IN_1", CW:"IN_2"};
+const stations = [
+  {name:"Plattenstand", slots:["IN_1","IN_2","OUT_1","OUT_2"], anchor:[-5,0.65,0.45]},
+  {name:"BioShake", slots:["BIOSHAKE"], anchor:[-1.1,1.05,0.15]},
+  {name:"Infinite 200 Pro", slots:["READER"], anchor:[1.5,2.1,-1.05]},
+  {name:"VSpin / Access2", slots:["VSPIN_LOADER","VSPIN_BUCKET_1","VSPIN_BUCKET_2"], anchor:[5.5,2.3,-1.1]},
+  {name:"PF400", slots:[], anchor:[0,2.5,2.8]},
+  {name:"Liconic STX110", slots:["STX_TRANSFER"], anchor:[-9.5,3.8,-1.1]},
+  {name:"Hettich SBS 300", slots:["HETTICH"], anchor:[9.5,2.5,-1.0]}
+];
+// X on screen follows the longitudinal Y positions in DEVICES.md, in units of 100 mm.
+// The housings, elevations and motion paths are illustrative geometry.
+const nests = {
+  IN_1:[-7,.42,.48], IN_2:[-5.65,.42,.48], OUT_1:[-4.3,.42,.48], OUT_2:[-2.95,.42,.48],
+  BIOSHAKE:[-1.1,.90,.30], READER:[1.5,.75,.66], VSPIN_LOADER:[5.5,.69,.65],
+  VSPIN_BUCKET_1:[4.87,1.54,-1.06], VSPIN_BUCKET_2:[6.13,1.54,-1.06]
+};
+const mix = (a,b,t) => a+(b-a)*t;
+const between = (a,b,t) => a.map((v,i)=>mix(v,b[i],t));
+const clamp = (v,lo,hi) => Math.max(lo,Math.min(hi,v));
+const smooth = t => t*t*(3-2*t);
+const TAU = Math.PI*2;
+const palette = {
+  shell:"#e5eced", panel:"#c6d2d6", metal:"#a3b8c2", dark:"#334957", black:"#233540",
+  silver:"#ccdbe1", teal:"#11bc99", orange:"#efaf48", joint:"#668294", foot:"#586f7d"
+};
+
+// Build solid meshes with directional face lighting; shared meshes stay in GPU memory.
+class Mesh {
+  constructor(){this.data=[];this.faces=[];}
+  face(points,color) {
+    const [a,b,c]=points, u=b.map((n,i)=>n-a[i]), v=c.map((n,i)=>n-a[i]);
+    const n=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const light=clamp(.79+(-.34*n[0]+.73*n[1]+.45*n[2])*.27/(Math.hypot(...n)||1),.59,1.06);
+    const raw=parseInt(color.slice(1),16);
+    const rgb=[raw>>16,(raw>>8)&255,raw&255].map(k=>Math.min(255,k*light)/255);
+    this.faces.push({points,fill:"rgb("+rgb.map(k=>Math.round(k*255)).join(",")+")"});
+    for(let i=1;i<points.length-1;i++)for(const p of [a,points[i],points[i+1]])this.data.push(...p,...rgb);
+  }
+  prism(ring,y,height,color) {
+    const low=ring.map(([x,z])=>[x,y,z]), high=ring.map(([x,z])=>[x,y+height,z]);
+    this.face(high.slice().reverse(),color);
+    this.face(low,color);
+    for(let i=0;i<ring.length;i++){const j=(i+1)%ring.length;this.face([low[i],high[i],high[j],low[j]],color);}
+  }
+  box(x,y,z,w,h,d,color,bevel=0,angle=0) {
+    const a=w/2,b=d/2,k=Math.min(bevel,a*.8,b*.8);
+    const ring=k?[[-a+k,-b],[a-k,-b],[a,-b+k],[a,b-k],[a-k,b],[-a+k,b],[-a,b-k],[-a,-b+k]]:[[-a,-b],[a,-b],[a,b],[-a,b]];
+    const cs=Math.cos(angle),sn=Math.sin(angle);
+    this.prism(ring.map(([u,v])=>[x+u*cs-v*sn,z+u*sn+v*cs]),y,h,color);
+  }
+  cylinder(x,y,z,r,h,color,sides=20) {
+    this.prism(Array.from({length:sides},(_,i)=>[x+r*Math.cos(i*TAU/sides),z+r*Math.sin(i*TAU/sides)]),y,h,color);
+  }
+  link(a,b,y,w,h,color) {
+    const dx=b[0]-a[0], dz=b[1]-a[1];
+    this.box((a[0]+b[0])/2,y,(a[1]+b[1])/2,Math.hypot(dx,dz)+w*.55,h,w,color,w*.32,Math.atan2(dz,dx));
+  }
+}
+function buildLab(){
+  const m=new Mesh(),p=palette;
+  // Floor tiles, bench casts and extruded aluminium frame.
+  m.box(0,-2.62,0,32,.03,16,"#dbe5e8",.32);
+  for(let x=-16;x<=16;x+=2)m.box(x,-2.586,0,.013,.004,15,"#becfd6");
+  for(let z=-6;z<=6;z+=2)m.box(0,-2.586,z,32,.004,.013,"#becfd6");
+  m.box(.12,-2.576,.16,23.3,.01,6.45,"#c0cfd4",.7);
+  for(const x of [-11,0,11]) for(const z of [-2.32,2.95]){
+    m.cylinder(x,-2.56,z,.25,.13,p.foot); m.box(x,-2.43,z,.28,2.1,.30,p.silver,.045);
+    m.box(x,-2.36,z+.153,.05,1.96,.012,p.joint);
+  }
+  for(const z of [-2.32,2.95]){m.box(0,-1.95,z,22,.22,.21,p.metal);m.box(0,-.52,z,22.4,.28,.25,p.silver);}
+  for(const x of [-11,0,11])m.box(x,-1.95,.32,.2,.22,5.5,p.metal);
+  m.box(0,-.32,.30,23.4,.29,6.35,p.silver,.10);m.box(0,-.035,.30,23.45,.05,6.39,"#536b78",.10);
+  // Linear slide, end stops and two guide rods.
+  m.box(0,.025,2.65,12.25,.17,.89,p.black,.10);
+  for(const z of [2.35,2.95])m.box(0,.195,z,11.98,.09,.13,p.silver,.045);
+  for(const x of [-5.98,5.98])m.box(x,.19,2.65,.20,.25,.86,p.joint,.04);
+  for(const loc of stations[0].slots){
+    const [x,,z]=nests[loc];
+    m.box(x,.02,z,1.28,.13,1.08,p.black,.12);m.box(x,.15,z,1.21,.23,1.00,p.silver,.06);
+    m.box(x,.38,z,1.14,.04,.90,p.dark,.03);
+    for(const dx of [-.54,.54])for(const dz of [-.41,.41])m.cylinder(x+dx,.40,z+dz,.052,.11,p.metal,8);
+  }
+  // Orbital shaker: machined base, dark drive housing and clamping jaws.
+  m.box(-1.1,.025,.17,1.74,.17,1.72,p.black,.12);m.box(-1.1,.19,.17,1.65,.48,1.64,p.shell,.13);
+  m.box(-1.1,.67,.23,1.49,.18,1.37,p.joint,.10);m.box(-1.1,.85,.30,1.21,.05,.97,p.black,.04);
+  for(const dx of [-.67,.67])m.box(-1.1+dx,.84,.30,.15,.22,.81,p.silver,.04);
+  m.box(-1.1,.38,1.0,.45,.12,.028,p.dark);m.box(-.98,.41,1.02,.08,.04,.02,p.teal);
+  // Enclosed reader, front aperture and recessed user interface.
+  m.box(1.5,.025,-1.0,2.83,.18,2.50,p.black,.12);
+  m.box(1.5,.20,-1.0,2.78,1.63,2.45,p.shell,.19);
+  m.box(1.5,1.82,-1.0,2.70,.15,2.39,p.panel,.18);
+  m.box(1.5,.56,.236,2.35,.61,.09,p.dark,.04);
+  m.box(1.5,.70,.286,1.41,.27,.055,p.black);
+  m.box(2.42,1.35,.234,.48,.20,.055,p.joint,.035);m.box(2.42,1.41,.27,.30,.058,.018,p.teal);
+  for(let i=0;i<8;i++)m.box(2.895,.58+i*.105,-1.37,.018,.036,.84,p.joint);
+  // VSpin cutaway: cabinet side walls enclose a visible rotor and loader.
+  m.box(5.5,.025,-1.05,3.54,.18,2.79,p.black,.16);
+  m.box(5.5,.20,-1.05,3.47,1.04,2.72,p.shell,.18);
+  m.box(5.5,1.24,-1.05,3.32,.095,2.58,p.joint,.15);
+  for(const dx of [-1.57,1.57])m.box(5.5+dx,1.33,-1.05,.19,.73,2.48,p.panel,.08);
+  m.box(5.5,1.33,-2.23,3.22,.75,.16,p.shell,.06);
+  m.box(5.5,.035,.71,1.75,.39,1.13,p.panel,.09);m.box(5.5,.43,.65,1.55,.18,.99,p.dark,.06);
+  m.box(5.5,.61,.65,1.30,.08,.92,p.metal,.04);
+  for(let i=0;i<6;i++)m.box(6.52,.40+i*.102,.320,.47,.03,.021,p.joint);
+  m.cylinder(5.5,1.33,-1.06,1.19,.13,p.dark,48);
+  // Other documented workcell stations, idle during the Level 4 protocol.
+  m.box(-9.5,.025,-.91,2.74,.23,2.79,p.dark,.10);
+  m.box(-9.5,.255,-1.04,2.70,3.30,2.49,p.shell,.13);
+  m.box(-9.5,3.55,-1.04,2.73,.14,2.50,p.panel,.09);
+  m.box(-9.5,.68,.215,2.13,2.41,.10,p.joint,.09);
+  m.box(-9.5,.92,.28,1.58,1.88,.04,p.dark,.07);
+  for(let i=0;i<7;i++)m.box(-9.5,1.12+i*.22,.31,1.40,.035,.02,p.joint);
+  m.box(-8.56,1.22,.30,.10,.72,.10,p.silver,.02);
+  m.box(-9.5,.36,.57,1.41,.22,.93,p.metal,.06);
+  m.box(9.5,.025,-.97,2.98,.20,2.69,p.dark,.12);
+  m.box(9.5,.22,-.97,2.90,1.63,2.62,p.shell,.20);
+  m.box(9.5,1.85,-.97,2.88,.18,2.58,p.joint,.18);
+  m.cylinder(9.5,2.03,-1.04,.99,.14,p.panel,36);
+  m.box(9.5,.75,.36,1.41,.66,.08,p.black,.04);
+  m.box(9.5,.63,.54,1.42,.12,.58,p.metal,.035);
+  m.box(10.49,1.36,.36,.39,.17,.04,p.joint);
+  return m;
+}
+function drawPlate(m,name,xyz,angle=0){
+  const [x,y,z]=xyz,col=name==="P1"?palette.teal:palette.orange;
+  m.box(x,y,z,1.09,.12,.74,col,.047,angle);
+  const c=Math.cos(angle),s=Math.sin(angle);
+  // Individual wells are stamped into the top surface of P1.
+  if(name==="P1")for(let i=0;i<12;i++)for(let j=0;j<8;j++){
+    const u=(i-5.5)*.084,v=(j-3.5)*.084;
+    const cx=x+u*c-v*s, cz=z+u*s+v*c;
+    m.face([[cx-.025,y+.122,cz],[cx,y+.122,cz+.025],[cx+.025,y+.122,cz],[cx,y+.122,cz-.025]],"#13625b");
+  }
+  else m.box(x,y+.12,z,.54,.016,.14,"#fff1c7",.03,angle);
+}
+function drawArm(m,tip,rail){
+  const p=palette,[x,y,z]=tip, base=[rail,2.65],end=[x,z+.55];
+  const dx=end[0]-base[0],dz=end[1]-base[1],length=Math.max(.001,Math.hypot(dx,dz));
+  const bow=Math.sqrt(Math.max(0,1.65**2-length**2/4));
+  const elbow=[(base[0]+end[0])/2-dz/length*bow,(base[1]+end[1])/2+dx/length*bow];
+  m.box(rail,.28,2.65,1.0,.23,.90,p.joint,.09);m.box(rail,.5,2.65,.78,.26,.77,p.dark,.08);
+  m.box(rail,.76,2.65,.50,2.08,.54,p.silver,.08);m.box(rail,.84,2.94,.13,1.92,.025,p.joint);
+  m.box(rail,2.80,2.65,.53,.12,.57,p.black,.06);
+  const h=y+.57;
+  m.cylinder(rail,h+.06,2.65,.36,.25,p.dark);m.link(base,elbow,h+.11,.47,.19,p.shell);
+  m.cylinder(elbow[0],h+.05,elbow[1],.30,.25,p.joint);m.cylinder(elbow[0],h+.28,elbow[1],.21,.08,p.shell);
+  m.link(elbow,end,h-.05,.36,.16,p.panel);m.cylinder(end[0],h-.11,end[1],.20,.20,p.dark);
+  m.box(x,y+.10,z+.51,.22,.49,.21,p.silver,.035);m.box(x,y+.10,z+.49,1.22,.12,.19,p.black,.04);
+  for(const side of [-.58,.58])m.box(x+side,y+.042,z+.13,.075,.11,.73,p.metal,.025);
+  return [rail,2.97,2.65];
+}
+const park = [0,1.35,1.38];
+function tipAt(frame,t,previous,ready){
+  if(frame?.device!=="PF400")return previous;
+  const a=ready(frame.source),b=ready(frame.target);
+  const liftAt=p=>[p[0],1.90,1.25];
+  const path=[[0,previous],[.12,liftAt(a)],[.25,a],[.4,liftAt(a)],[.73,liftAt(b)],[.88,b],[1,liftAt(b)]];
+  for(let i=1;i<path.length;i++){
+    const [until,end]=path[i],[start,from]=path[i-1];
+    if(t<=until)return between(from,end,smooth((t-start)/(until-start)));
+  }
+  return path.at(-1)[1];
+}
+function buildMotion(frames,index,t){
+  const m=new Mesh(),f=frames[index-1],prev=frames[index-2], before=prev?.plates||initialPlates;
+  const openness=mix(Number(prev?.reader_open||false),Number(f?.reader_open||false),smooth(t));
+  const nest=slot=>slot==="READER"?[1.5,.75,mix(-.51,.66,openness)]:nests[slot];
+  const previousMove=frames.slice(0,Math.max(index-1,0)).filter(s=>s.device==="PF400").at(-1);
+  const previous=previousMove?[nests[previousMove.target][0],1.9,1.25]:park;
+  const tip=tipAt(f,t,previous,nest);
+  m.box(1.5,.63,mix(-.51,.66,openness),1.33,.12,1.02,palette.metal,.05);
+  const rotorAngle=f?.kind==="spin"?smooth(t)*TAU*2:0;
+  m.box(5.5,1.46,-1.06,2.46,.08,.96,palette.metal,.10,rotorAngle);m.cylinder(5.5,1.54,-1.06,.17,.16,palette.joint);
+  const armAnchor=drawArm(m,tip,movingRail(f,t,previousMove));
+  for(const name of ["P1","CW"]){
+    let xyz=nest(before[name]),angle=0;
+    if(f?.kind==="move" && f.plate===name){
+      if(f.device==="PF400")xyz=t<.25?nest(f.source):t>.88?nest(f.target):tip;
+      else xyz=between(nest(f.source),nest(f.target),smooth(t));
+    }
+    if(f?.kind==="spin"){angle=rotorAngle;const offset=xyz[0]-5.5;xyz=[5.5+offset*Math.cos(angle),xyz[1],-1.06+offset*Math.sin(angle)];}
+    if(f?.kind==="mix" && name==="P1")xyz=[xyz[0]+.06*Math.sin(t*TAU*6),xyz[1],xyz[2]+.03*Math.sin(t*TAU*12)];
+    drawPlate(m,name,xyz,angle);
+  }
+  return {mesh:m,armAnchor};
+}
+
+function programFor(gl){
+  const shaders=[
+    [gl.VERTEX_SHADER,`attribute vec3 position, color;
+      uniform vec3 horizontal, vertical, depth;
+      uniform vec2 scale;
+      varying vec3 tint;
+      void main(){
+        gl_Position=vec4(dot(position,horizontal)*scale.x,(dot(position,vertical)-0.25)*scale.y,-dot(position,depth)/42.0,1.0);
+        tint=color;
+      }`],
+    [gl.FRAGMENT_SHADER,`precision mediump float; varying vec3 tint;
+      void main(){gl_FragColor=vec4(tint,1.0);}`]
+  ];
+  const program=gl.createProgram();
+  for(const [kind,source] of shaders){
+    const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+  }
+  gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);return program;
+}
+const canvas=$("lab"), lab=buildLab();
+let gl=canvas.getContext("webgl",{alpha:true,antialias:true}),ctx,program,attrib={},uniform={},fixedBuffer,movingBuffer;
+function initGraphics(){
+  if(!gl){ctx=canvas.getContext("2d");return;}
+  program=programFor(gl);
+  for(const name of ["position","color"]){attrib[name]=gl.getAttribLocation(program,name);gl.enableVertexAttribArray(attrib[name]);}
+  for(const name of ["horizontal","vertical","depth","scale"])uniform[name]=gl.getUniformLocation(program,name);
+  fixedBuffer=gl.createBuffer();movingBuffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,fixedBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(lab.data),gl.STATIC_DRAW);gl.enable(gl.DEPTH_TEST);
+}
+initGraphics();
+let frames=[],pos=0,phase=1,playing=false,planId="",barcode="",version=0,selected=4;
+let reviewCount=0, startBlocked="", pendingStart=false, activeRun="", lastStarted="", lastError="";
+const offline=document.getElementById("offline-plan");
+let yaw=-.32,pitch=.56,zoom=1,raf=0,lastTime=0,motion=null,motionKey="",armAnchor=stations[4].anchor;
+const bubble=document.createElement("span");bubble.className="model-label";bubble.setAttribute("aria-hidden","true");canvas.after(bubble);
+function camera(){
+  const c=Math.cos(yaw),s=Math.sin(yaw),v=Math.sin(pitch),u=Math.cos(pitch);
+  const width=canvas.clientWidth,height=canvas.clientHeight;
+  const unit=Math.min(width/25.5,height/8.65)*zoom;
+  const horizontal=[-c,0,-s],vertical=[s*v,u,-c*v],depth=[-s*u,v,c*u];
+  const dot=(p,q)=>p[0]*q[0]+p[1]*q[1]+p[2]*q[2];
+  return {width,height,unit,horizontal,vertical,depth,project(p){return [width/2+unit*dot(p,horizontal),height/2-unit*(dot(p,vertical)-.25),dot(p,depth)];}};
+}
+function draw(){
+  const cam=camera();if(!cam.width||!cam.height)return;
+  const density=Math.min(window.devicePixelRatio||1,2),w=Math.round(cam.width*density),h=Math.round(cam.height*density);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
+  const key=[version,pos,phase].join("/");
+  const changed=key!==motionKey;
+  if(changed){motion=buildMotion(frames,pos,phase);armAnchor=motion.armAnchor;motionKey=key;}
+  if(gl){
+    gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    for(const name of ["horizontal","vertical","depth"])gl.uniform3fv(uniform[name],cam[name]);
+    gl.uniform2f(uniform.scale,2*cam.unit/cam.width,2*cam.unit/cam.height);
+    for(const [mesh,buffer] of [[lab,fixedBuffer],[motion.mesh,movingBuffer]]){
+      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+      if(buffer===movingBuffer && changed)gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(mesh.data),gl.DYNAMIC_DRAW);
+      gl.vertexAttribPointer(attrib.position,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(attrib.color,3,gl.FLOAT,false,24,12);
+      gl.drawArrays(gl.TRIANGLES,0,mesh.data.length/6);
+    }
+  }else if(ctx){
+    ctx.setTransform(density,0,0,density,0,0);ctx.clearRect(0,0,cam.width,cam.height);
+    const faces=[...lab.faces,...motion.mesh.faces].map(face=>{
+      const points=face.points.map(p=>cam.project(p));
+      return {points,fill:face.fill,depth:points.reduce((a,p)=>a+p[2],0)/points.length};
+    }).sort((a,b)=>a.depth-b.depth);
+    for(const f of faces){
+      ctx.beginPath();f.points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=f.fill;ctx.fill();
+    }
+  }
+  const [x,y]=cam.project(selected===4?armAnchor:stations[selected].anchor);
+  bubble.textContent=stations[selected].name;bubble.style.left=clamp(x,65,cam.width-65)+"px";bubble.style.top=clamp(y-5,35,cam.height-18)+"px";
+}
+canvas.addEventListener("webglcontextlost",event=>{event.preventDefault();pause();});
+canvas.addEventListener("webglcontextrestored",()=>{initGraphics();motionKey="";requestDraw();});
+function requestDraw(){if(!raf)raf=requestAnimationFrame(tick);}
+function tick(time){
+  raf=0;
+  if(playing){
+    const duration=frames[pos-1]?.kind==="move"?1800:1250;
+    if(lastTime)phase=Math.min(1,phase+Math.min(120,time-lastTime)*Number($("speed").value)/duration);
+    lastTime=time;
+    if(phase===1){
+      recordReviewedStep();
+      if(pos===frames.length)pause();
+      else{pos++;phase=0;}
+      describe();
+    }
+  }
+  draw();if(playing)requestDraw();
+}
+function pause(){playing=false;lastTime=0;$("play").textContent="Abspielen";}
+function choose(i){
+  selected=i;[...$("stations").children].forEach((b,j)=>b.setAttribute("aria-pressed",String(i===j)));describe();
+}
+stations.forEach((s,i)=>{const b=document.createElement("button");b.textContent=s.name;b.onclick=()=>choose(i);$("stations").append(b);});
+function describe(){
+  const f=frames[pos-1],settled=phase>=1?f:frames[pos-2],plates=settled?.plates||initialPlates;
+  $("count").textContent=pos?"Schritt "+pos+" / "+frames.length:"Ausgangslage";
+  $("action").textContent=f?.description||"Platten am Eingang";
+  $("state").textContent=(phase<1&&f?.kind==="move")?f.device+" transportiert "+f.plate+" von "+f.source+" nach "+f.target:"P1 · "+plates.P1+"     /     CW · "+plates.CW;
+  const s=stations[selected];
+  $("inspector").textContent=selected===4?"PF400 · Plattentransport auf der Linearachse":s.name+" · "+s.slots.map(slot=>slot+" · "+(Object.keys(plates).find(k=>plates[k]===slot)||"frei")).join("   /   ")+(selected===2?(settled?.reader_open?" · Träger offen":" · Träger geschlossen"):"");
+  if(layout){
+    const axes=s.slots.map(slot=>[slot,layout.points["NEST_"+nestNames[slot]]]).filter(([,j])=>Number.isFinite(j?.rail));
+    if(axes.length)$("inspector").textContent+=" · Schiene (mm): "+axes.map(([slot,j])=>slot+" "+j.rail).join(", ");
+  }
+  $("report").textContent=(barcode?barcode+" · ":"")+(settled?.measured?"Messschritt simuliert":settled?.spun?"Zentrifugation abgeschlossen":settled?.mixed?"Mischung abgeschlossen":"Probe und Gegengewicht bereit");
+  $("history").replaceChildren();
+  frames.slice(0,Math.max(0,phase<1?pos-1:pos)).filter(x=>x.kind==="move").forEach(x=>{const li=document.createElement("li");li.textContent=x.description;$("history").append(li);});
+  $("scrub").value=pos;
+  $("next").disabled=!frames.length||(pos===frames.length&&phase===1);
+  $("planProgress").textContent=frames.length?reviewCount+" / "+frames.length+" geprüft":"";
+  for(const [index,row] of Array.from($("stepList").children).entries()){
+    const b=row.firstElementChild;
+    if(index+1===pos)b.setAttribute("aria-current","step");
+    else b.removeAttribute("aria-current");
+  }
+  updateStart();
+  requestDraw();
+}
+function cameraChanged(){
+  $("iso").setAttribute("aria-pressed",String(Math.abs(yaw+.32)<.001&&Math.abs(pitch-.56)<.001));
+  $("top").setAttribute("aria-pressed",String(pitch>1.55));requestDraw();
+}
+function preset(top){yaw=top?0:-.32;pitch=top?Math.PI/2:.56;zoom=1;cameraChanged();}
+$("iso").onclick=()=>preset(false);$("top").onclick=()=>preset(true);$("resetCam").onclick=()=>preset(false);
+function magnify(factor){zoom=clamp(zoom*factor,.65,2.4);cameraChanged();}
+$("plus").onclick=()=>magnify(1.17);$("minus").onclick=()=>magnify(1/1.17);
+let drag=null;
+canvas.onpointerdown=e=>{if(e.button!==0||drag)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,a:yaw,b:pitch};canvas.setPointerCapture(e.pointerId);};
+canvas.onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;yaw=drag.a-(e.clientX-drag.x)*.009;pitch=clamp(drag.b+(e.clientY-drag.y)*.009,.12,Math.PI/2);cameraChanged();};
+canvas.onpointerup=e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6){
+    const r=canvas.getBoundingClientRect(),cam=camera(),candidates=stations.map((s,i)=>{
+      const [x,y]=cam.project(i===4?armAnchor:s.anchor);return [i,Math.hypot(x-(e.clientX-r.left),y+cam.unit*.5-(e.clientY-r.top))];
+    }).sort((a,b)=>a[1]-b[1]);if(candidates[0][1]<cam.unit*1.65)choose(candidates[0][0]);
+  }
+  drag=null;
+};
+canvas.onlostpointercapture=canvas.onpointercancel=()=>{drag=null;};
+canvas.onwheel=e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015));};
+canvas.onkeydown=e=>{
+  switch(e.key){case "ArrowLeft":yaw-=.12;break;case "ArrowRight":yaw+=.12;break;case "ArrowUp":pitch=clamp(pitch+.1,.12,Math.PI/2);break;case "ArrowDown":pitch=clamp(pitch-.1,.12,Math.PI/2);break;case "+":case "=":magnify(1.17);break;case "-":magnify(1/1.17);break;case "Home":preset(false);break;default:return;}
+  e.preventDefault();cameraChanged();
+};
+new ResizeObserver(requestDraw).observe(canvas);
+function recordReviewedStep(){
+  if(pos===reviewCount+1)reviewCount=pos;
+}
+
+function updateStart(){
+  const complete=frames.length>0&&reviewCount===frames.length;
+  const submitted=Boolean(planId&&lastStarted===planId);
+  $("liveStart").disabled=Boolean(offline||!planId||!complete||startBlocked||activeRun||pendingStart||submitted);
+  let reason="Bereite den Plan vor und prüfe den Ablauf in der Simulation.";
+  if(offline)reason="Für die Ausführung auf sim-7 die lokale Server-App öffnen.";
+  else if(pendingStart)reason="Startauftrag wird übergeben …";
+  else if(lastError)reason=lastError;
+  else if(activeRun)reason="Für sim-7 liegt ein Lauf vor. Der Laufstatus zeigt den nächsten Bedienerschritt.";
+  else if(submitted)reason="Der Startauftrag für diesen Plan wurde übergeben.";
+  else if(startBlocked)reason=startBlocked;
+  else if(complete)reason="Alle Schritte sind geprüft. Start übergibt diesen Plan an sim-7.";
+  else if(frames.length)reason="Prüfe alle Schritte der Reihe nach mit Abspielen oder Weiter.";
+  $("liveInfo").textContent=reason;
+}
+
+function setRunLink(id){
+  const valid=/^[a-f0-9]{32}$/.test(id||"");
+  $("openRun").hidden=Boolean(offline||!valid);
+  if(valid)$("openRun").href="/wash#run/"+id;
+}
+
+async function restoreRun(){
+  if(offline)return;
+  try{
+    const reply=await fetch("/config");
+    if(!reply.ok||pendingStart)return;
+    const config=await reply.json();
+    if(pendingStart)return;
+    activeRun=config.active||"";
+    let remembered="";
+    try{remembered=localStorage.getItem("workcell-run")||"";}catch{}
+    setRunLink(activeRun||lastStarted||remembered);
+    updateStart();
+  }catch{
+    // A prepared plan stays visible when the local backend is temporarily unreachable.
+  }
+}
+
+function resetPlan(){
+  version++;
+  pause();
+  pos=0;phase=1;frames=[];planId="";barcode="";reviewCount=0;startBlocked="";lastError="";
+  $("play").disabled=$("scrub").disabled=true;
+  $("feedback").textContent="";
+  $("params").replaceChildren();
+  $("params").hidden=true;
+  $("stepList").replaceChildren();
+  $("emptyPlan").hidden=false;
+  describe();
+}
+
+function seekStep(step){
+  pause();pos=step;phase=1;describe();
+}
+
+function displayPlan(parameters){
+  const list=$("stepList");
+  for(const [index,frame] of frames.entries()){
+    const row=document.createElement("li"),button=document.createElement("button");
+    button.type="button";
+    for(const [className,text] of [
+      ["step-number",String(index+1).padStart(2,"0")],
+      ["step-device",frame.device],
+      ["step-description",frame.description]
+    ]){
+      const label=document.createElement("span");
+      label.className=className;label.textContent=text;button.append(label);
+    }
+    button.onclick=()=>seekStep(index+1);
+    row.append(button);list.append(row);
+  }
+  const metrics=$("params");
+  if(parameters){
+    for(const [title,value] of [
+      ["BioShake",parameters.mix_s+" s · "+parameters.mix_rpm+" rpm"],
+      ["VSpin",parameters.spin_s+" s · "+parameters.spin_rpm+" rpm"],
+      ["Messung","96 Wells · 492 nm"]
+    ]){
+      const cell=document.createElement("div"),name=document.createElement("dt"),reading=document.createElement("dd");
+      name.textContent=title;reading.textContent=value;
+      cell.append(name,reading);metrics.append(cell);
+    }
+    metrics.hidden=false;
+  }
+  $("emptyPlan").hidden=true;
+}
+
+async function preparePlan(){
+  if(pendingStart)return;
+  resetPlan();
+  const token=version,sample=$("barcode").value.trim();
+  if(!sample){$("feedback").textContent="Bitte einen Probenbarcode eingeben.";$("barcode").focus();return;}
+  if(sample.length>128){$("feedback").textContent="Der Probenbarcode darf höchstens 128 Zeichen enthalten.";return;}
+  $("prepare").disabled=true;
+  $("feedback").textContent="Geräteschritte werden vorbereitet …";
+  try{
+    let p;
+    if(offline)p=compileOfflineCell($("source").value,JSON.parse(offline.textContent));
+    else{
+      const reply=await fetch("/cell-plan",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({barcode:sample,source:$("source").value})
+      });
+      p=await reply.json();if(!reply.ok)throw Error(p.error||"Plan konnte nicht vorbereitet werden.");
+    }
+    if(token!==version)return;
+    if(!Array.isArray(p.frames)||!p.frames.length)throw Error("Der Plan enthält keine Simulationsschritte.");
+    frames=p.frames;barcode=sample;planId=p.id||"";startBlocked=p.block||"";
+    $("scrub").max=frames.length;
+    $("play").disabled=$("scrub").disabled=false;
+    const transfers=frames.filter(frame=>frame.kind==="move").length;
+    $("feedback").textContent=frames.length+" Schritte vorbereitet · "+transfers+" Plattenübergaben";
+    displayPlan(p.parameters);
+    describe();
+  }catch(error){
+    if(token===version)$("feedback").textContent=error instanceof TypeError?"Lokaler Server nicht erreichbar. Workcell Studio neu starten.":error.message;
+  }finally{
+    if(token===version)$("prepare").disabled=false;
+  }
+}
+function editProtocol(){
+  if(pendingStart)return;
+  $("prepare").disabled=false;
+  resetPlan();
+}
+$("barcode").oninput=$("source").oninput=editProtocol;
+$("prepare").onclick=preparePlan;
+$("play").onclick=()=>{
+  if(playing){pause();return;}
+  if(!frames.length)return;
+  if(phase===1){pos=pos>=frames.length?1:pos+1;phase=0;}
+  playing=true;lastTime=0;$("play").textContent="Pause";describe();
+};
+$("scrub").oninput=()=>seekStep(Number($("scrub").value));
+$("next").onclick=()=>{
+  if(!frames.length)return;
+  pause();
+  if(phase===1)pos=Math.min(frames.length,pos+1);
+  phase=1;recordReviewedStep();describe();
+};
+$("liveStart").onclick=async()=>{
+  if($("liveStart").disabled||offline||!planId||pendingStart||reviewCount!==frames.length)return;
+  const id=planId;
+  pendingStart=true;lastError="";pause();
+  $("prepare").disabled=$("source").disabled=$("barcode").disabled=true;
+  updateStart();
+  try{
+    const reply=await fetch("/start",{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({id,reviewed:true})
+    });
+    const data=await reply.json();
+    if(!reply.ok){
+      if(reply.status>=500)throw Error("Startstatus unklar.");
+      lastError=data.error||"Start wurde abgelehnt.";
+      return;
+    }
+    lastStarted=id;activeRun=id;setRunLink(id);
+    try{localStorage.setItem("workcell-run",id);}catch{}
+    location.assign("/wash#run/"+id);
+  }catch{
+    lastStarted=id;setRunLink(id);
+    lastError="Startstatus unklar. Prüfe den Laufstatus, bevor du einen weiteren Auftrag sendest.";
+  }finally{
+    pendingStart=false;$("prepare").disabled=$("source").disabled=$("barcode").disabled=false;updateStart();
+  }
+};
+
+const nestNames={
+  BIOSHAKE:"BIOSHAKE 3000-T ELM - SIM 7", READER:"INFINITE 200 PRO - SIM 7 - CARRIER",
+  VSPIN_LOADER:"MICROPLATE CENTRIFUGE - SIM 7 - ACCESS2 STAGE",
+  HETTICH:"SBS 300 ROBOTIC - SIM 7 - ROTOR DOOR", STX_TRANSFER:"STX110-HCBT - SIM 7 - TRANSFER STATION"
+};
+for(const slot of stations[0].slots)nestNames[slot]="PLATE STAND - SIM 7 - "+slot;
+let layout=null;
+function stationRail(slot){
+  const mm=layout?.points?.["NEST_"+nestNames[slot]]?.rail;
+  return Number.isFinite(mm)?mm/100:clamp(nests[slot][0],-5,5);
+}
+function movingRail(f,t,lastMove){
+  const prior=lastMove?stationRail(lastMove.target):0;
+  if(f?.device!=="PF400")return prior;
+  if(t<.12)return mix(prior,stationRail(f.source),smooth(t/.12));
+  if(t<.4)return stationRail(f.source);
+  return mix(stationRail(f.source),stationRail(f.target),smooth(clamp((t-.4)/.33,0,1)));
+}
+$("syncLayout").hidden=Boolean(offline);
+$("syncLayout").onclick=async()=>{
+  $("syncLayout").disabled=true;
+  try{
+    const reply=await fetch("/layout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}"});
+    const data=await reply.json();if(!reply.ok)throw Error(data.error);
+    layout=data;motionKey="";requestDraw();
+    const matched=Object.values(nestNames).filter(n=>Number.isFinite(data.points["NEST_"+n]?.rail)).length;
+    $("layoutSource").textContent=data.devices.join(" · ")+" | "+matched+" von 9 Schienenpositionen aus sim-7. Gehäuse nach Gerätehandbuch.";
+    describe();
+  }catch(e){$("layoutSource").textContent=e.message+" Darstellung nach Gerätehandbuch.";}
+  finally{$("syncLayout").disabled=false;}
+};
+$("saveImage").onclick=()=>{
+  draw();
+  const output=document.createElement("canvas");
+  output.width=canvas.width;output.height=canvas.height+70;
+  const g=output.getContext("2d");g.fillStyle="#eaf0f3";g.fillRect(0,0,output.width,output.height);
+  g.drawImage(canvas,0,0);g.fillStyle="#163543";g.font="bold 20px Segoe UI, sans-serif";
+  g.fillText("Workcell Studio  /  sim-7",16,canvas.height+25);
+  g.font="14px Segoe UI, sans-serif";g.fillText((layout?"Geräteliste aus sim-7":"Aufbau nach Gerätehandbuch")+" · Gehäuse schematisch · "+$("count").textContent,16,canvas.height+51,output.width-32);
+  output.toBlob(blob=>{if(!blob)return;const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Workcell-sim-7.png";a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);},"image/png");
+};
+
+if(offline){
+  const sample=JSON.parse(offline.textContent);
+  $("mode").textContent="Offline-Vorschau";
+  if(sample.source)$("source").value=sample.source;
+  document.querySelector("nav").hidden=true;
+}
+resetPlan();choose(4);
+if(offline)preparePlan();
+else window.addEventListener("pageshow",restoreRun);
+
+</script>
+</body>
+</html>
