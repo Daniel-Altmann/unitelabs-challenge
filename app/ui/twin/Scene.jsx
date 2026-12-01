@@ -6,7 +6,9 @@ import {
   scale, stationFor,
 } from './geometry.js';
 
-import { enclosure, fascia, laboratory } from './laboratory.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { technician } from './technician.js';
+import { enclosure, fascia, laboratory, instrumentTrim } from './laboratory.js';
 
 const materials = {
   metal: '#537682',
@@ -113,6 +115,7 @@ function makeDevice(station) {
     fascia(group,.39,.115,.082,loader ? 'Agilent VSpin' : 'Hettich SBS 300');
     for (const x of [-.12,.12]) parts.rotor.add(box([.13,.045,.11],materials.metal,[x,.036,0]));
   }
+  instrumentTrim(group,station.device);
   return parts;
 }
 
@@ -203,12 +206,23 @@ function updateWells(item, readings, map) {
 
 function create(runtimeHost, onFailure, onHit) {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color('#0d252f');
+  scene.background = new THREE.Color('#26333b');
   scene.add(laboratory());
   const camera = new THREE.PerspectiveCamera(39, 1, 0.1, 100);
   camera.position.set(2.7, 3.15, 7.2);
-  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'low-power' });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.65));
+  const generator = new THREE.PMREMGenerator(renderer);
+  const studio = new RoomEnvironment();
+  const environment = generator.fromScene(studio, .035);
+  scene.environment = environment.texture;
+  scene.environmentIntensity = .55;
+  studio.dispose();
+  generator.dispose();
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.15;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.domElement.setAttribute('aria-label', 'Interactive schematic workcell');
   renderer.domElement.setAttribute('role', 'img');
@@ -221,10 +235,17 @@ function create(runtimeHost, onFailure, onHit) {
   controls.maxPolarAngle = Math.PI * 0.49;
   controls.update();
 
-  scene.add(new THREE.HemisphereLight('#fff8e6', '#658391', 3.1));
-  const light = new THREE.DirectionalLight('#e4faff', 2.4);
+  scene.add(new THREE.HemisphereLight('#fff8e6', '#75848d', .88));
+  const light = new THREE.DirectionalLight('#fff0dc', 3.15);
   light.position.set(-3, 6, 2);
+  light.castShadow = true;
+  light.shadow.mapSize.set(2048,2048);
+  Object.assign(light.shadow.camera,{left:-5.9,right:5.9,top:4.7,bottom:-4.7,near:.1,far:16});
+  light.shadow.camera.updateProjectionMatrix();
+  light.shadow.normalBias=.012;
   scene.add(light);
+  const rim = new THREE.DirectionalLight('#c2eaff',1.8);
+  rim.position.set(1,3,-4);scene.add(rim);
   scene.add(box([7.24, 0.13, 2.35], materials.bench, [0, -0.07, -0.50]));
   scene.add(box([1000 * scale, 0.078, 0.15], materials.rail, [0, 0.03, 0.48]));
   scene.add(box([1000 * scale, 0.025, 0.048], materials.dark, [0, 0.074, 0.48]));
@@ -246,7 +267,27 @@ function create(runtimeHost, onFailure, onHit) {
   stationMarker.visible = false;
   scene.add(stationMarker);
 
+  const operator = technician();
+  scene.add(operator.root);
+  scene.traverse(obj=>{
+    if(obj.isMesh && !obj.material?.transparent) {
+      obj.castShadow=true; obj.receiveShadow=true;
+    }
+  });
   const draw = () => renderer.render(scene, camera);
+  let frame=0;
+  let previousFrame=0;
+  function animate(stamp) {
+    if(stamp-previousFrame<32){ frame=requestAnimationFrame(animate); return; }
+    previousFrame=stamp;
+    const moving=operator.pose(stamp);
+    draw();
+    frame=moving ? requestAnimationFrame(animate) : 0;
+  }
+  function operatorTask(x,kind) {
+    operator.setTask(x,kind);
+    if(!frame) frame=requestAnimationFrame(animate);
+  }
   const resize = new ResizeObserver(() => {
     const { clientWidth: width, clientHeight: height } = runtimeHost;
     if (!width || !height) return;
@@ -285,6 +326,9 @@ function create(runtimeHost, onFailure, onHit) {
   renderer.domElement.addEventListener('webglcontextlost', onLost);
 
   function dispose() {
+    cancelAnimationFrame(frame);
+    environment.dispose();
+    light.shadow.dispose();
     resize.disconnect();
     controls.dispose();
     renderer.domElement.removeEventListener('pointerdown', onDown);
@@ -298,7 +342,7 @@ function create(runtimeHost, onFailure, onHit) {
     renderer.dispose();
     renderer.domElement.remove();
   }
-  return { scene, camera, controls, instruments, arm, plates, stationMarker, draw, dispose };
+  return { scene, camera, controls, instruments, arm, plates, stationMarker, operatorTask, draw, dispose };
 }
 
 function setView(runtime, view, station = null) {
@@ -309,6 +353,10 @@ function setView(runtime, view, station = null) {
   } else if (view === 'top') {
     controls.target.set(0, 0.05, -0.4);
     camera.position.set(0, 8.65, -0.36);
+  } else if (view === 'operator' && station) {
+    const [x] = nestPosition(station);
+    controls.target.set(x,.04,.30);
+    camera.position.set(x+2.6,1.32,2.95);
   } else if (station) {
     const [x, y, z] = nestPosition(station);
     controls.target.set(x, y, z);
@@ -355,7 +403,7 @@ function instrumentState(item, station, state, selected, focused) {
   }
 }
 
-export default function Scene({ state, selectedEvent, focusStation, view, autoFollow, previousArmStation, onFailure, onHit }) {
+export default function Scene({ state, selectedEvent, focusStation, view, autoFollow, previousArmStation, operatorForm, onFailure, onHit }) {
   const host = useRef(null);
   const runtime = useRef(null);
   const interaction = useRef({ onFailure, onHit });
@@ -413,8 +461,14 @@ export default function Scene({ state, selectedEvent, focusStation, view, autoFo
     for (const [id, item] of cell.plates) if (!state.plates[id]) item.group.visible = false;
 
     const operatorEvent = state.active.find(event => event.kind === 'operator');
-    const operatorStation = eventStation(operatorEvent) ?? focused;
-    cell.stationMarker.visible = Boolean(operatorEvent && operatorStation);
+    const operatorStation = stationFor(operatorForm?.station) ?? stationFor(operatorEvent?.params?.station)
+      ?? eventStation(operatorEvent) ?? focused;
+    const task = operatorForm?.task ?? operatorEvent?.label;
+    const typing = operatorForm ? Object.values(operatorForm.schema?.properties ?? {}).some(field=>field.type !== 'boolean')
+      : /barcode|scan|enter|record|input/i.test(task ?? '');
+    cell.operatorTask(task && operatorStation ? nestPosition(operatorStation)[0] : -2.7,
+      task ? (typing ? 'input' : 'handoff') : '');
+    cell.stationMarker.visible = Boolean(task && operatorStation);
     if (cell.stationMarker.visible) {
       const [x, , z] = nestPosition(operatorStation);
       cell.stationMarker.position.set(x + 0.18, 0.12, z + 0.22);
@@ -429,7 +483,7 @@ export default function Scene({ state, selectedEvent, focusStation, view, autoFo
       cell.controls.update();
     }
     cell.draw();
-  }, [state, selectedEvent, focusStation, view, autoFollow, previousArmStation]);
+  }, [state, selectedEvent, focusStation, view, autoFollow, previousArmStation, operatorForm]);
 
   return <div className="twin-webgl" ref={host} />;
 }

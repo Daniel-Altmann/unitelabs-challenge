@@ -16,6 +16,32 @@ const currentSurface = () => {
 };
 const runPath = (id) => `/runs/${encodeURIComponent(id)}`;
 
+function Laboratory() {
+  const [sequence, setSequence] = useState('handoff');
+  const [recording, setRecording] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  useEffect(() => {
+    if (sequence !== 'handoff' || recording) return;
+    const controller = new AbortController();
+    setLoadError('');
+    api('/runs/recorded-level-1', undefined, controller.signal)
+      .then(setRecording).catch(error => { if (!controller.signal.aborted) setLoadError(error.message); });
+    return () => controller.abort();
+  }, [sequence, recording]);
+  const events = sequence === 'handoff' ? recording?.events : labTour;
+  return <section className="lab-explorer">
+    <div className="lab-heading"><h1>Laboratory</h1>
+      <label>Scenario <select value={sequence} onChange={event => setSequence(event.target.value)}>
+        <option value="handoff">Operator handoff · recorded</option>
+        <option value="plates">Five-plate simulation</option>
+      </select></label>
+    </div>
+    {loadError && sequence === 'handoff' && <p role="alert">{loadError}</p>}
+    {events ? <Suspense fallback={<p>Loading laboratory…</p>}><Twin key={sequence} events={events} tour /></Suspense>
+      : !loadError && <p role="status">Loading recording…</p>}
+  </section>;
+}
+
 function App() {
   const [surface, setSurface] = useState(currentSurface);
   const [bootstrap, setBootstrap] = useState(null);
@@ -168,10 +194,7 @@ function App() {
           {error && <button className="button" onClick={() => { setError(''); setRefresh(refresh + 1); }}>Try again</button>}
         </section>
       ) : surface === 'lab' ? (
-        <section className="lab-explorer"><h1>Laboratory</h1>
-          <p>Five-plate simulation</p>
-          <Suspense fallback={<p>Loading laboratory…</p>}><Twin events={labTour} tour /></Suspense>
-        </section>
+        <Laboratory />
       ) : surface === 'experiments' ? (
         <Experiments />
       ) : surface === 'operator' ? (

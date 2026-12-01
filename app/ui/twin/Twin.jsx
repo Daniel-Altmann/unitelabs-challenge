@@ -195,7 +195,7 @@ function Details({ event }) {
 
 export default function Twin({
   events = EMPTY, predictedEvents = EMPTY, selectedId, onSelect, time, onTimeChange,
-  live = false, liveTime, compact = false, tour = false, focusStation, initialTime = 0,
+  live = false, liveTime, compact = false, tour = false, operatorForm, focusStation, initialTime = 0,
 }) {
   const sequence = useMemo(() => [...events].sort(ordered), [events]);
   const forecast = useMemo(() => [...predictedEvents].sort(ordered), [predictedEvents]);
@@ -363,7 +363,7 @@ export default function Twin({
         </button>
       </div>}
       <div className="twin-scene">
-        {webgl ? <Suspense fallback={map}><Scene state={state} view={view === 'arm' ? 'arm' : view.startsWith('station:') ? 'close' : view}
+        {webgl ? <Suspense fallback={map}><Scene operatorForm={live && following ? operatorForm : undefined} state={state} view={view === 'arm' ? 'arm' : view.startsWith('station:') ? 'close' : view}
           focusStation={activeLane} autoFollow={autoFollow} onFailure={failWebgl} onHit={hit} selectedEvent={event}
           previousArmStation={previousArmStation} /></Suspense> : map}
         <span className="twin-schematic">{tour && webgl ? 'Drag to rotate · Scroll to zoom' : 'Schematic laboratory model'}</span>

@@ -52,9 +52,59 @@ export function laboratory() {
     panel([1.66,.08,.56],[x,-.08,-2.83],shadow);
     panel([1.48,.022,.03],[x,.79,-2.65],cyan);
   }
+  // Service chase, sanitary fittings, cabinet hardware and anti-slip floor joints.
+  const steel = '#9babb0', rubber = '#39474b';
+  for(let i=0;i<10;i++) {
+    const x=(i-4.5)*.711;
+    pipe([x-.135,-.43,.636],[x+.135,-.43,.636],.012,steel);
+    for(const dx of [-.135,.135]) pipe([x+dx,-.43,.59],[x+dx,-.43,.636],.011,steel);
+    panel([.51,.006,.008],[x,-.405,.59],rubber);
+    for(let j=0;j<4;j++) panel([.34,.009,.009],[x,-.98+j*.026,.589],rubber);
+  }
+  for(let i=-4;i<=4;i++) panel([.009,.003,4.98],[i,-1.253,-.7],'#9daeb2');
+  for(let i=-3;i<=1;i++) panel([9.6,.003,.009],[0,-1.252,i],'#9daeb2');
+  for(const z of [-2.84,-2.61]) {
+    pipe([-4.48,1.30,z],[4.48,1.30,z],.024,steel);
+    for(let x=-4;x<=4;x++) pipe([x-.024,1.30,z],[x+.024,1.30,z],.034,rubber);
+  }
+  for(const x of [-2.4,.15,2.65]) {
+    // Luminous work lights and perforated steel backs of the wall stations.
+    panel([1.37,.019,.15],[x,.761,-2.86],'#f4fffe');
+    for(let i=0;i<18;i++) for(let j=0;j<6;j++)
+      panel([.033,.009,.009],[x-.58+i*.068,.12+j*.053,-3.123],rubber);
+    panel([.21,.33,.041],[x+.65,.54,-2.645],shadow);
+    panel([.165,.17,.012],[x+.65,.588,-2.616],'#61a9b9');
+    for(let i=0;i<3;i++) panel([.116,.009,.008],[x+.65,.55+i*.032,-2.606],'#b2edf3');
+    // Reagent bottles: shoulders, threaded caps, wraparound labels.
+    for(let i=0;i<4;i++){
+      const bx=x-.52+i*.18, z=-2.83+(i%2)*.048;
+      const h=.18+.035*(i%3);
+      part(tube,'#87552e',[bx,-.033+h/2,z],[.048,h,.048]);
+      part(tube,'#f1e7ce',[bx,.045,z],[.049,.072,.049]);
+      part(tube,'#87552e',[bx,h-.027,z],[.031,.04,.031]);
+      part(tube,i%2?'#466b7b':'#d1dce0',[bx,h+.01,z],[.035,.037,.035]);
+      panel([.047,.008,.003],[bx,.05,z+.05],rubber);
+    }
+    // Air manifold and isolation valve beside each hood.
+    pipe([x-.7,.97,-3.04],[x-.7,1.30,-3.04],.019,steel);
+    pipe([x-.7,1.07,-3.04],[x-.7,1.07,-2.94],.013,steel);
+    panel([.13,.018,.024],[x-.7,1.07,-2.93],'#326d82');
+  }
+  // Instrument trolley at the end of the bench.
+  for(const y of [-.99,-.48,-.17]) panel([.72,.035,.56],[-4.12,y,-.55],steel);
+  for(const x of [-4.43,-3.81]) for(const z of [-.78,-.32]){
+    pipe([x,-1.13,z],[x,-.13,z],.024,steel);
+    pipe([x-.023,-1.175,z],[x+.023,-1.175,z],.073,rubber);
+  }
+  panel([.4,.07,.27],[-4.12,-.115,-.55],'#517482');
+  for(let i=0;i<6;i++) for(let j=0;j<3;j++){
+    const x=-4.27+i*.061,z=-.62+j*.07;
+    part(tube,'#cadfdf',[x,-.012,z],[.019,.15,.019]);
+    part(tube,j%2?'#4b91b0':'#8d7caa',[x,.073,z],[.022,.025,.022]);
+  }
   const room = new THREE.Group();
   for (const {geometry,finish,transforms} of batches.values()) {
-    const mesh = new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:finish,roughness:.52,side:THREE.DoubleSide}),transforms.length);
+    const mesh = new THREE.InstancedMesh(geometry,new THREE.MeshStandardMaterial({color:finish,roughness:finish===steel?.29:.56,metalness:finish===steel?.78:.04,side:THREE.DoubleSide}),transforms.length);
     transforms.forEach((matrix,index)=>mesh.setMatrixAt(index,matrix));
     room.add(mesh);
   }
@@ -81,4 +131,33 @@ export function enclosure(size,position,color) {
   const mesh=new THREE.Mesh(new RoundedBoxGeometry(...size,3,.025),new THREE.MeshStandardMaterial({color,roughness:.34,metalness:.12}));
   mesh.position.set(...position);
   return mesh;
+}
+
+// Replaceable panels, cooling louvers and captive screws on the instrument housings.
+export function instrumentTrim(group, device) {
+  const layouts = {
+    reader: [.46,.43,-.35,.44], incubator: [.57,.70,-.31,.43],
+    vspin: [.55,.22,-.17,.50], hettich: [.55,.22,-.17,.50],
+    shaker: [.40,.14,0,.46], plate_stand: [.30,.14,0,.30],
+  };
+  const [width,height,z,depth]=layouts[device];
+  const steel=new THREE.MeshStandardMaterial({color:'#adb6b9',metalness:.8,roughness:.29});
+  const black=new THREE.MeshStandardMaterial({color:'#303c42',roughness:.75});
+  const panel=new THREE.MeshStandardMaterial({color:'#a9bac0',roughness:.43,metalness:.28});
+  const unit=new THREE.BoxGeometry(), screw=new THREE.CylinderGeometry(.008,.008,.005,10);
+  function block(x,y,pz,w,h,d,material){
+    const part=new THREE.Mesh(unit,material);
+    part.scale.set(w,h,d);part.position.set(x,y,pz);group.add(part);
+  }
+  for(const side of [-1,1]){
+    const x=side*width*.5;
+    block(x,height*.53,z,.008,height*.69,depth*.79,panel);
+    for(let i=0;i<8;i++) block(x+side*.007,height*.52,z+(i-3.5)*depth*.071,.003,height*.27,.009,black);
+    for(const end of [-1,1]) for(const row of [.25,.8]){
+      const head=new THREE.Mesh(screw,steel);
+      head.rotation.z=Math.PI/2;head.position.set(x+side*.008,height*row,z+end*depth*.34);
+      group.add(head);
+    }
+    for(const end of [-1,1]) block(side*width*.39,.013,z+end*depth*.38,.055,.025,.056,black);
+  }
 }

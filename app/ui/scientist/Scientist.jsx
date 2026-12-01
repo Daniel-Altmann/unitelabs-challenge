@@ -226,7 +226,7 @@ function EventList({ events, selected, onSelect, recorded = false }) {
   </section>;
 }
 
-function Preview({ events, predictedEvents, live, now, read, recorded = false, initialTime = 0 }) {
+function Preview({ events, predictedEvents, live, now, read, recorded = false, operatorForm, initialTime = 0 }) {
   const [selected, setSelected] = useState(null);
   const [time, setTime] = useState(initialTime);
   const current = selected ?? events.findLast(event => event.t_start <= time)?.id;
@@ -244,7 +244,7 @@ function Preview({ events, predictedEvents, live, now, read, recorded = false, i
         {read && <button type="button" className="sci-button sci-secondary" onClick={() => select(read, true)}>Go to read <Icon name="arrow" /></button>}
       </header>
       <Suspense fallback={<p className="sci-loading" role="status">Loading workcell preview…</p>}>
-        <Twin events={events} predictedEvents={predictedEvents} live={live} liveTime={now}
+        <Twin operatorForm={operatorForm} events={events} predictedEvents={predictedEvents} live={live} liveTime={now}
           time={time} onTimeChange={setTime} selectedId={selected} onSelect={id => setSelected(id)} initialTime={initialTime} />
       </Suspense>
     </section>
@@ -332,7 +332,7 @@ function Run({ run, review, busy, onReset, onOperator, headingRef }) {
       {operatorNeeded && <button type="button" className="sci-button sci-primary" onClick={onOperator}>Open operator app <Icon name="arrow" /></button>}
     </section>}
     <Preview key={`${run.id}-${terminal}`} events={events} predictedEvents={review?.events} live={!terminal}
-      now={run.now} recorded={!run.simulated_schedule} read={terminal ? read : undefined} initialTime={terminal ? read?.t_end ?? run.now ?? 0 : run.now ?? 0} />
+      operatorForm={run.form} now={run.now} recorded={!run.simulated_schedule} read={terminal ? read : undefined} initialTime={terminal ? read?.t_end ?? run.now ?? 0 : run.now ?? 0} />
     <RunRecord record={run.record} events={events} />
   </>;
 }

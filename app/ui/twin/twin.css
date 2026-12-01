@@ -268,3 +268,6 @@
 }
 .lab-explorer .twin-caption { --twin-text: #26333b; --twin-muted: #52616a; color: var(--twin-muted); }
 .lab-explorer .twin-caption span { color: #43565d; }
+.lab-heading { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.lab-heading label { color: #53636b; font-size: .83rem; }
+.lab-heading select { background: white; color: #22343b; border: 1px solid #cad4d8; border-radius: 9px; padding: 8px; margin-left: 5px; }

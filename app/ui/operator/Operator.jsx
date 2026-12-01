@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { stateAt } from '../../timeline/state.js';
 import { stationFor } from '../twin/geometry.js';
 import WorkcellMap from '../twin/WorkcellMap.jsx';
 import { answerFor, fieldsFor, readField } from './formSchema.js';
 import './operator.css';
 
+const BenchScene = lazy(() => import('../twin/Scene.jsx'));
 const EMPTY_EVENTS = [];
 const CLEANUP = [
   'Check plate custody against the run record.',
@@ -68,6 +69,7 @@ function FormClock({ form, onExpire }) {
 }
 
 function BenchMap({ run, focusStation, fault }) {
+  const [fallback, setFallback] = useState(false);
   const station = stationFor(focusStation);
   const events = run?.events ?? EMPTY_EVENTS;
   const state = stateAt(events, run?.now ?? 0);
@@ -78,8 +80,11 @@ function BenchMap({ run, focusStation, fault }) {
   return (
     <aside className="bench-map" aria-label="Workcell location">
       <div className="bench-map-label"><Icon name="location" /><div><span>Task location</span><strong>{station?.label ?? 'Operator bench'}</strong></div></div>
-      <WorkcellMap state={state} focusStation={station?.id} plateId={plateId} />
-      <p className="bench-map-note">Schematic · locate the highlighted station at the bench.</p>
+      {fallback ? <WorkcellMap state={state} focusStation={station?.id} plateId={plateId} />
+        : <div className="bench-scene"><Suspense fallback={<WorkcellMap state={state} focusStation={station?.id} plateId={plateId} />}>
+          <BenchScene state={state} view="operator" focusStation={station?.id ?? 'BENCH'} operatorForm={run?.form}
+            onFailure={() => setFallback(true)} onHit={() => {}} />
+        </Suspense></div>}
     </aside>
   );
 }
