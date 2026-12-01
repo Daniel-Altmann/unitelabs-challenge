@@ -1,0 +1,73 @@
+{
+  "source": "Local Experiment Studio simulation",
+  "runs": [
+    {
+      "id": "23fe64634c8c47ddbb518e050b60b9ee",
+      "experiment_id": "edd7628107c34544920ba6e606db3354",
+      "proposal_id": "071864f434834cc29c48b5d6c69d02a8",
+      "workflow_ref": "Demo · v1",
+      "platform_run_id": null,
+      "managed": 0,
+      "status": "completed",
+      "result": {
+        "mean": 0.0012,
+        "wavelength_nm": 492
+      },
+      "goal_met": 1,
+      "error": null,
+      "created_at": "2026-12-01T12:41:54.958769+00:00",
+      "finished_at": "2026-12-01T12:41:54.959341+00:00",
+      "name": null,
+      "experiment_title": "Reader-Referenz",
+      "operator_requests": []
+    },
+    {
+      "id": "b28a5fa56cee43ba8f2a63549eca8693",
+      "experiment_id": "38605a153bf24741a75017ab7614dc50",
+      "proposal_id": "f0c91c7c2f004bcf88c5de89710ed401",
+      "workflow_ref": "Demo · v1",
+      "platform_run_id": null,
+      "managed": 0,
+      "status": "awaiting_input",
+      "result": null,
+      "goal_met": null,
+      "error": null,
+      "created_at": "2026-12-01T12:41:54.964176+00:00",
+      "finished_at": null,
+      "name": null,
+      "experiment_title": "Kontrollplatte erfassen",
+      "operator_requests": [
+        {
+          "prompt": "Setze die Kontrollplatte in den Reader ein und gib den Test-Barcode ein.",
+          "created_at": "2026-12-01T12:41:54.967149+00:00",
+          "answer": null,
+          "answered_at": null,
+          "answer_source": null
+        }
+      ]
+    },
+    {
+      "id": "e58126a8b0f3400b8a7fcb09eeca1980",
+      "experiment_id": "e65f06922abb43d598505ff2e33a12aa",
+      "proposal_id": "792c8ba8c0e24b08a22a142d2fbeed3f",
+      "workflow_ref": "Demo · v1",
+      "platform_run_id": null,
+      "managed": 0,
+      "status": "completed",
+      "result": {
+        "plate": "DEMO-001",
+        "mean": 0.00408,
+        "above_threshold_count": 40,
+        "wavelength_nm": 492,
+        "passed": false
+      },
+      "goal_met": 0,
+      "error": null,
+      "created_at": "2026-12-01T12:41:54.969628+00:00",
+      "finished_at": "2026-12-01T12:41:54.970092+00:00",
+      "name": null,
+      "experiment_title": "Wash Check",
+      "operator_requests": []
+    }
+  ]
+}
