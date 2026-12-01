@@ -6,7 +6,8 @@ from typing import Literal
 from prefect.input import RunInput
 from pydantic import Field
 from shared.steps.photometry import extend_carrier, retract_carrier, read_plate
-from shared.utils.operator_input import ask_operator, operator_confirm
+from shared.utils.operator_input import ask_operator
+from shared.utils.bench_confirmation import confirm_handoff
 from unitelabs.sdk import get_logger, phase
 
 
@@ -62,7 +63,7 @@ async def phase_guided(protocol: str, attempts: int):
     else:
         await move("extend")
         start = now()
-        await operator_confirm("Place the uncovered sample on the extended carrier, A1 back left. Confirm when clear.")
+        await confirm_handoff("Place the uncovered sample on the extended carrier, A1 back left. Confirm when clear.")
         pauses.append(dict(step="load plate", asked_at=start, answered_at=now(), answer={"confirmed": True}))
         await move("retract")
         readings = await read_plate(columns=6 if request.read_mode == "columns 1-6" else 12)

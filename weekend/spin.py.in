@@ -2,7 +2,8 @@ import json
 from prefect.input import RunInput
 from pydantic import Field
 from shared.steps.hettich import close_door, present_position, spin_pair
-from shared.utils.operator_input import ask_operator, operator_confirm
+from shared.utils.operator_input import ask_operator
+from shared.utils.bench_confirmation import confirm_handoff
 from unitelabs.sdk import phase, get_logger
 
 
@@ -35,11 +36,11 @@ async def phase_spin(protocol: str, settings: dict):
         return None
     for pos, plate in ((1, "sample"), (2, "matched counterweight")):
         await present_position(pos)
-        await operator_confirm(f"Seat the {plate} in Hettich rotor position {pos}. Stand clear and confirm.")
+        await confirm_handoff(f"Seat the {plate} in Hettich rotor position {pos}. Stand clear and confirm.")
         await close_door()
     spin = await spin_pair(settings)
     for pos, plate in ((2, "counterweight"), (1, "sample")):
         await present_position(pos)
-        await operator_confirm(f"Remove the {plate} from position {pos} to the bench. Stand clear and confirm.")
+        await confirm_handoff(f"Remove the {plate} from position {pos} to the bench. Stand clear and confirm.")
         await close_door()
     return dict(plate=barcode, weighings=weighings, spin=spin)

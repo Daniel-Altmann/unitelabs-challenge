@@ -68,6 +68,16 @@ def run(level, action, data):
     if action == "resume":
         if data is None or not isinstance(json.loads(data), dict):
             raise ValueError("Supply the actual operator answer as a JSON object")
+        # The event resume CLI supplies True for omitted booleans. Require
+        # explicit answers for each displayed field before handing data to it.
+        description = command("scripts/run.py", "follow", run_id, capture=True, statuses=(3,)).stdout
+        fields = re.search(r"Input fields: (.+)\.", description)
+        if not fields:
+            raise ValueError("Unable to verify pending input fields")
+        required = set(re.findall(r"(?:^|, )([A-Za-z_]\w*)\s*[:(]", fields[1]))
+        supplied = json.loads(data)
+        if not required or not required.issubset(supplied):
+            raise ValueError(f"Provide explicit answers for {fields[1]}")
         command("scripts/run.py", "resume", run_id, "--data", data)
     status = command("scripts/run.py", "follow", run_id, statuses=(0, 3)).returncode
     if status == 3:

@@ -4,7 +4,8 @@ from statistics import mean
 from prefect.input import RunInput
 from pydantic import Field
 from shared.steps.photometry import extend_carrier, mix_plate, read_plate, retract_carrier
-from shared.utils.operator_input import ask_operator, operator_confirm
+from shared.utils.operator_input import ask_operator
+from shared.utils.bench_confirmation import confirm_handoff
 from unitelabs.sdk import get_logger, phase
 
 
@@ -14,7 +15,7 @@ class Plate(RunInput):
 
 @phase(name="01: Mix")
 async def phase_mix(rpm: int, seconds: int) -> None:
-    await operator_confirm("Place the sample plate on the idle BioShake, seat it flat and withdraw your hands.")
+    await confirm_handoff("Place the sample plate on the idle BioShake, seat it flat and withdraw your hands.")
     await mix_plate(rpm, seconds)
 
 
@@ -24,7 +25,7 @@ async def phase_measure(protocol: str, threshold: float | None, mixed: bool, bal
     source = "released shaker clamp" if mixed else "bench"
     prompt = f"Move the sample from the {source} to the extended reader, A1 back left. Enter its barcode and stand clear."
     if balance:
-        await operator_confirm("Move the spun sample from the bench to the extended reader, A1 back left. Stand clear.")
+        await confirm_handoff("Move the spun sample from the bench to the extended reader, A1 back left. Stand clear.")
         barcode = balance["plate"]
     else:
         plate = await ask_operator(prompt, Plate, description=prompt)
@@ -36,7 +37,7 @@ async def phase_measure(protocol: str, threshold: float | None, mixed: bool, bal
         get_logger().error("Read failed. Verify reader is idle and retrieve the plate under operator control.")
         raise
     await extend_carrier()
-    await operator_confirm("Remove the sample from the extended reader carrier. Confirm the empty carrier is clear.")
+    await confirm_handoff("Remove the sample from the extended reader carrier. Confirm the empty carrier is clear.")
     await retract_carrier()
     result = dict(protocol=protocol, plate=barcode, wavelength_nm=492, readings=readings, mean=mean(readings.values()))
     if balance:

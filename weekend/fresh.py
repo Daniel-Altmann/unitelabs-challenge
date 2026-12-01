@@ -19,7 +19,8 @@ def prepare(destination):
     subprocess.run(["git", "fetch", str(ROOT), revision], cwd=destination, check=True)
     subprocess.run(["git", "switch", "--detach", revision], cwd=destination, check=True)
     subprocess.run(["git", "remote", "remove", "origin"], cwd=destination, check=True)
-    paths = subprocess.check_output(["git", "ls-files", "-z", "--", "weekend", "shared/src/shared/steps",
+    paths = subprocess.check_output(["git", "ls-files", "-z", "--", "weekend", "shared/src/shared/steps", "shared/src/shared/library",
+                                     "shared/src/shared/utils/bench_confirmation.py",
                                      ".codex/config.toml"], cwd=ROOT).decode().split("\0")
     for rel in filter(None, paths):
         target = destination / rel

@@ -178,7 +178,7 @@ async def verify(workflow, never_balanced=False, drift=False):
             stack.enter_context(patch.object(phases, name, getattr(_steps, name).fn))
         for name in ("phase_mix", "phase_measure"):
             stack.enter_context(patch.object(flow, name, getattr(phases, name).fn))
-        for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
+        for name, value in (("confirm_handoff", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
             stack.enter_context(patch.object(phases, name, value))
         if "spin" in plan:
             from shared.steps.hettich import _steps as rotor_steps
@@ -186,7 +186,7 @@ async def verify(workflow, never_balanced=False, drift=False):
             for name in ("close_door", "present_position", "spin_pair"):
                 stack.enter_context(patch.object(spin, name, getattr(rotor_steps, name).fn))
             stack.enter_context(patch.object(flow, "phase_spin", spin.phase_spin.fn))
-            for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
+            for name, value in (("confirm_handoff", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
                 stack.enter_context(patch.object(spin, name, value))
             stack.enter_context(patch.object(rotor_steps, "get_logger", lambda: bench))
         if cell:
@@ -207,7 +207,7 @@ async def verify(workflow, never_balanced=False, drift=False):
             stack.enter_context(patch.object(flow, "phase_guided", module.phase_guided.fn))
             for name in ("extend_carrier", "retract_carrier", "read_plate"):
                 stack.enter_context(patch.object(module, name, getattr(_steps, name).fn))
-            for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
+            for name, value in (("confirm_handoff", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
                 stack.enter_context(patch.object(module, name, value))
         if "calibration" in plan:
             module = importlib.import_module(package + ".phase_02_calibrate")
@@ -216,7 +216,7 @@ async def verify(workflow, never_balanced=False, drift=False):
                 stack.enter_context(patch.object(module, name, getattr(_steps, name).fn))
             async def delay(seconds):
                 assert seconds == plan["calibration"]["delay_s"]
-            for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form),
+            for name, value in (("confirm_handoff", bench.confirm), ("ask_operator", bench.form),
                                 ("get_logger", lambda: bench), ("asyncio", SimpleNamespace(sleep=delay))):
                 stack.enter_context(patch.object(module, name, value))
         await flow.photometry_flow.fn()

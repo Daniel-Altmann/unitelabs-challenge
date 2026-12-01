@@ -4,7 +4,8 @@ from typing import Literal
 from prefect.input import RunInput
 from shared.library.calibration import disagreement, quantify
 from shared.steps.photometry import extend_carrier, retract_carrier, read_plate
-from shared.utils.operator_input import ask_operator, operator_confirm
+from shared.utils.operator_input import ask_operator
+from shared.utils.bench_confirmation import confirm_handoff
 from unitelabs.sdk import phase, get_logger
 from .phase_01_measure import Plate
 
@@ -23,7 +24,7 @@ async def phase_calibrate(protocol: str, settings: dict):
     await asyncio.sleep(settings["delay_s"])
     second = await read_plate()
     await extend_carrier()
-    await operator_confirm("Remove the sample from the reader. Confirm the empty carrier is clear.")
+    await confirm_handoff("Remove the sample from the reader. Confirm the empty carrier is clear.")
     await retract_carrier()
     difference = disagreement(first, second)
     used = "mean"
