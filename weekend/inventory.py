@@ -5,8 +5,9 @@ from pathlib import Path
 
 
 def required_device_names(plan, device_set: str) -> list[str]:
-    required = ["Infinite 200 Pro"]
-    if plan["mix"]:
+    operations = {item["type"] for item in plan["operations"]} if "operations" in plan else None
+    required = ["Infinite 200 Pro"] if operations is None or "read" in operations else []
+    if (operations is None and plan["mix"]) or (operations is not None and "mix" in operations):
         required.append("BioShake 3000-T elm")
     if "spin" in plan:
         required.append("SBS 300 Robotic")

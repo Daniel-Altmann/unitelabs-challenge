@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111b2e">
+  <title>Experiment Studio · Lab 4</title>
+  <link rel="stylesheet" href="/assets/experiments.css">
+  <script type="module" src="/assets/experiments.js"></script>
+</head>
+<body data-mode="live">
+  <a class="skip-link" href="#main">Zum Inhalt</a>
+  <aside class="sidebar" aria-label="Arbeitsbereich">
+    <a class="brand" href="#/" aria-label="Lab 4 · Experiment Studio">
+      <span class="brand-icon" data-icon="flask"></span>
+      <span><strong>Lab 4</strong><small>Experiment Studio</small></span>
+    </a>
+    <nav class="navigation" aria-label="Hauptnavigation">
+      <a href="#/" data-nav="all"><span data-icon="grid"></span><span>Übersicht</span></a>
+      <a href="#/freigaben" data-nav="review"><span data-icon="clipboard"></span><span>Freigaben</span><small id="review-count" hidden></small></a>
+      <a href="#/operator" data-nav="operator"><span data-icon="user"></span><span>Operator-Eingaben</span><small id="operator-count" hidden></small></a>
+    </nav>
+    <div class="workspace"><span class="workspace-light"></span><span>Lokaler Workspace</span></div>
+  </aside>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="breadcrumbs" id="breadcrumbs"><span data-icon="layers"></span><span>Experimente</span></div>
+      <div class="top-actions">
+        <button class="icon-button" type="button" data-action="refresh" aria-label="Aktualisieren" title="Aktualisieren" data-icon="refresh"></button>
+        <button class="button primary" type="button" data-action="new-experiment"><span data-icon="plus"></span> <span>Neues Experiment</span></button>
+      </div>
+    </header>
+    <main id="main" tabindex="-1" aria-busy="true"><p class="loading">Experimente werden geladen …</p></main>
+  </div>
+  <dialog id="editor" aria-labelledby="dialog-title">
+    <form id="editor-form">
+      <div class="dialog-head">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-button" id="dialog-close" type="button" aria-label="Schließen" data-icon="close"></button>
+      </div>
+      <div id="dialog-fields" class="dialog-fields"></div>
+      <p id="dialog-error" class="form-error" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <button class="button secondary" id="dialog-cancel" type="button">Abbrechen</button>
+        <button class="button primary" id="dialog-submit" type="submit">Speichern</button>
+      </div>
+    </form>
+  </dialog>
+  <p class="toast" id="notice" role="status" hidden></p>
+</body>
+</html>

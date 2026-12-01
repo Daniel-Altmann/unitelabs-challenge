@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS proposals (
     rationale TEXT NOT NULL,
     plan TEXT NOT NULL,
     source TEXT NOT NULL CHECK (source IN ('human', 'agent')),
+    action TEXT NOT NULL DEFAULT 'run_again',
     status TEXT NOT NULL DEFAULT 'pending',
     created_at TEXT NOT NULL,
     decided_at TEXT,
@@ -33,12 +34,22 @@ CREATE TABLE IF NOT EXISTS proposals (
     decision_note TEXT
 );
 CREATE INDEX IF NOT EXISTS proposals_by_experiment ON proposals(experiment_id, created_at);
+CREATE TABLE IF NOT EXISTS proposal_comments (
+    id TEXT PRIMARY KEY,
+    proposal_id TEXT NOT NULL REFERENCES proposals(id),
+    actor TEXT NOT NULL,
+    comment TEXT NOT NULL,
+    created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS comments_by_proposal ON proposal_comments(proposal_id, created_at);
 CREATE TABLE IF NOT EXISTS runs (
     id TEXT PRIMARY KEY,
     experiment_id TEXT NOT NULL REFERENCES experiments(id),
     proposal_id TEXT NOT NULL REFERENCES proposals(id),
+    name TEXT,
     workflow_ref TEXT NOT NULL,
     platform_run_id TEXT UNIQUE,
+    managed INTEGER NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'scheduled',
     result TEXT,
     goal_met INTEGER,
@@ -62,6 +73,24 @@ CREATE TABLE IF NOT EXISTS operator_requests (
     answer_source TEXT CHECK (answer_source IN ('human', 'demo'))
 );
 CREATE INDEX IF NOT EXISTS requests_by_run ON operator_requests(run_id, created_at);
+CREATE TABLE IF NOT EXISTS agent_jobs (
+    id TEXT PRIMARY KEY,
+    experiment_id TEXT NOT NULL REFERENCES experiments(id),
+    proposal_id TEXT UNIQUE REFERENCES proposals(id),
+    based_on_run_id TEXT REFERENCES runs(id),
+    feedback TEXT,
+    planning_issues TEXT,
+    status TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    workflow_slug TEXT,
+    workflow_name TEXT,
+    failed_stage TEXT,
+    error TEXT
+);
+CREATE INDEX IF NOT EXISTS jobs_by_experiment ON agent_jobs(experiment_id, created_at);
+CREATE UNIQUE INDEX IF NOT EXISTS one_active_agent_job ON agent_jobs(experiment_id)
+    WHERE status IN ('planning', 'review', 'building', 'checking', 'deploying');
 """
 
 
@@ -91,9 +120,17 @@ def object_field(data: dict, key: str) -> dict:
     return value
 
 
+def run_name(value: str | None) -> str | None:
+    if value is None:
+        return None
+    if not isinstance(value, str) or len(value.strip()) > 100:
+        raise ValueError("Der Laufname darf höchstens 100 Zeichen lang sein.")
+    return value.strip() or None
+
+
 def record(row: sqlite3.Row) -> dict:
     item = dict(row)
-    for key in ("plan", "result", "input_schema", "answer"):
+    for key in ("plan", "result", "input_schema", "answer", "planning_issues"):
         if item.get(key) is not None:
             item[key] = json.loads(item[key])
     if item.get("goal_met") is not None:
@@ -126,6 +163,17 @@ class ExperimentStore:
         path.parent.mkdir(parents=True, exist_ok=True)
         with self.connect() as db:
             db.executescript(SCHEMA)
+        with self.connect(write=True) as db:
+            for table, column, definition in (
+                ("runs", "managed", "INTEGER NOT NULL DEFAULT 0"),
+                ("runs", "name", "TEXT"),
+                ("proposals", "action", "TEXT NOT NULL DEFAULT 'run_again'"),
+                ("agent_jobs", "based_on_run_id", "TEXT REFERENCES runs(id)"),
+                ("agent_jobs", "feedback", "TEXT"),
+                ("agent_jobs", "planning_issues", "TEXT"),
+            ):
+                if column not in {row["name"] for row in db.execute(f"PRAGMA table_info({table})")}:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
 
     @contextmanager
     def connect(self, *, write: bool = False):
@@ -158,8 +206,19 @@ class ExperimentStore:
             experiment["proposals"] = [record(row) for row in db.execute(
                 "SELECT * FROM proposals WHERE experiment_id = ? ORDER BY created_at, id", (experiment_id,),
             )]
+            proposals_by_id = {proposal["id"]: proposal for proposal in experiment["proposals"]}
+            for proposal in proposals_by_id.values():
+                proposal["comments"] = []
+            for row in db.execute("""
+                SELECT c.* FROM proposal_comments c JOIN proposals p ON c.proposal_id = p.id
+                WHERE p.experiment_id = ? ORDER BY c.created_at, c.id
+            """, (experiment_id,)):
+                proposals_by_id[row["proposal_id"]]["comments"].append(record(row))
             experiment["runs"] = [record(row) for row in db.execute(
                 "SELECT * FROM runs WHERE experiment_id = ? ORDER BY created_at, id", (experiment_id,),
+            )]
+            experiment["agent_jobs"] = [record(row) for row in db.execute(
+                "SELECT * FROM agent_jobs WHERE experiment_id = ? ORDER BY created_at, id", (experiment_id,),
             )]
             runs_by_id = {run["id"]: run for run in experiment["runs"]}
             for run in runs_by_id.values():
@@ -214,13 +273,16 @@ class ExperimentStore:
             """, (experiment_id, *values, timestamp, timestamp))
         return self.detail(experiment_id)
 
-    def add_proposal(self, experiment_id: str, data: dict) -> dict:
+    def add_proposal(self, experiment_id: str, data: dict, *, agent_job_id: str | None = None) -> dict:
         summary, rationale = (text_field(data, key) for key in ("summary", "rationale"))
         plan = object_field(data, "plan")
         source = text_field(data, "source")
         if source not in {"agent", "human"}:
             raise ValueError("source must be agent or human")
         parent = text_field(data, "based_on_run_id") if "based_on_run_id" in data else None
+        action = data.get("action", "run_again")
+        if action not in ("run_again", "finish") or (action == "finish" and (not parent or plan)):
+            raise ValueError("Invalid recommendation action")
         proposal_id = uuid4().hex
         with self.connect(write=True) as db:
             timestamp = now()
@@ -228,11 +290,30 @@ class ExperimentStore:
             if parent and self.run_record(db, experiment_id, parent)["status"] != "completed":
                 raise Conflict("A follow-up proposal must reference a completed run")
             db.execute("""
-                INSERT INTO proposals (id, experiment_id, based_on_run_id, summary, rationale, plan, source, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-            """, (proposal_id, experiment_id, parent, summary, rationale, json.dumps(plan), source, timestamp))
+                INSERT INTO proposals (id, experiment_id, based_on_run_id, summary, rationale, plan, source, action, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """, (proposal_id, experiment_id, parent, summary, rationale, json.dumps(plan), source, action, timestamp))
+            if agent_job_id:
+                updated = db.execute("""
+                    UPDATE agent_jobs SET status = 'review', proposal_id = ?, updated_at = ?
+                    WHERE id = ? AND experiment_id = ? AND status = 'planning'
+                """, (proposal_id, timestamp, agent_job_id, experiment_id))
+                if updated.rowcount != 1:
+                    raise Conflict("Agent job is no longer planning")
             self.touch(db, experiment_id, timestamp)
             return self.proposal(db, experiment_id, proposal_id)
+
+    def comment_on_proposal(self, experiment_id: str, proposal_id: str, data: dict) -> dict:
+        actor, comment = (text_field(data, key) for key in ("actor", "comment"))
+        comment_id = uuid4().hex
+        with self.connect(write=True) as db:
+            self.proposal(db, experiment_id, proposal_id)
+            timestamp = now()
+            db.execute("""
+                INSERT INTO proposal_comments (id, proposal_id, actor, comment, created_at) VALUES (?, ?, ?, ?, ?)
+            """, (comment_id, proposal_id, actor, comment, timestamp))
+            self.touch(db, experiment_id, timestamp)
+        return dict(id=comment_id, proposal_id=proposal_id, actor=actor, comment=comment, created_at=timestamp)
 
     def decide(self, experiment_id: str, proposal_id: str, data: dict) -> dict:
         decision, actor = (text_field(data, key) for key in ("decision", "actor"))
@@ -242,32 +323,62 @@ class ExperimentStore:
         with self.connect(write=True) as db:
             timestamp = now()
             self.experiment(db, experiment_id, open_only=True)
-            if self.proposal(db, experiment_id, proposal_id)["status"] != "pending":
+            proposal = self.proposal(db, experiment_id, proposal_id)
+            if proposal["status"] != "pending":
                 raise Conflict("Proposal already has a decision")
+            closing = decision == "approved" and proposal["action"] == "finish"
+            if closing and db.execute("""
+                SELECT 1 FROM runs WHERE experiment_id = ? AND status IN ('scheduled', 'running', 'awaiting_input')
+            """, (experiment_id,)).fetchone():
+                raise Conflict("Finish the active run before closing this experiment")
+            if closing and db.execute("""
+                SELECT 1 FROM agent_jobs WHERE experiment_id = ? AND status IN ('planning', 'building', 'checking', 'deploying')
+            """, (experiment_id,)).fetchone():
+                raise Conflict("Wait for the agent before closing this experiment")
             db.execute("""
                 UPDATE proposals SET status = ?, decided_at = ?, decided_by = ?, decision_note = ? WHERE id = ?
             """, (decision, timestamp, actor, note, proposal_id))
+            job_status = "rejected" if decision == "rejected" else "accepted" if closing else "building"
+            db.execute("""
+                UPDATE agent_jobs SET status = ?, updated_at = ? WHERE proposal_id = ? AND status = 'review'
+            """, (job_status, timestamp, proposal_id))
+            if closing:
+                db.execute("UPDATE experiments SET closed_at = ? WHERE id = ?", (timestamp, experiment_id))
             self.touch(db, experiment_id, timestamp)
             return self.proposal(db, experiment_id, proposal_id)
 
-    def create_run(self, experiment_id: str, data: dict) -> dict:
+    def create_run(self, experiment_id: str, data: dict, *, managed: bool = False) -> dict:
         proposal_id, workflow_ref = (text_field(data, key) for key in ("proposal_id", "workflow_ref"))
+        name = run_name(data.get("name"))
         platform_id = text_field(data, "platform_run_id") if "platform_run_id" in data else None
         run_id = uuid4().hex
         with self.connect(write=True) as db:
             timestamp = now()
             self.experiment(db, experiment_id, open_only=True)
-            if self.proposal(db, experiment_id, proposal_id)["status"] != "approved":
+            proposal = self.proposal(db, experiment_id, proposal_id)
+            if proposal["status"] != "approved" or proposal["action"] != "run_again":
                 raise Conflict("A run requires an approved proposal")
             try:
                 db.execute("""
-                    INSERT INTO runs (id, experiment_id, proposal_id, workflow_ref, platform_run_id, created_at)
-                    VALUES (?, ?, ?, ?, ?, ?)
-                """, (run_id, experiment_id, proposal_id, workflow_ref, platform_id, timestamp))
+                    INSERT INTO runs (id, experiment_id, proposal_id, name, workflow_ref, platform_run_id, managed, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                """, (run_id, experiment_id, proposal_id, name, workflow_ref, platform_id, managed, timestamp))
             except sqlite3.IntegrityError as error:
                 raise Conflict("This experiment already has an active run or this platform run is registered") from error
             self.touch(db, experiment_id, timestamp)
             return self.run_record(db, experiment_id, run_id)
+
+    def rename_run(self, experiment_id: str, run_id: str, data: dict) -> dict:
+        if "name" not in data:
+            raise ValueError("Gib einen Namen ein oder lass das Feld leer.")
+        name = run_name(data["name"])
+        with self.connect(write=True) as db:
+            run = self.run_record(db, experiment_id, run_id)
+            if run["name"] != name:
+                db.execute("UPDATE runs SET name = ? WHERE id = ?", (name, run_id))
+                self.touch(db, experiment_id, now())
+                run["name"] = name
+            return run
 
     def update_run(self, experiment_id: str, run_id: str, data: dict) -> dict:
         status = text_field(data, "status")
@@ -361,6 +472,10 @@ class ExperimentStore:
                 SELECT 1 FROM runs WHERE experiment_id = ? AND status IN ('scheduled', 'running', 'awaiting_input')
             """, (experiment_id,)).fetchone():
                 raise Conflict("Finish the active run before closing this experiment")
+            if db.execute("""
+                SELECT 1 FROM agent_jobs WHERE experiment_id = ? AND status IN ('planning', 'building', 'checking', 'deploying')
+            """, (experiment_id,)).fetchone():
+                raise Conflict("Wait for the agent before closing this experiment")
             db.execute("UPDATE experiments SET closed_at = ?, updated_at = ? WHERE id = ?",
                        (timestamp, timestamp, experiment_id))
             return self.experiment(db, experiment_id)
