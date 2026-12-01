@@ -31,6 +31,7 @@ async def phase_process(parameters:dict):
     history=[]
     readings={}
     arm_route = None
+    device_set = None
     actions = experiment(**parameters)
     logger = get_logger()
     for index, action in enumerate(actions, 1):
@@ -41,23 +42,24 @@ async def phase_process(parameters:dict):
             if action.device=="PF400":
                 await transfer(action.source, action.target, arm_route)
             elif action.target in BUCKETS:
-                await load_bucket(BUCKETS.index(action.target)+1)
+                await load_bucket(BUCKETS.index(action.target)+1, device_set)
             else:
-                await unload_bucket(BUCKETS.index(action.source)+1)
+                await unload_bucket(BUCKETS.index(action.source)+1, device_set)
             history.append({"plate":action.plate,"from":action.source,"to":action.target,
                             "at":datetime.now(timezone.utc).isoformat()})
         elif action.kind=="init":
             arm_route = await initialize()
+            device_set = arm_route["device_set"]
         elif action.kind=="mix":
-            await mix_plate(parameters["mix_rpm"],parameters["mix_s"])
+            await mix_plate(parameters["mix_rpm"],parameters["mix_s"], device_set)
         elif action.kind=="spin":
-            await spin(parameters["spin_rpm"],parameters["spin_s"])
+            await spin(parameters["spin_rpm"],parameters["spin_s"], device_set)
         elif action.kind=="extend":
-            await extend_carrier()
+            await extend_carrier(device_set)
         elif action.kind=="retract":
-            await retract_carrier()
+            await retract_carrier(device_set)
         elif action.kind=="read":
-            readings=await read_plate()
+            readings=await read_plate(device_set)
         logger.info("STUDIO_STEP " + json.dumps({**progress, "state": "done"}))
     return history,readings
 

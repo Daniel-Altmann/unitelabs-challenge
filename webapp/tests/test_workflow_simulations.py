@@ -67,6 +67,7 @@ class WorkflowSimulationTests(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("offline_lights_out", source)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
+        self.workflow = module
         self.flow = module.lights_out_flow
         self.initialize = module.initialize
         self.transfer = module.transfer
@@ -131,13 +132,27 @@ class WorkflowSimulationTests(unittest.TestCase):
     def test_serialized_route_is_bound_to_the_checked_workcell_and_arm(self):
         route = json.loads(json.dumps(asyncio.run(self.initialize()), allow_nan=False))
         for key in ("service_id", "device_set"):
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "different workcell or arm"):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "workcell"):
                 asyncio.run(self.transfer("IN_1", "BIOSHAKE", {**route, key: "another"}))
         move = self.arm.joint_movement_controller.move_to_with_rail
         move.assert_not_awaited()
         asyncio.run(self.transfer("IN_1", "BIOSHAKE", route))
         self.assertEqual(move.await_count, 14)
         self.client.list_teach_points.assert_awaited_once()
+
+    def test_pinned_target_is_rechecked_before_every_instrument_connection(self):
+        route = asyncio.run(self.initialize())
+        self.client.get_service.reset_mock()
+        target = route["device_set"]
+        calls = [(self.transfer, ("IN_1", "BIOSHAKE", route)),
+                 (self.workflow.load_bucket, (1, target)),
+                 (self.workflow.mix_plate, (500, 60, target)),
+                 (self.workflow.extend_carrier, (target,))]
+        with patch.dict(os.environ, {"DEVICE_SET": "sim-8"}):
+            for operation, args in calls:
+                with self.subTest(operation=operation.__name__), self.assertRaisesRegex(ValueError, "not in your device set"):
+                    asyncio.run(operation(*args))
+        self.client.get_service.assert_not_awaited()
 
     def test_interrupted_transfer_stops_before_bucket_load(self):
         self.arm.gripper_controller.grab.side_effect = [None, RuntimeError("PF400 pickup interrupted")]

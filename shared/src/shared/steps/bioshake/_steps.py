@@ -5,10 +5,10 @@ from ._helpers import get_shaker
 
 
 @step(name="Mix plate in secured clamp", cache_policy=NONE)
-async def mix_plate(rpm: int, duration_s: int) -> None:
+async def mix_plate(rpm: int, duration_s: int, device_set: str | None = None) -> None:
     client = Client()
     try:
-        shaker = await get_shaker(client)
+        shaker = await get_shaker(client, device_set)
         await shaker.clamp_controller.secure()
         try:
             await shaker.shaker_controller.start_for_time(speed=rpm, duration=duration_s, acceleration=5)
