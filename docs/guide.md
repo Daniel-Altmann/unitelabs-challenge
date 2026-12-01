@@ -136,10 +136,14 @@ For Level 8, put one JSON object per operator form in an array, in the order the
 `[{"barcode":"DEMO-008"},{"confirmed":true}]` answers a barcode form followed by a confirmation. Use
 `[]` for a workflow with no operator pauses.
 
-## Experiment Studio
+## Workcell Review and Experiment Studio
+
+[Workcell Review](../README.md#start-the-demo) is the main app at `http://127.0.0.1:8793`.
+Use its scientist console to preview and approve plans, its operator console to answer run prompts,
+and its **History** tab to read threads from the local experiment ledger.
 
 Run `uv run --python 3.12 weekend/experiment_api.py` from the repository root and open
-`http://127.0.0.1:8792` for the experiment overview and threads. Add `--demo` to open a separate
+`http://127.0.0.1:8792` for the separate Experiment Studio thread editor. Add `--demo` to open a separate
 workspace with synthetic experiments, including a proposal and an operator pause you can answer.
 Enter a protocol in a new experiment and select **Agent starten**. After approval, Studio generates,
 rehearses and deploys a separate workflow through `scripts/deploy.py`. Select **Lauf starten** and
