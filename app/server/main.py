@@ -215,7 +215,7 @@ def preview_timeline(body: TimedPlan):
         "protocol_version": version(json.dumps(events, sort_keys=True)), "plan": {}, "model": None,
         "events": events, "questions": [], "mode": MODE, "can_approve": False,
         "approval_reason": "Imported timelines are available for inspection only.",
-        "assumptions": ["Device actions and timings come from the uploaded file."], "checks": [{"label": "Offline schedule prepared", "passed": bool(events)}] if not PLATFORM and body.level in (6, 7) else [],
+        "assumptions": ["Device actions and timings come from the uploaded file."], "checks": [],
     }
 
 

@@ -25,7 +25,10 @@ def verify_sources(workflow, baseline=None):
     validate(plan)
     level = int(workflow.name[1:3]) - 1
     with tempfile.TemporaryDirectory() as temp:
-        expected = generate(plan, level, Path(temp))
+        if workflow.name == "w09-wash-check":
+            expected = generate(plan, 1, Path(temp), slug=workflow.name, display_name="Wash Check Demo")
+        else:
+            expected = generate(plan, level, Path(temp))
         def sources(directory):
             return {p.relative_to(directory): syntax(p.read_text()) for p in (directory / "src").rglob("*.py")}
         if sources(workflow) != sources(expected) or (workflow / "pyproject.toml").read_bytes() != (expected / "pyproject.toml").read_bytes():

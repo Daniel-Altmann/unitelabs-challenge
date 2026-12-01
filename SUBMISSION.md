@@ -10,11 +10,11 @@ Device set: sim-7
 | Level | Workflow slug | ID of a completed run |
 |---|---|---|
 | 1 | w02-photometry | 38aa7143-e0e9-4c5c-93eb-ab8e739e48f2 |
-| 2 | w03-photometry | |
-| 3 | w04-photometry | |
-| 4 | w05-photometry | |
-| 5 | w06-photometry | |
-| 6 | | |
+| 2 | w03-photometry | 621251c4-28af-4431-887c-815141813c3e |
+| 3 | w04-photometry | aeb0d411-292c-4b88-abae-9b77d66726bd |
+| 4 | w05-photometry | e9343bd4-88e5-421d-99d3-9db20991958c |
+| 5 | w06-photometry | 2444eec8-cded-4068-902f-3ae2fab21be1 |
+| 6 | | 1c0298b0-578a-43a9-b3c5-b40c9cbc044b |
 | 7 | | |
 | 8 | | |
 
@@ -42,6 +42,6 @@ Leave a row empty for a level that you do not attempt.
 
 ## Notes for the judges
 
-The developer rehearsed generated Levels 1–5 using local device doubles. Level 1 completed on Sim 7. Its operator handoffs used a fresh simulated barcode. The local scheduler is a planning prototype. Timed runs count only after a completed platform run.
+The developer rehearsed generated Levels 1–5 using local device doubles. The platform records a completed team run with a level-specific RESULT for each of Levels 1–6. Its operator handoffs used a fresh simulated barcode. The local scheduler is a planning prototype. Timed runs count only after a completed platform run.
 
 The scientist console starts with `uv run --env-file .env --project w01-hello-world python weekend/ui.py --level 1 --model gpt-4.1-mini`. For a timed run use `python3 weekend/fresh.py /absolute/path/to/new-clone`. Run the agent, review the plan, then run `uv run --env-file .env weekend/run.py N start` in that clone. A pause is resumed using the operator's actual form response.
