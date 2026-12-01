@@ -15,7 +15,7 @@ Device set: sim-7
 | 4 | w05-photometry | e9343bd4-88e5-421d-99d3-9db20991958c |
 | 5 | w06-photometry | 2444eec8-cded-4068-902f-3ae2fab21be1 |
 | 6 | | 1c0298b0-578a-43a9-b3c5-b40c9cbc044b |
-| 7 | | |
+| 7 | | ea7fd4cd-ef2c-4bad-8ada-e94663f445d5 |
 | 8 | | |
 
 ## Timed runs
