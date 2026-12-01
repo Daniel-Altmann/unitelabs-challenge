@@ -144,11 +144,22 @@ async def verify(workflow, never_balanced=False, drift=False):
     bench = Bench()
     bench.never_balanced = never_balanced
     bench.drift = drift
-    inventory = [(model + " - Sim 10", [model]) for model in ("Infinite 200 Pro", "BioShake 3000-T elm", "SBS 300 Robotic")]
+    from arm_mock import RobotCell
+    cell = RobotCell(plan, bench) if "robot" in plan else None
+    inventory = [(model + " - Sim 10", [model]) for model in ("Infinite 200 Pro", "BioShake 3000-T elm", "SBS 300 Robotic","PF400 750 mm, extended reach, on rail","Microplate Centrifuge")]
 
     class Client:
+        async def list_devices(self, auto):
+            return [SimpleNamespace(id="own-arm", server_uuids=["PF400 750 mm, extended reach, on rail"])]
+        async def list_teach_points(self, device_id, auto):
+            assert device_id == "own-arm"
+            return cell.points
         async def get_service(self, name):
             assert name in {row[1][0] for row in inventory}
+            if name == "Microplate Centrifuge":
+                return cell.vspin
+            if name.startswith("PF400"):
+                return cell.arm
             if name == "Infinite 200 Pro":
                 return SimpleNamespace(carrier_controller=bench, measurement_controller=bench)
             if name == "SBS 300 Robotic":
@@ -178,6 +189,19 @@ async def verify(workflow, never_balanced=False, drift=False):
             for name, value in (("operator_confirm", bench.confirm), ("ask_operator", bench.form), ("get_logger", lambda: bench)):
                 stack.enter_context(patch.object(spin, name, value))
             stack.enter_context(patch.object(rotor_steps, "get_logger", lambda: bench))
+        if cell:
+            from shared.steps.workcell import _helpers as arm_helpers, _steps as arm_steps
+            module = importlib.import_module(package + ".phase_02_robot")
+            stack.enter_context(patch.object(arm_helpers, "Client", Client))
+            stack.enter_context(patch.object(flow, "phase_robot", module.phase_robot.fn))
+            for name in ("prepare_arm","move_plate","prepare_vspin","spin_vspin","loader_transfer"):
+                stack.enter_context(patch.object(module, name, getattr(arm_steps,name).fn))
+            for name in ("extend_carrier","retract_carrier","read_plate","mix_plate"):
+                stack.enter_context(patch.object(module, name, getattr(_steps,name).fn))
+            async def setup(message, form, **kwargs):
+                return form(barcode="offline-plate")
+            stack.enter_context(patch.object(module, "ask_operator", setup))
+            stack.enter_context(patch.object(module, "get_logger", lambda:bench))
         if "guided" in plan:
             module = importlib.import_module(package + ".phase_02_guided")
             stack.enter_context(patch.object(flow, "phase_guided", module.phase_guided.fn))
@@ -204,6 +228,14 @@ async def verify(workflow, never_balanced=False, drift=False):
             print("Offline rehearsal passed: unbalanced pair stopped before spinning.")
             return
         assert result["spin"]["max_cycles_acknowledged"] and bench.weighings == 2 and not bench.door and not bench.rotor
+    if cell:
+        result = bench.results[0]
+        assert cell.at == {plan["robot"]["sample_out"]:"P1", plan["robot"]["counter_out"]:"CW"}
+        assert not cell.grip and not cell.path and not bench.extended and not bench.clamped
+        assert result["plate"] == "offline-plate" and result["mean"] == 0.0475
+        assert len(result["history"]) == (10 if plan["mix"] else 9)
+        print("Offline rehearsal passed: complete taught routes, balanced buckets and both output plates.")
+        return
     if "guided" in plan:
         result = bench.results[0]
         if never_balanced or plan["guided"]["attempts"] == 1:

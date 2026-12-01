@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def validate(plan):
     fields = {"questions", "mix", "nm", "threshold", "wells", "transport"}
-    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}, fields | {"guided"}):
+    if not isinstance(plan, dict) or set(plan) not in (fields, fields | {"spin"}, fields | {"calibration"}, fields | {"guided"}, fields | {"robot"}):
         raise ValueError("Invalid plan fields")
     if plan["questions"] != []:
         raise ValueError(f"Scientist clarification required: {plan['questions']}")
@@ -20,7 +20,18 @@ def validate(plan):
             raise ValueError("Guided read requires one to three attempts")
         if plan["mix"] is not None or plan["threshold"] is not None:
             raise ValueError("Guided read supports only the reader and mean OD analysis")
-    if (plan["nm"], plan["wells"], plan["transport"]) != (492, expected_wells, "operator"):
+    expected_transport = "arm" if "robot" in plan else "operator"
+    if "robot" in plan:
+        cfg = plan["robot"]
+        if not isinstance(cfg, dict) or set(cfg) != {"sample_in","counter_in","sample_out","counter_out","rpm","seconds"}:
+            raise ValueError("Incomplete balanced robot route")
+        if {cfg["sample_in"],cfg["counter_in"]} != {"IN_1","IN_2"} or {cfg["sample_out"],cfg["counter_out"]} != {"OUT_1","OUT_2"}:
+            raise ValueError("Use distinct supported input and output nests")
+        if type(cfg["rpm"]) != int or not 1 <= cfg["rpm"] <= 1875 or type(cfg["seconds"]) != int or not 1 <= cfg["seconds"] <= 3600:
+            raise ValueError("Invalid VSpin settings")
+        if plan["threshold"] is not None:
+            raise ValueError("Threshold unsupported on robot route")
+    if (plan["nm"], plan["wells"], plan["transport"]) != (492, expected_wells, expected_transport):
         raise ValueError("Only manual full-plate 492 nm reads are supported")
     mix = plan["mix"]
     if mix is not None:
@@ -92,6 +103,10 @@ def generate(plan, level, root=ROOT):
             stages += f'    balance = await phase_spin("L{level}", {plan["spin"]!r})\n'
             stages += "    if balance is None:\n        return\n"
             stages += f'    await phase_measure("L{level}", {plan["threshold"]!r}, False, balance)'
+        elif "robot" in plan:
+            (src / "phase_02_robot.py").write_text((ROOT / "weekend/robot.py.in").read_text())
+            spin_import = "from .phase_02_robot import phase_robot"
+            stages = f'    await phase_robot("L{level}", {plan["robot"]!r}, {mix!r})'
         elif "guided" in plan:
             (src / "phase_02_guided.py").write_text((ROOT / "weekend/manual.py.in").read_text())
             spin_import = "from .phase_02_guided import phase_guided"
